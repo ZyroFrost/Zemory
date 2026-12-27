@@ -1,8 +1,9 @@
 // The machine's inputs of the close point (docs/close-point.ts): the window the host's settings give a model, the point this
 // machine learned from its own compactions of it, and the threshold setting (`contextWarnPercent`); and the verdicts built
-// from them for the hooks, `zemory next` and the app. The rule itself lives in close-point.ts only.
-import { mkdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
+// from them for the hooks, `zemory next` and the app. The rule itself lives in close-point.ts only. Also where a /clear of
+// `zemory next` waits, and whether one waits: a session that has one is closed, whatever its context says.
+import { mkdirSync, readFileSync, statSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { getContextWarnPercent } from "../config/settings.js";
 import { closeVerdictOf, compactPointOf, contextFactsOf } from "../docs/close-point.js";
@@ -48,6 +49,19 @@ export function closeVerdict(f: ContextFacts): ReturnType<typeof closeVerdictOf>
 export function closeStateOfFile(transcript: string): ContextFacts & ReturnType<typeof closeVerdictOf> {
   const f = contextFactsOf(readText(transcript));
   return { ...f, ...closeVerdict(f) };
+}
+
+/** The folder of the /clear `zemory next` left waiting for session `sid`: commands/next.ts writes it, its script deletes it. */
+export const clearDir = (sid: string): string => join(tmpdir(), "zemory-next", sid);
+
+/** A /clear waits for this session's turn to end. Its script lives about 34 minutes at most (30 for the turn to end, the rest for
+ *  the new conversation); an older folder is one the machine cut off (a restart), and holds nothing back. */
+export function clearPending(sid: string): boolean {
+  try {
+    return Date.now() - statSync(join(clearDir(sid), "clear.ps1")).mtimeMs < 36 * 60_000;
+  } catch {
+    return false; // none waits
+  }
 }
 
 /** Learn where models compact from the automatic compactions seen (the model that answered before each, the tokens it held);

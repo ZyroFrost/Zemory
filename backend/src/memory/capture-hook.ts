@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { launchCwd, scan, scanOneFile } from "./ingest.js";
 import { recallCard } from "./recall.js";
-import { lastCompactAt, readContextUsage } from "./context-guard.js"; import { closeVerdict } from "./close-state.js"; import { markPushed, measureAtStop } from "./context-stop.js";
+import { lastCompactAt, readContextUsage } from "./context-guard.js"; import { closeVerdict } from "./close-state.js"; import { markPushed, measureAtStop, pushAt } from "./context-stop.js";
 import { currentMemoryDir } from "./db.js";
 import { daemonJobBusyExternal } from "../jobs/writegate.js";
 import { deferIngest } from "../jobs/ingestqueue.js";
@@ -528,7 +528,8 @@ export function handleHook(event: HookEventName, given: any): string {
       } catch {
         core = ""; // fail-open (HP article 9)
       }
-      const parts = [note, card, core, standard, arm];
+      // A close still owed comes first: past 10,000 characters the host shows only the first 2,000 (context-stop.ts)
+      const parts = [pushAt("compact", payload), note, card, core, standard, arm];
       return JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "SessionStart",
@@ -537,18 +538,13 @@ export function handleHook(event: HookEventName, given: any): string {
       });
     }
 
-    // PreCompact — the last closing net: loads the remaining tail RIGHT BEFORE the host compacts.
-    //
-    // Runs for BOTH kinds of compaction (`trigger: "auto" | "manual"`), and that is the real net: measured over 30
-    // compactions on this machine, auto usually fires near the ceiling (p50 **1,000,183** tokens) but NOT
-    // always — once auto at **711,803**, once only at **342,068**, plus 3 times
-    // the user hit it by hand (lowest 511,388). In those cases the 95% threshold has no time to go off, so relying
-    // on the meter alone loses the tail. This hook does not care why the compaction happens.
+    // PreCompact — the last closing net: loads the remaining tail RIGHT BEFORE the host compacts, whoever asked for it (`trigger:
+    // "auto" | "manual"`) and at whatever size: of 30 compactions measured on this machine one came by itself at 342,068 tokens and
+    // one by hand at 511,388, before the meter had any time to go off.
     if (event === "pre-compact") {
       ingestCurrent(payload);
-      // DELIBERATELY does not delete the warning flag here: this hook runs BEFORE compaction, and the user may
-      // hit it by mistake and cancel ⇒ no compaction happens. The right to warn reopens based on the TRACE of a real compaction
-      // in the transcript (see `alreadyWarned`), not on this hook having fired.
+      // DELIBERATELY does not delete the warning flag: the person may cancel, and then no compaction happens. The right to warn
+      // reopens on the TRACE of a real one in the transcript (`alreadyWarned`), not on this hook having fired.
       return "";
     }
 
@@ -620,6 +616,9 @@ export function handleHook(event: HookEventName, given: any): string {
       }
       const path: string | undefined = payload?.transcript_path ?? payload?.transcriptPath;
       if (!path) return answer(updNote);
+      // a close owed is told at the line the person types next: a turn that ended with a question to them was not pushed
+      const line = String(payload?.prompt ?? ""), close = line && typed(line) && !/^\s*<cross-session-message/i.test(line) ? pushAt("prompt", payload) : "";
+      if (close) updNote = updNote ? `${updNote}\n${close}` : close;
       const usage = readContextUsage(path);
       // Every exit below the threshold carries updNote: dropping it here meant the update reminder never reached the most
       // common case (a new session, low context).
@@ -628,6 +627,7 @@ export function handleHook(event: HookEventName, given: any): string {
       if (alreadyWarned(sid, path)) return answer(updNote); // once per fill cycle, never on every prompt
       const saved = ingestCurrent(payload); // threshold reached ⇒ close the ledger NOW, do not wait for the background beat
       markWarned(sid);
+      if (close) return answer(updNote); // the push says it all
       const pct = Math.round(usage.percent ?? 0); // % of where the model compacts (close-point.ts)
       const savedNote = saved
         ? `The session is saved in Global Memory (+${saved.newMessages} message(s), ${saved.ms} ms).`

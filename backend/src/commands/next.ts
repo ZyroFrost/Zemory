@@ -6,11 +6,12 @@
 // this turn to end, types /clear into the session's own input box and then the first message ("làm tiếp …"). Same process,
 // same window, same place on the screen; a new conversation that runs harness-session-open and builds the handover.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
-import { closeStateOfFile } from "../memory/close-state.js";
+import { clearDir, closeStateOfFile } from "../memory/close-state.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
 import { closeRun } from "./next-close.js";
 
@@ -105,14 +106,16 @@ export async function cmdNext(args: string[]): Promise<void> {
  *  idle, stops the old conversation's mail waiter, types /clear, waits for the new conversation to settle, types `message`, then
  *  sends it with an Enter of its own and reads the new transcript (`tdir`/<new id>.jsonl) for `mark`; no mark ⇒ Enter again, at
  *  most three Enters. The result goes to `log`. Each value comes in already built: in String.raw a backslash before a
- *  placeholder keeps it unfilled (the probe read no record).
+ *  placeholder keeps it unfilled (the probe read no record). `own` is this hand-over's file in `hdir`: gone = a newer one of
+ *  the same session took its place (or the folder was removed), and this script ends with nothing typed and nothing deleted
+ *  (27/12: two of them waited, both typed /clear, and the second message was lost).
  *  21/12 and 23/12: the message and its Enter in ONE write of the console input were taken as a paste - the Enter became part
  *  of the text and the message waited in the box until the person pressed Enter (log "message keys 670", sent by hand 1 min 49 s
  *  later). Measured 23/12 on a throwaway session: 342 characters with their Enter in one write stayed in the box; the same text,
  *  1.5 s, then Enter alone, was sent at once; "/clear" (7 keys) is sent either way. */
-export function clearScript(o: { pid: number; sid: string; message: string; mark: string; rec: string; log: string; tdir: string; task: string; hdir: string }): string {
+export function clearScript(o: { pid: number; sid: string; message: string; mark: string; rec: string; log: string; tdir: string; task: string; hdir: string; own: string }): string {
   const q = (s: string) => s.replace(/'/g, "''");
-  const [msg, mark, rec, log, tdir, task, hdir] = [o.message, o.mark, o.rec, o.log, o.tdir, o.task, o.hdir].map(q);
+  const [msg, mark, rec, log, tdir, task, hdir, own] = [o.message, o.mark, o.rec, o.log, o.tdir, o.task, o.hdir, o.own].map(q);
   return String.raw`$ErrorActionPreference = 'Continue'
 Add-Type -TypeDefinition @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices;
@@ -140,10 +143,12 @@ $f = '${rec}'
 function Rec { try { Get-Content $f -Raw | ConvertFrom-Json } catch { $null } }
 function Log($t) { Add-Content -LiteralPath '${log}' -Value ((Get-Date -Format s) + ' ' + $t) -Encoding UTF8 }
 function Sent($t) { if ($t -and (Test-Path -LiteralPath $t)) { [bool](Select-String -LiteralPath $t -SimpleMatch -Quiet -Encoding UTF8 -Pattern '${mark}') } else { $false } }
-$r = Rec; for ($i = 0; $i -lt 1800 -and $r -and $r.status -ne 'idle'; $i++) { Start-Sleep 1; $r = Rec }
-if (-not $r -or $r.sessionId -ne '${o.sid}') { Log 'refused: the session ${o.sid} (pid ${o.pid}) is gone or changed before the clear' }
+function Mine { Test-Path -LiteralPath '${own}' }
+$r = Rec; for ($i = 0; $i -lt 1800 -and (Mine) -and $r -and $r.status -ne 'idle'; $i++) { Start-Sleep 1; $r = Rec }
+Start-Sleep 2
+if (-not (Mine)) { Log 'dropped: a newer zemory next of session ${o.sid} took the place of this one' }
+elseif (-not $r -or $r.sessionId -ne '${o.sid}') { Log 'refused: the session ${o.sid} (pid ${o.pid}) is gone or changed before the clear' }
 else {
-  Start-Sleep 2
   Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'msg wait' -and $_.CommandLine -match '${o.sid}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   $a = [NextInput]::Type(${o.pid}, '/clear', $true)
   $n = Rec; for ($i = 0; $i -lt 60 -and $n -and $n.sessionId -eq '${o.sid}'; $i++) { Start-Sleep 1; $n = Rec }
@@ -163,16 +168,16 @@ else {
     Log ('cleared ${o.sid} -> ' + $n.sessionId + ' (clear keys ' + $a + ', message keys ' + $b + ', ' + $how + ')')
   }
 }
-schtasks /delete /tn '${task}' /f | Out-Null; Remove-Item -LiteralPath '${hdir}' -Recurse -Force -ErrorAction SilentlyContinue`;
+if (Mine) { schtasks /delete /tn '${task}' /f | Out-Null; Remove-Item -LiteralPath '${hdir}' -Recurse -Force -ErrorAction SilentlyContinue }`;
 }
 
 /** Leave the hidden one-shot task that clears session `pid` in place and starts it on `message` (clearScript); the console
  *  input technique of skill session-open's type_line.ps1. The result is logged to docs/.harness-state/next.log; the task
- *  deletes itself and its files. */
+ *  deletes itself and its files. One waits per session: placing another takes the first one's file away, which ends it. */
 export function startClear(o: { pid: number; sid: string; repo: string; message: string }): string {
-  const task = `zemory-next-${o.sid.slice(0, 8)}`, hdir = join(tmpdir(), "zemory-next", o.sid);
+  const task = `zemory-next-${o.sid.slice(0, 8)}`, hdir = clearDir(o.sid), own = join(hdir, randomUUID());
   const ps = clearScript({
-    pid: o.pid, sid: o.sid, message: o.message, mark: HANDOVER_MARK, task, hdir,
+    pid: o.pid, sid: o.sid, message: o.message, mark: HANDOVER_MARK, task, hdir, own,
     rec: join(claudeHome(), "sessions", `${o.pid}.json`),
     log: join(o.repo, "docs", ".harness-state", "next.log"),
     tdir: projectDir(o.repo),
@@ -181,7 +186,9 @@ export function startClear(o: { pid: number; sid: string; repo: string; message:
   // and a WMI-created one runs where no window is seen. A one-shot scheduled task runs in the person's session, outside that
   // tree; it starts through wscript and a .vbs, so no window shows (Rule_Gate_104), and deletes itself and its files.
   const ps1 = join(hdir, "clear.ps1"), vbs = join(hdir, "clear.vbs");
+  rmSync(hdir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   mkdirSync(hdir, { recursive: true });
+  writeFileSync(own, "");
   writeFileSync(ps1, "\ufeff" + ps, "utf8");
   writeFileSync(vbs, 'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""' + ps1 + '""", 0, False\r\n', "latin1");
   execFileSync("schtasks", ["/create", "/tn", task, "/tr", `wscript.exe "${vbs}"`, "/sc", "once", "/st", "23:59", "/f"], { encoding: "utf8", windowsHide: true });
