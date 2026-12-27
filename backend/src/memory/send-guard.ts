@@ -1,6 +1,5 @@
-// PreToolUse latch for cross-session messaging (`SendMessage`) — 2026-10-07: must call into the active session, no more calling those default
-// Untitled sessions
-//   "when I haven't given it a new name by the standard, that session hasn't been used yet, don't chat into it"
+// PreToolUse latch for cross-session messaging (`SendMessage`): a message goes to the session in use. A session with no
+// title of the standard form has not been taken into use yet, so nothing is sent into it
 //   ⇒ message the session whose TITLE follows `<Repo>_<Brand>_<d-m-yyyy>` with the NEWEST date for that repo.
 //
 // 🔴 TWO NAMES PER SESSION (measured 2026-10-07, reported by the data-warehouse session):

@@ -128,8 +128,8 @@ export function lastCompactAt(transcriptPath: string): number {
  * (`observed-window.json`) — and since the two modes SHARE THE SAME NAME, learning 1M once (from a
  * `[1m]` session) INFECTS FOREVER every later session with that name, including a session really running 200k
  * (`realtime-capture.test.mjs` line *"windowFor LEARNS..."* locks exactly this behaviour in as CORRECT) —
- * matching the symptom the user reported, that it mostly gives no warning (a real 200k mistaken for 1M, never
- * reaching the threshold) AND *"warns early, wrong numbers"* (a brand-new model falling back to the 200k default while really 1M).
+ * matching the two symptoms seen: mostly no warning at all (a real 200k mistaken for 1M, never reaching the
+ * threshold), or an early warning with wrong numbers (a brand-new model falling back to the 200k default while really 1M).
  *
  * When the person has typed `/context` in THIS very session, the host itself prints into the transcript a
  * `local_command` block carrying exactly the sentence `**Tokens:** 645k / 1m (64%)` — this is a FACT computed by the host,
