@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Mã được cắt thành file nhỏ, và mã viết hai lần thì thành một hàm
@@ -21,7 +21,7 @@ luật riêng.
 ## Phải làm gì
 1. Một file một thứ. File gần 300 dòng thì cắt trước khi vượt: mỗi màn hay trang một file, mảnh dùng lại vào components, trạng thái
    và hiệu ứng vào hooks, dữ liệu và lời gọi thiết bị vào class service, hàm thuần vào util.
-2. Cùng 8 dòng mã trở lên ở hai chỗ ⇒ một hàm, component, hook hay method, gọi từ cả hai chỗ.
+2. Cùng 8 dòng mã có nghĩa trở lên ở hai chỗ, khi agent viết một trong các dòng đó ⇒ một hàm, component, hook hay method, gọi từ cả hai chỗ.
 3. Dữ liệu và lời gọi ra ngoài (thiết bị, máy chủ, cơ sở dữ liệu, file) nằm trong class service: trạng thái giữ bên trong, dùng qua
    method. Khung giao diện chuộng hàm (React) giữ màn hình là function component nhỏ và hook; service vẫn là class.
 4. File đã quá trần không cắt hàng loạt: một bản sửa được giữ nguyên hay rút ngắn cỡ file; ai làm file dài thêm thì cắt trước.

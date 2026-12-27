@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_75_ScopedExport — Dữ liệu chỉ rời app thành tệp khi có phạm vi, cột đã chọn, định dạng đã chọn và một dòng nhật ký
@@ -15,8 +15,8 @@ gian, cột, định dạng và chỗ lưu tệp; backend kiểm lại tất c�
 - Sắp viết một câu trả lời backend gửi tệp (`Content-Disposition: attachment`).
 
 ## Phải làm gì
-1. Nút chỉ hiện cho vai từ bậc quản lý trở lên trong app (trong một họ app: quản lý và admin trong bốn bậc của khung; chỉ bậc
-   quyết định, không cấp quyền riêng cho từng người). Nút mở hộp thoại, không bao giờ ra tệp ngay. Hộp thoại có:
+1. Nút chỉ hiện cho vai từ bậc quản lý trở lên trong app; chỉ cấp bậc quyết định, không cấp theo từng người (trong một họ app:
+   quản lý và admin trong bốn bậc của khung). Nút mở hộp thoại, không bao giờ ra tệp ngay. Hộp thoại có:
    - phạm vi: bộ lọc của trang hoặc của một nhóm đã lưu - ít nhất một bộ lọc, một khoảng thời gian tính là một;
    - khoảng thời gian của dữ liệu, nằm trong một năm dương lịch;
    - cột, chọn từ MỘT danh sách cố định của app, cột dữ liệu cá nhân có đánh dấu; mở ra không tick sẵn cột cá nhân nào;

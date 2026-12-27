@@ -1,11 +1,11 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 7
+version: 8
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v7 #72862975db61
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v8 #dafedb5aa483
 ---
 # Rule_Gate_75_ScopedExport — Data leaves an app as a file only with a scope, picked columns, a chosen format and a log row
 
@@ -21,8 +21,8 @@ them holds the duty of an export.
 - About to write a backend answer that sends a file (`Content-Disposition: attachment`).
 
 ## Do
-1. The button is shown only to a role of manager or above in the app (in a family: manager and admin of the frame's four ranks;
-   the rank alone decides, no grant per person). It opens a dialog, never a file. The dialog shows:
+1. The button is shown only to a role of manager or above in the app; the rank alone decides, no grant per person
+   (in a family: manager and admin of the frame's four ranks). It opens a dialog, never a file. The dialog shows:
    - the scope: the page's filters or a saved group's - at least one filter, a period counting as one;
    - the period of the data, inside one calendar year;
    - the columns, picked from ONE fixed list of the app, personal data marked; none personal ticked when it opens;

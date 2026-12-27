@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_97_BarOneSize — Mọi điều khiển trên thanh trang cùng một cỡ của thanh
@@ -18,7 +18,7 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 1. Điều khiển của thanh lấy `height: var(--tool-h)`; nút chỉ có biểu tượng lấy thêm `width: var(--tool-h)`. Không bao giờ viết chiều cao này hay chiều rộng này thành một
    con số (`34px`, `2.5rem`).
 2. Muốn đổi cỡ thanh thì đổi `--tool-h` trên `.page-toolbar` - mọi điều khiển theo.
-3. Ô nhập giữ bề rộng riêng của nó (ô lọc, bộ lọc ghim co lại cùng các bộ lọc khác); chỉ chiều cao là của thanh.
+3. Luật này không đặt bề rộng cho ô nhập (ô lọc, bộ lọc ghim co lại cùng các bộ lọc khác); chỉ chiều cao là của thanh.
 
 ## Ví dụ
 - Tình huống: các bộ lọc ghim trên thanh được cho thấp hơn để trông nhẹ hơn.
@@ -33,7 +33,8 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 - Những gì hook không thấy (style viết thẳng trong thẻ, cỡ do script đặt, luật của bộ kit) thì luật chung `bar-one-size` của
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) bắt trên trang đã vẽ: nó chạy trên mọi trang trong phép thử trình duyệt
   của repo và trong lần kiểm thật, và đánh hỏng điều khiển vẽ lệch `--tool-h` quá 1 px hay nút chỉ có biểu tượng mà không vuông.
-- Do 2, 3; judgment: đổi cỡ thanh ở chỗ nào, và ô nào giữ chiều rộng riêng, đọc từ file style; hook của Do 1 chặn control được đặt bằng số.
+- Do 2; judgment: đổi cỡ thanh ở chỗ nào, đọc từ file style; hook của Do 1 chặn control được đặt bằng số.
+- Do 3; no duty: câu này nói luật không đặt bề rộng cho ô nhập.
 - Do 3; no duty: câu này nói kích thước nào để ô nhập tự quyết.
 
 ## Liên kết

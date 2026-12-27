@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_04_ScratchFiles — File nháp phải có đường ra
@@ -13,7 +13,7 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 - Viết mã (test · script · công cụ) có tạo thư mục tạm.
 
 ## Phải làm gì
-1. Đặt file trong thư mục nháp của phiên, ngoài repo.
+1. Đặt file trong thư mục nháp của phiên (thư mục host chỉ cho phiên), ngoài repo.
 2. Công cụ ép nằm trong repo (đòi đúng đường dẫn · script cần đúng thư mục làm việc) ⇒ đặt tên `_scratch_*` và xoá trong cùng
    lượt; xoá đường `_scratch_*` không cần cờ (`Rule_Gate_10_DestructiveOps`).
 3. Công cụ hỏng với đường dài (giới hạn độ dài đường dẫn của Windows cắt file lặng lẽ) ⇒ bản sao được đặt ở thư mục ngắn ở gốc ổ,

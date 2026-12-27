@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
@@ -19,7 +19,7 @@ không ai ghi chính là chỗ vỡ.
 
 ## Phải làm gì
 1. Lấy cỡ từ danh sách: `import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'`, vùng trang của mỗi cỡ làm cỡ trang,
-   `mobile` cho điện thoại. Bộ kiểm còn thời gian thì lấy đủ `SCREENS`.
+   `mobile` cho điện thoại. Bộ kiểm còn thời gian có thể lấy đủ `SCREENS`.
 2. Danh sách thiếu một cỡ ⇒ thêm vào danh sách trên HS (harness store, sửa theo `Rule_Gate_83_HarnessFromStore`; skill app-screens, version + 1) để mọi app cùng nhận - là cỡ tuỳ
    chọn, trừ khi mọi app đều phải đo; cỡ bắt buộc chỉ đổi khi quyết cho mọi app.
 3. Bố cục trang theo luật của kiểu (khung Sneat: `layoutOf`, skill app-sneat §7) và giữ §3 của skill app-screens trên mọi cỡ: không cắt, không đè, không
