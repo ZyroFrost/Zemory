@@ -198,8 +198,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 59 |
 | 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 52 |
 | 162 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/gate.json` | 23 |
-| 163 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 82 |
-| 164 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 68 |
+| 163 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 83 |
+| 164 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 69 |
 | 165 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/gate.json` | 267 |
 | 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 52 |
 | 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.vi.md` | 43 |

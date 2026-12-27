@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
@@ -17,8 +17,9 @@ giờ đoán để lấp vào.
 
 ## Phải làm gì
 1. Lần mỗi khẳng định về một nguồn kiểm được. Không thấy ⇒ nói "chưa kiểm chứng" kèm các cách đã thử.
-2. Trước khi báo một con số, một kết luận (một trạng thái; nguyên nhân theo các bước riêng 7, 9 và 10), hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
-   bề mặt thật), và bằng một phép đo đã được kiểm (các bẫy: `Skill_Harness_Audit`).
+2. Trước khi báo một con số hay một trạng thái, hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
+   bề mặt thật), và bằng một phép đo đã được kiểm (các bẫy: `Skill_Harness_Audit`). Nguyên nhân không cần cách thứ hai: đủ các bước
+   dành cho nguyên nhân (mục 7, 9 và 10) thì nói.
 3. Việc · lỗi · quyết định từ phiên khác ⇒ dò lịch sử quyết định đúng câu hỏi đang trả lời trước khi khẳng định. Không bao giờ viết
    hay khẳng định từ một bản tóm tắt hay kết quả subagent chưa kiểm. Con số hay ngày tìm được trong lịch sử quyết định là ảnh chụp lúc nó được
    viết: nêu nó kèm ngày đó, như giá trị của ngày ấy (không cần đo mới), hoặc đo lại ngay bây giờ theo bước 2.
