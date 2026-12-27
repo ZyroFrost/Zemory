@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 22
+version: 23
 kind: judgment
 code: 02_Work
 ---
@@ -25,7 +25,8 @@ for needs a proposal that answers three questions.
 2. Want to add something unasked ⇒ ask one question with the proposal. Before proposing, answer all three: what can be removed
    instead · can it join something that exists · what breaks without it, and can that be measured. No answer to the last ⇒ do
    not propose.
-3. Not covered by this law: the work given · fixing something broken · a duty another law requires.
+3. Not covered by this law: the work given · fixing something broken · a duty another law requires. A fix is not an addition
+   (Do 2); a problem seen on the way, outside the request, is raised first and fixed only when the person says so (Do 1, Do 7).
 4. Never add a constraint, a guard or a refusal the person did not set to something the person drives; a choice that looks
    risky must be said once, then the person decides. Before writing "X cannot be used because Y", read the code that decides Y. A limit is
    such a constraint: a time limit, a connection, row or size cap, a quota or a read-only switch set on a login, a database, a

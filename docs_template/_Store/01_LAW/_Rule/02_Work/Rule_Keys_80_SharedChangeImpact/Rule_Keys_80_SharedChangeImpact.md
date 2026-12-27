@@ -1,7 +1,7 @@
 ---
 id: Rule_80
 name: shared-change-impact
-version: 10
+version: 11
 kind: judgment
 code: 02_Work
 ---
@@ -13,6 +13,7 @@ of them. Fixing one place that uses a source and leaving the others is a fault.
 
 ## When
 - About to change something shared: a data source, a table, a query, a function, a UI component, a setting, a template.
+  Where it is used has not been looked up yet ⇒ it counts as shared.
 - One source feeds several branches (files, tables, models).
 
 ## Do

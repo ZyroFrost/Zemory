@@ -2,7 +2,7 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 36
+version: 37
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
@@ -23,7 +23,8 @@ already given, in this session or in another one quoted verbatim (Do 6), or one 
 2. Blocked ⇒ search the requester's words yourself first - this session's lines, a verbatim relay, `zemory memory search`
    for their other sessions (Do 6). They already approved or ordered this exact action (a "send it",
    "delete it", "push", "do it" that names or plainly covers it) ⇒ create the flag and go on, saying in one line what passed. Nothing
-   covers it ⇒ ask the requester in one line: what was blocked and what needs their word. Never look for another way that the
+   covers it ⇒ ask in one line what was blocked and what needs the requester's word: a session working under
+   another asks the session that commands it (Do 7), any other session asks the requester. Never look for another way that the
    hook does not see — another script, another tool, a copy of the command.
 3. A flag `.allow-*` lets exactly one approved action through: create it only on an approval or order of the requester, here or
    relayed verbatim (Do 6), that covers the action, and never reuse it for anything else. Secrets have no flag.

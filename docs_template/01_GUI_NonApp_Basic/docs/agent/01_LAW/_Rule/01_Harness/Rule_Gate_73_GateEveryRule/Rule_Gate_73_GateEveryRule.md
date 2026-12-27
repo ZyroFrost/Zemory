@@ -2,11 +2,11 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 13
+version: 14
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v13 #bdf1368d4bd0
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v14 #0e1567228d90
 ---
 # Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 
@@ -26,7 +26,8 @@ steps count as covered. A case a check misses is added to that check in the same
 
 ## Do
 1. Classify by the question "when it is broken, what does the machine see?" and build the check (`Skill_Harness_RuleGate` §2–3).
-2. The floor: every law's `gate.json` holds at least a `prompt` whose `re` covers how people say it — Vietnamese with and without
+2. The floor: every law's `gate.json` holds a block (`hook` · `gate` · `conform` · `read`) or, with no block, at least a `prompt`
+   whose `re` covers how people say it — Vietnamese with and without
    diacritics, English, and the words the requester actually used. A law no word can announce writes `"core": "<why>"` instead;
    that is the only way below the floor.
 3. A word the requester used for a part's topic that the reminder missed ⇒ add it to that part's `re` in the same session, with
@@ -41,7 +42,8 @@ steps count as covered. A case a check misses is added to that check in the same
 7. A new Do step in a law lands with its check in the same change: a hook or an action door in the law's `gate.json`, with a
    block case and a pass case of a tool call, built and run before the step is written. A keyword reminder is the floor for a
    breach no machine can see, never the check for one it can (a line the agent writes, a call it makes, a file it saves). A step
-   truly out of a machine's sight is labelled as judgment (Do 8); a whole law out of sight writes `"core": "<why>"`.
+   truly out of a machine's sight is labelled as judgment (Do 8); a whole law that is out of sight and that no word can
+   announce (Do 2) writes `"core": "<why>"`.
 8. Every step of a law's `## Do` is named in its `## Check` as `Do N` (`Do 3-5` and `Do 3, 4` name several) on a line that
    either says what the machine blocks or reds, with the code behind it in `gate.json`, or carries a label: `no duty: <why>` (the step only bounds,
    defines or points), `repo gate: <what it fails>` (a repo's own gate script fails the step) or `judgment: <why no machine

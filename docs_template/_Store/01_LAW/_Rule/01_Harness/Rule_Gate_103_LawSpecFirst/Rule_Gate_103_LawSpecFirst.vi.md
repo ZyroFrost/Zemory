@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_103_LawSpecFirst — Đọc quy cách luật trước khi đụng vào luật
@@ -13,7 +13,8 @@ một luật hay một khung hiến pháp. Luật này đứng trên mọi luậ
 - Phiên chính và mọi subagent, ở mọi repo.
 
 ## Phải làm gì
-1. Đọc trọn `Skill_Harness_RuleGate` trong phiên trước lần ghi đầu vào luật hay khung; đọc lướt hay tìm chữ không tính.
+1. Đọc trọn `Skill_Harness_RuleGate`, hoặc nạp nó như skill, trong phiên trước lần ghi đầu vào luật hay khung; đọc lướt hay tìm
+   chữ không tính.
 2. Viết luật theo quy cách: luật chỉ nêu nghĩa vụ (khi nào áp, điều gì phải đúng, máy kiểm gì); mọi cách làm nằm trong skill mà
    luật nêu ở `Implements`, luật dài hay ngắn cũng vậy.
 3. Thấy luật đang chứa cách làm ⇒ chuyển phần đó sang skill của nó, không xoá.

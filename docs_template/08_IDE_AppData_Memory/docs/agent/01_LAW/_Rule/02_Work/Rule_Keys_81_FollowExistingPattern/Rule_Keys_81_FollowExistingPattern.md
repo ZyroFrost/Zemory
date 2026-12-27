@@ -1,10 +1,10 @@
 ---
 id: Rule_81
 name: follow-existing-pattern
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v9 #1daf50367ac2
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v10 #f5240ad5e9bb
 ---
 # Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
 
@@ -17,7 +17,7 @@ order, format, way of writing. No new shape beside the old one.
 - The person asks for a copy of an existing thing ("copy the original", "the same as X"): Do 4.
 
 ## Do
-1. Read the existing items first.
+1. Read the existing items first, enough of them to see the shape they share.
 2. Copy their shape exactly: naming, order, format, way of writing; then fill in the new content.
 3. The old shape looks wrong ⇒ say so; do not change it on your own (`Rule_Keys_07_ScopeOnly`).
 4. The person asks for a copy of an original ⇒ the copy keeps every interaction the original has: list each interaction of the original and tick them off one to one on the copy before calling it done.

@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 22
+version: 23
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
@@ -40,8 +40,8 @@ run that would is made shorter first. Work that is done is not done again while 
    not run, the agent arms the silent watch itself (`Skill_Dev_LongRun` §3). A beat or an expired watch with no news gets no
    reply in the chat. Global Memory never keeps a watch notice.
 4. A `STALL ALARM`, a `RED`, an `OVERDUE`, a dead run or a failing exit code of this session's run ⇒ tell the person at once, find why, fix, run again. A stalled or overdue run is stopped
-   with `heartbeat.mjs --stop <name>`, so a stop on purpose is not told as a death; a red one may finish when the rest of its
-   answer is needed. Never wait for them to notice. A run another session started is never taken up here.
+   with `heartbeat.mjs --stop <name>`, so a stop on purpose is not told as a death; a red one is stopped the same way, unless
+   the rest of its output is needed. Never wait for them to notice. A run another session started is never taken up here.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.
 6. The run, its wrapper and its watch die with the session that started them, so a session is not closed over a run of its own

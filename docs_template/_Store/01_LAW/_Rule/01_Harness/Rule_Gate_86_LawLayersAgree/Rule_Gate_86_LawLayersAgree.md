@@ -1,7 +1,7 @@
 ---
 id: Rule_86
 name: law-layers-agree
-version: 8
+version: 9
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_35_OneHome, Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact]
@@ -19,7 +19,7 @@ others it is tied to.
 
 ## Do
 1. Order: constitution frame and law > the repo's `Cons.md` > skill. A `Cons.md` never loosens the duty of its frame; a skill
-   never teaches against the law it implements.
+   never teaches against the law it implements. A lower layer may be stricter than the higher one: stricter is not a contradiction.
 2. A contradiction found ⇒ the lower layer is fixed to follow the higher, or a change of the higher layer is proposed through HS
    (`Rule_Gate_83_HarnessFromStore`); a skill that comes from HS is fixed through HS too.
 3. Links are written in the body: a law or frame ends with `## Links` (`Implements` · `Repo declares` · `Related`); a

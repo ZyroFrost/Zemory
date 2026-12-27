@@ -1,10 +1,10 @@
 ---
 id: Rule_80
 name: shared-change-impact
-version: 10
+version: 11
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact @v10 #a5e33bb629ee
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact @v11 #d0a0bfd7f9e3
 ---
 # Rule_Keys_80_SharedChangeImpact — Changing something shared: name and handle every place that uses it
 
@@ -14,6 +14,7 @@ of them. Fixing one place that uses a source and leaving the others is a fault.
 
 ## When
 - About to change something shared: a data source, a table, a query, a function, a UI component, a setting, a template.
+  Where it is used has not been looked up yet ⇒ it counts as shared.
 - One source feeds several branches (files, tables, models).
 
 ## Do

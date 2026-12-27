@@ -12,7 +12,7 @@
   "prompt": {
     "kind": "Rule_104",
     "re": "(cửa sổ (powershell|cmd|đen|console)|hiện (ra )?(powershell|cmd)|chạy ẩn|bật (lên|ra) (cửa sổ|powershell|cmd)|console window|windowsHide|WindowStyle)",
-    "text": "[zemory] Rule_Gate_104_NoVisibleConsole: what the agent starts runs hidden - Start-Process with -WindowStyle Hidden or -NoNewWindow, cmd start only with /b, scheduled tasks through a hidden launcher, windowsHide: true on every child_process call."
+    "text": "[zemory] Rule_Gate_104_NoVisibleConsole: what runs on by itself runs hidden - Start-Process with -WindowStyle Hidden or -NoNewWindow, cmd start only with /b, scheduled tasks through a hidden launcher, windowsHide: true on every child_process call."
   },
   "block": [
     {

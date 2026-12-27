@@ -1,7 +1,7 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 25
+version: 26
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
@@ -22,8 +22,8 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
 ## Do
 1. Daily work reads the repo's own copy of the harness; HS is read when a change is to be made.
 2. Fill what a frame leaves blank, in the repo: the `Cons.md` of a constitution frame, a repo skill built on the skill frame
-   (`Skill_Own_<Name>`), the values of the marker keys. Never add, remove or rename a section of a frame. Every change to a
-   `Cons.md` — a ban, a loosening, a lesson in the ledger — is written out to the requester with the requester's own sentence it
+   (`Skill_Own_<Name>`), the values of the marker keys. Never add, remove or rename a section of a frame. Every change to the
+   `Cons.md` of a frame — a ban, a loosening, a lesson in the ledger — is written out to the requester with the requester's own sentence it
    comes from, and made only once they approve it (their word counts from any session, `Rule_Gate_61_HookSafetyNet` Do 6; one-use flag `.allow-docs-write`); an agent never writes a
    law of its own making into the constitution.
 3. Need a change? Find the part on HS first (`Rule_Gate_85_ProposeChecked`), then:
@@ -41,7 +41,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
 6. The ledgers (`04_TODO.md`, `05_CHANGES.md`) are the repo's memory, not harness: the repo writes them, under
    `Rule_Gate_38_TodoDoor` for new TODO items.
 7. Who does HS work, in this order:
-   a. a law that serves the asking repo's own kind of work (a `05_Domain` law, a skill that is not `Skill_Harness_*`) - that
+   a. a law that serves the asking repo's own kind of work (every `05_Domain` law and every skill that is not `Skill_Harness_*`) - that
       repo's session makes it itself (step 3a), never hands it to the zemory session;
    b. a shared, high-level law (`01_Harness` to `04_Writing`, the guard and its hooks, a constitution frame, a `Skill_Harness_*`)
       - the zemory session makes it;

@@ -2,7 +2,7 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 20
+version: 21
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_34_DocsFollowChange, Rule_Gate_83_HarnessFromStore]
@@ -23,8 +23,8 @@ is removed from the ledger or marked done in the same turn. This is the only law
    proposal never waits in the ledger.
 3. An item is finished ⇒ in the same turn: measure it again (`Rule_Gate_11_VerifyClaims`), write `05_CHANGES`, remove it from
    `04_TODO` or mark it done for `zemory archive`.
-4. Done marks the machine moves: `- [x]` · `- ✅` · `N. [x]` · a heading `## [x]` (the whole block moves when no `[ ]` / `[~]`
-   is left inside). Another way of writing "done" is invisible to the machine.
+4. Done marks the machine moves: `- [x]` · `- ✅` · `N. [x]` · a heading `## [x]`, set only when every item
+   of its block is done (the whole block moves when no `[ ]` / `[~]` is left inside). Another way of writing "done" is invisible to the machine.
 5. `zemory archive` at session close is the last net, not the place to pile up finished items.
 6. The block between `<!-- zemory:standard-todo:start` and `<!-- zemory:standard-todo:end -->` is written by `zemory sync` from
    `zemory conform`: what still keeps the repo off its standard. The machine rewrites it every run and removes it once the repo

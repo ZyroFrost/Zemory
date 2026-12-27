@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_38_TodoDoor — Sổ việc TODO: đường vào và đường ra
@@ -18,7 +18,8 @@ lang: vi
    nằm chờ trong sổ.
 3. Một mục xong ⇒ trong cùng lượt: đo lại (`Rule_Gate_11_VerifyClaims`), ghi `05_CHANGES`, xoá khỏi `04_TODO` hoặc đánh dấu xong
    để `zemory archive` dời.
-4. Dấu xong máy dời được: `- [x]` · `- ✅` · `N. [x]` · tiêu đề `## [x]` (dời cả khối khi bên trong không còn `[ ]` / `[~]`).
+4. Dấu xong máy dời được: `- [x]` · `- ✅` · `N. [x]` · tiêu đề `## [x]`, chỉ đặt khi mọi mục trong khối đã
+   xong (dời cả khối khi bên trong không còn `[ ]` / `[~]`).
    Viết "xong" kiểu khác thì máy không thấy.
 5. `zemory archive` lúc chốt phiên là lưới vét cuối, không phải chỗ để dồn mục đã xong.
 6. Khối giữa `<!-- zemory:standard-todo:start` và `<!-- zemory:standard-todo:end -->` do `zemory sync` ghi từ `zemory conform`:

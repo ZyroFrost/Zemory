@@ -2,10 +2,10 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 21
+version: 22
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v21 #2768cbeae71f
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v22 #f50e31488739
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -16,8 +16,8 @@ The agent says "done" only when the work has really run and been measured. A gre
 - About to report a task as done.
 
 ## Do
-Say "done" only when all three hold:
-1. Code changed ⇒ after the last change, the repo's check has run (gate · test · type check · lint · the check command the
+Say "done" only when every step below that applies holds (steps 1 to 6):
+1. Code changed ⇒ after the last change, the repo's check has run and is green (gate · test · type check · lint · the check command the
    marker declares).
 2. A new check was written (test · script · reconciliation formula · comparison table) ⇒ break exactly what it guards and see it
    go red; it stays green ⇒ fix the check. Two common holes: the check never reaches the dangerous branch; a copy of the logic
@@ -25,10 +25,10 @@ Say "done" only when all three hold:
 3. What was built is used on another machine (a storage layer · an index · a secret · a delivered asset) ⇒ the path to that
    machine is declared and measured at the receiving end.
 
-One missing ⇒ the work is unfinished, even with a green gate. How to break code: `.claude/skills/harness-audit/SKILL.md`. The
+One of steps 1 to 6 missing ⇒ the work is unfinished, even with a green gate. How to break code: `.claude/skills/harness-audit/SKILL.md`. The
 path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
-4. A gate's exit code is read from its own log file (`> gate.log 2>&1; echo EXIT=$?`), never through a pipe, which returns the
-   exit code of the last command in it.
+4. A gate's exit code is read from its own log file (`> gate.log 2>&1; echo EXIT=$?`), never through a pipe without `pipefail` or
+   `PIPESTATUS`, which returns the exit code of the last command in it.
 5. Three kinds of defect no gate catches: a race between recorded state and a network call in flight · a lane that fails
    without a word · a lifecycle that never recovers. A change to any code of a part that uses the network or runs in the background, however small, is done only
    after the real app has run and its log has been read.
@@ -45,7 +45,7 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
 - The end-of-turn hook blocks a turn that changed code without running any check command, or whose last
   check went red while the reply does not say so (the runner's own count, or the exit code of a check that ends its command); a
   call a hook stopped counts as neither a change nor a check (Do 1).
-- A hook reminds once per session when a new test file is written and when code creates a new stored table.
+- A hook reminds once per session when a new test file is written and when new code creates a stored table or opens a database.
 - Do 2, 3, 5; judgment: whether a check was broken at exactly what it guards, whether a second machine uses the work, and whether the real app ran and its log was read, are read from the work, not from one tool call.
 - Guard hook `hook_pipe.cjs`: a check or build command piped into another (`| tail` · `| head` · `| grep`) on a line that then uses the exit code (`&&` · `||` after the pipe, `$?`, `EXIT=`) is blocked unless the line sets `pipefail` or reads `PIPESTATUS`; PowerShell's `$LASTEXITCODE` and a heredoc body pass (Do 4).
 - Do 6; judgment: whether a dangerous branch ran for real end to end, and whether a second fix was checked where it meets the first, is read from the run and its log.

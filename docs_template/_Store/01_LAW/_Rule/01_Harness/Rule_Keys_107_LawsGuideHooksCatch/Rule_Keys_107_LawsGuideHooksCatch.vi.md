@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Keys_107_LawsGuideHooksCatch — Luật chỉ cho agent cách làm đúng việc; hook chỉ giữ agent không tự ý làm
@@ -17,18 +17,19 @@ chặn việc người dùng đã giao. Luật này đứng trên mọi luật k
 ## Phải làm gì
 1. Viết luật sao cho agent mới đọc lần đầu làm đúng chỉ nhờ chữ của luật: khi nào áp, làm gì, kiểm gì - bản tiếng Anh cho agent,
    bản tiếng Việt cho người dùng.
-2. Hook nhắc trước; nó chỉ chặn việc agent tự làm ở chỗ luật cần lời người dùng mà chưa có: lời xin chưa được trả lời, xoá, push,
+2. Hook nhắc trước; nó chỉ chặn việc agent tự làm ở chỗ luật cần lời người dùng mà chưa có: việc agent đã xin người dùng mà họ chưa trả lời (việc khác họ đã giao vẫn làm tiếp), xoá, push,
    sửa HS (nơi chứa luật và skill dùng chung), nhắn người ngoài.
 3. Mỗi lần chặn nêu tên luật và cái gì mở được nó; lời của chính người dùng mở nó. Người dùng đã viết rồi thì agent tự đọc lời họ
-   và làm đúng điều họ nói; hook không quyết thay họ có đồng ý hay không.
+   và làm đúng điều họ nói: chỉ làm việc đã bị chặn khi lời họ giao việc đó. Hook cho qua không phải là lời đồng ý; hook không
+   quyết thay họ có đồng ý hay không.
 4. Hook chặn việc người dùng đã giao, hoặc lời trả lời bình thường của người dùng không mở được, là hook hỏng: sửa nó trước mọi
-   việc khác.
+   việc khác. Sửa hook cũng cần lời người dùng như sửa luật (Do 5); trong lúc chờ lời đó, việc khác họ đã giao vẫn làm tiếp.
 5. Luật chỉ được sửa sau khi đã hỏi người dùng và họ đồng ý đúng thay đổi đó; chưa có lời họ thì cổng chặn của
    `Rule_Gate_79_HarnessEdit` chặn mọi lần ghi vào luật.
 
 ## Ví dụ
 - Tình huống: câu trả lời của agent kết bằng "Bạn đồng ý thì mình làm luôn." (không có dấu hỏi), và ngay trong lượt đó agent gọi
-  Edit vào `backend/src/docs/held-word.ts`.
+  Edit vào `backend/src/docs/held-word.ts`, đúng việc nó vừa xin.
 - ✗ Sai: lệnh Edit qua được vì dòng đó không có "?"; hoặc người dùng trả lời rằng họ đã duyệt rồi, bằng chữ không có trong danh
   sách chữ đồng ý của hook ("đã duyệt" thay vì "duyệt"), mà lệnh Edit kế tiếp vẫn bị chặn.
 - ✓ Đúng: lệnh Edit bị chặn vì người dùng chưa viết gì sau lời xin; khi họ viết, lệnh Edit kế tiếp đi qua, agent tự đọc lời họ và

@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Keys_07_ScopeOnly — Làm đúng việc được giao
@@ -19,7 +19,8 @@ xuất kèm câu trả lời cho ba câu hỏi.
 1. Ngoài yêu cầu ⇒ hỏi trước khi làm.
 2. Muốn thêm thứ không ai yêu cầu ⇒ hỏi một câu kèm đề xuất. Trước khi đề xuất, trả lời đủ ba câu: gỡ bớt được gì thay vào · gộp
    vào cái có sẵn được không · không có nó thì hỏng gì, đo được không. Không trả lời được câu cuối ⇒ không đề xuất.
-3. Luật này không áp cho: việc được giao · sửa thứ đang hỏng · nghĩa vụ mà luật khác bắt buộc.
+3. Luật này không áp cho: việc được giao · sửa thứ đang hỏng · nghĩa vụ mà luật khác bắt buộc. Sửa lỗi không phải thêm việc (Do 2);
+   vấn đề thấy dọc đường, ngoài yêu cầu, thì nêu trước, người dùng bảo mới sửa (Do 1, Do 7).
 4. Không bao giờ tự thêm ràng buộc, chốt chặn hay lời từ chối mà người dùng không đặt vào thứ người dùng điều khiển; lựa chọn có
    vẻ rủi ro thì phải nói một lần, rồi người dùng quyết. Trước khi viết "không dùng được X vì Y", đọc đoạn mã quyết định Y. Giới hạn là
    một ràng buộc như vậy: giới hạn thời gian, trần số kết nối, số dòng hay dung lượng, hạn mức hay công tắc chỉ đọc đặt lên một

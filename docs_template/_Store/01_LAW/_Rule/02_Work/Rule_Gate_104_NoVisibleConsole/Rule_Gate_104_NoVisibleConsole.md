@@ -1,7 +1,7 @@
 ---
 id: Rule_104
 name: no-visible-console
-version: 6
+version: 7
 kind: action
 code: 02_Work
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_76_DeployChecksFrame, Skill_App_Base]

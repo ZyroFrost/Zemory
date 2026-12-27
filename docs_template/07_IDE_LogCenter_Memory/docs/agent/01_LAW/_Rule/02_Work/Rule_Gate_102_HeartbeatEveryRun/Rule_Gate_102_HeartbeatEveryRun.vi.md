@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Việc đã xong không chạy lại; không lượt nào chạy quá một giờ; mọi lượt chạy nền đều báo nhịp về phiên
@@ -35,8 +35,8 @@ không làm lại khi chưa có gì đổi, trong vòng lặp cũng vậy.
    chạy, agent tự bật lần canh im lặng (`Skill_Dev_LongRun` §3). Nhịp hay lần canh hết hạn không có tin mới thì không trả lời
    trong chat. Global Memory không bao giờ giữ thông báo canh.
 4. `STALL ALARM`, `RED`, `OVERDUE`, một lượt chạy chết hay kết thúc với exit code lỗi của phiên này ⇒ báo người dùng ngay, tìm nguyên nhân, sửa, chạy lại.
-   Lượt treo hay quá giờ thì dừng bằng `heartbeat.mjs --stop <tên>`, để một lần dừng chủ ý không bị báo là chết; lượt đỏ được
-   chạy nốt khi còn cần phần kết quả còn lại.
+   Lượt treo hay quá giờ thì dừng bằng `heartbeat.mjs --stop <tên>`, để một lần dừng chủ ý không bị báo là chết; lượt đỏ cũng
+   dừng như vậy, trừ khi cần phần kết quả còn lại.
    Không bao giờ chờ họ tự thấy. Lượt chạy của phiên khác không bao giờ được nhận làm ở đây.
 5. Bản thân lệnh cũng giới hạn mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự kết thúc, không
    xanh, khi nó đứng yên.

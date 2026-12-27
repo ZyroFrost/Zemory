@@ -1,7 +1,7 @@
 ---
 id: Rule_105
 name: handoff-down
-version: 5
+version: 6
 kind: action
 code: 02_Work
 checked: [Rule_Gate_93_SubagentSmallOnly, Rule_Gate_11_VerifyClaims, Rule_Gate_102_HeartbeatEveryRun, Rule_Keys_07_ScopeOnly]
@@ -28,7 +28,7 @@ stays short, the level stays one, the result is measured again and every run has
    `Agent` tool stays under `Rule_Gate_93_SubagentSmallOnly` on every level.
 4. The result comes back with its measurements; the upper node measures again (`Rule_Gate_11_VerifyClaims`) before accepting it.
    No measurement, or a measurement that does not match ⇒ hand it back.
-5. Every run has a budget; past it the run stops and reports up.
+5. Every run has a budget; at its budget the run stops and reports up.
 6. Every brief waits for the person's approval before it runs. Loosening that level of autonomy goes through a measured gate.
 7. Measure before switching the tree on: try it in one department, compare tokens and correctness with the main session doing the same
    work; no win ⇒ it stays off.

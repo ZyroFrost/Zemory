@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Sửa HS phải được người dùng cho phép; luật mà vi phạm không đảo được thì phải có chốt máy
@@ -22,7 +22,7 @@ repo không bao giờ sửa bản chép.
 - Một thay đổi của luật, hiến pháp hay mã canh giữ sắp được nộp, hoặc vừa bị thư trả về.
 
 ## Phải làm gì
-1. Chỉ sửa một phần của HS khi người dùng đã quyết đúng phần đó, trong phiên này hoặc ở phiên khác được trích nguyên văn: một tin họ gõ gọi tên phần đó kèm việc cần đổi,
+1. Chỉ sửa một phần của HS khi người dùng đã quyết đúng phần đó, trong phiên này hoặc ở phiên khác được trích nguyên văn và tìm thấy trong Global Memory: một tin họ gõ gọi tên phần đó kèm việc cần đổi,
    hoặc họ đồng ý với câu trả lời đã đưa ra chữ đang có và chữ định đổi. Tin tả đúng nội dung phần đó, và
    lựa chọn ở hộp câu hỏi, cũng tính. Rồi sửa đúng như vậy. Lệnh chung (kiểm hết luật, cái nào
    lủng thì sửa) không quyết phần nào; phần chưa quyết thì để nguyên. `docs/plan/`, `AGENTS.md`, `CLAUDE.md` chỉ sửa sau khi người

@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_73_GateEveryRule — Mọi bổn phận trong harness có chốt máy ngay trong folder của nó; chữ không bao giờ là chốt
@@ -20,7 +20,8 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
 
 ## Phải làm gì
 1. Phân loại theo câu hỏi "lúc vi phạm, máy thấy gì?" rồi dựng chốt (`Skill_Harness_RuleGate` §2–3).
-2. Sàn: `gate.json` của mọi luật có ít nhất một `prompt` mà `re` phủ cách người ta nói — tiếng Việt có dấu và không dấu, tiếng Anh,
+2. Sàn: `gate.json` của mọi luật có một chốt chặn (`hook` · `gate` · `conform` · `read`) hoặc, khi không có chốt chặn, ít nhất một
+   `prompt` mà `re` phủ cách người ta nói — tiếng Việt có dấu và không dấu, tiếng Anh,
    và đúng những từ người giao việc đã dùng. Luật mà không từ nào báo trước được thì ghi `"core": "<vì sao>"`; đó là lối duy nhất
    xuống dưới sàn.
 3. Người giao việc dùng một từ cho chủ đề của một phần mà câu nhắc bỏ sót ⇒ thêm từ đó vào `re` của phần đó ngay trong phiên, kèm
@@ -35,7 +36,8 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
 7. Một bước Do mới của luật đi cùng chốt của nó trong cùng một lần đổi: một hook hay một cửa hành động trong `gate.json` của luật,
    kèm một ca chặn và một ca cho qua của một lệnh gọi công cụ, dựng và chạy trước khi viết bước đó. Câu nhắc theo từ khoá là sàn
    cho vi phạm máy không thấy, không bao giờ là chốt cho vi phạm máy thấy được (một dòng agent viết, một lệnh nó gọi, một file nó
-   lưu). Bước thật sự ngoài tầm máy thì gắn nhãn phán đoán (bước 8); cả một luật ngoài tầm máy thì ghi `"core": "<vì sao>"`.
+   lưu). Bước thật sự ngoài tầm máy thì gắn nhãn phán đoán (bước 8); cả một luật ngoài tầm máy mà không từ nào
+   báo trước được (bước 2) thì ghi `"core": "<vì sao>"`.
 8. Mỗi bước của `## Do` được `## Check` gọi tên là `Do N` (`Do 3-5` và `Do 3, 4` gọi nhiều bước) trên một dòng hoặc nói máy chặn
    hay báo đỏ cái gì, có mã đứng sau trong `gate.json`, hoặc mang một nhãn: `no duty: <lý do>` (bước chỉ giới hạn, định nghĩa hay chỉ đường),
    `repo gate: <báo hỏng cái gì>` (script kiểm riêng của repo báo hỏng bước đó) hay `judgment: <vì sao máy không thấy được vi phạm>`. Bước không

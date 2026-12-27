@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_85_ProposeChecked — Dò HS trước khi đề xuất phần mới; sửa một phần có sẵn khi nó nhận được
@@ -12,7 +12,8 @@ người dùng đã yêu cầu.
 
 ## Khi nào áp
 - Một repo hay một phiên muốn có luật, điều, slot, khung hay skill mới — dùng chung hay cho riêng một repo.
-- Một yêu cầu nói "thêm luật", "skill mới", "đề xuất luật" hay tương tự.
+- Một yêu cầu nói "thêm luật", "skill mới", "đề xuất luật" hay tương tự, và ý nói một luật, điều, slot, khung hay skill của
+  harness; một quy tắc trong code của một app thì không tính.
 - Một luật, khung hay skill có sẵn được sửa để nhận thêm một luật: một dòng 🔴, một khoá mới trong `gate.json`, một phép kiểm có
   nhãn mới trong script của nó.
 
@@ -29,7 +30,7 @@ người dùng đã yêu cầu.
    `checked:` nêu thứ đã cân · `version` tăng · skill nêu dưới `## Implements` luật hay khung nó thi hành (chưa luật nào giữ
    nghĩa vụ mới ⇒ đề xuất nó thành một luật, `Rule_Gate_86_LawLayersAgree`) · mọi phép kiểm có nhãn trong script của skill được
    nêu tên trong chữ của một skill.
-8. Luật mới, sửa một luật hay cổng mới ⇒ dò Global Memory và sổ trước khi đề xuất, tìm các ca thật nó đụng tới (cách dò:
+8. Luật mới, thay đổi điều một luật đòi hỏi hoặc chặn, hay cổng mới ⇒ dò Global Memory và sổ trước khi đề xuất, tìm các ca thật nó đụng tới (cách dò:
    `Skill_Harness_RuleGate` §1). Đề xuất liệt các ca đó kèm repo và ngày. Cổng sẽ chặn một ca người dùng đã yêu cầu thì không đề
    xuất; ca mà một thay đổi đã ghi sổ đóng rồi thì không cần thêm gì mới.
 

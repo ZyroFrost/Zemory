@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_105_HandoffDown — Một nút chỉ giao việc xuống một cấp, bằng lời giao có khuôn và có trần
@@ -24,7 +24,7 @@ quả được đo lại, và mỗi lượt có ngân sách cùng lời duyệt 
    host vẫn chịu `Rule_Gate_93_SubagentSmallOnly` ở mọi tầng.
 4. Kết quả gửi về kèm số đo; cấp trên đo lại (`Rule_Gate_11_VerifyClaims`) rồi mới nhận. Không có số đo, hoặc đo không khớp ⇒
    trả lại.
-5. Mỗi lượt có ngân sách; vượt thì lượt dừng và báo lên.
+5. Mỗi lượt có ngân sách; chạm trần ngân sách thì lượt dừng và báo lên.
 6. Mỗi lời giao chờ người dùng duyệt rồi mới chạy. Nới mức tự chủ đó phải qua một cổng đo.
 7. Đo trước khi bật cây: thử ở một phòng ban, so token và độ đúng với việc phiên chính tự làm cùng việc đó; không thắng ⇒ không bật.
 

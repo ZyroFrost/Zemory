@@ -1,11 +1,11 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 17
+version: 18
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v17 #2460d28638ac
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v18 #0e72822442c3
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -27,7 +27,8 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - A change of a law, a constitution or guard code is about to be handed in, or a letter has sent one back.
 
 ## Do
-1. Change a part of HS only when the requester has decided that very part, in this session or in another one quoted verbatim: a
+1. Change a part of HS only when the requester has decided that very part, in this session or in another one quoted verbatim and found in Global
+   Memory: a
    message they typed names the part
    with the change, or says yes to a reply that put the words it has now and the words meant before them. A message that
    describes exactly what the part says, and a pick in a question dialog, count too. Then change exactly

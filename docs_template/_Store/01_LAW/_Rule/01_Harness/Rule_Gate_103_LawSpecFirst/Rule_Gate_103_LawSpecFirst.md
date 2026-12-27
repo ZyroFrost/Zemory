@@ -1,7 +1,7 @@
 ---
 id: Rule_103
 name: law-spec-first
-version: 3
+version: 4
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_59_ReadFirst, Rule_Gate_63_SkillTrigger, Rule_Gate_79_HarnessEdit, Rule_Gate_86_LawLayersAgree]
@@ -18,8 +18,8 @@ whole before it touches a law or a constitution frame. This law stands above eve
 - The main session and every subagent, in every repo.
 
 ## Do
-1. Read `Skill_Harness_RuleGate` whole in the session before the first write to a law or a frame; a skim or a search does not
-   count.
+1. Read `Skill_Harness_RuleGate` whole, or load it as a skill, in the session before the first write to a law or a frame; a
+   skim or a search does not count.
 2. Write the law as the spec says: a law states only the duty (when it applies, what must hold, what the machine checks); every
    way of doing the work lives in the skill the law names under `Implements`, whatever the length of the law.
 3. A law found holding how-to ⇒ move that text into its skill, never delete it.

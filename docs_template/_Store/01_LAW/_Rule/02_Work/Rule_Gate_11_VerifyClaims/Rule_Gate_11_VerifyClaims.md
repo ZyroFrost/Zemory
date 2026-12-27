@@ -2,7 +2,7 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 22
+version: 23
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
@@ -22,7 +22,7 @@ unverified, never filled in by guessing.
 
 ## Do
 1. Trace each claim to a source that can be checked. Not found ⇒ say "not verified" with the ways already tried.
-2. Before reporting a number, a conclusion, or deleting ⇒ measure again by a second way with a different mechanism (another tool ·
+2. Before reporting a number, a conclusion (a state; a cause follows its own steps, Do 7, 9 and 10), or deleting ⇒ measure again by a second way with a different mechanism (another tool ·
    counting the other way · the real surface), and with a measure that is itself checked (the traps: `Skill_Harness_Audit`).
 3. Work · faults · decisions from another session ⇒ search the decision history for the exact question before claiming. Never
    write or claim from a summary or an unchecked subagent result. A number or a date found in the decision history is a snapshot of when it
@@ -45,7 +45,8 @@ unverified, never filled in by guessing.
     plausible cause is never offered before the amounts that show it.
 11. Data is called complete, loaded or right only after its VALUES were checked. A count of rows, keys or files proves the
     shape, never the content. Every measure of the period or scope concerned is checked by machine, none left out, against a
-    second source or the previous periods; a measure that falls to zero or far from its usual level is reported as missing.
+    second source or the previous periods; a measure that falls to zero or far from its usual level is reported as missing; the
+    check of this step is enough to report it.
     An automatic check that guards a load checks the values too, not only the counts. How: `Skill_Harness_Audit` § Is the
     data complete.
 

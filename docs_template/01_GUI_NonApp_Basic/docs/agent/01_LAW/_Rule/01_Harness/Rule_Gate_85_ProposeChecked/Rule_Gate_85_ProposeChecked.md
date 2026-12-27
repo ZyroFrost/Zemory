@@ -1,11 +1,11 @@
 ---
 id: Rule_85
 name: propose-checked
-version: 15
+version: 16
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_Keys_62_DesignChangeApproval, Rule_Gate_86_LawLayersAgree, Rule_Gate_11_VerifyClaims, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked @v15 #d6554b57cc99
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked @v16 #37f82d6f9c42
 ---
 # Rule_Gate_85_ProposeChecked — Search HS before proposing a new part; amend an existing part when it fits
 
@@ -17,7 +17,8 @@ nothing the person asked for.
 
 ## When
 - A repo or a session wants a new law, article, slot, frame or skill — shared or for one repo only.
-- A request says "add a rule", "new skill", "propose a law" or the like.
+- A request says "add a rule", "new skill", "propose a law" or the like, and means a law, article, slot, frame or skill of the
+  harness; a rule in an app's own code is not one.
 - An existing law, frame or skill is edited so that it gains a law: a 🔴 line, a new key in its `gate.json`, a new labelled
   check in its script.
 
@@ -34,7 +35,7 @@ nothing the person asked for.
    `checked:` names what was weighed · `version` goes up · a skill names under `## Implements` the law or frame it carries out
    (no law holds the new duty ⇒ propose it in a law, `Rule_Gate_86_LawLayersAgree`) · every labelled check of the skill's
    script is named in a skill's text.
-8. A new law, a change to a law or a new gate ⇒ search Global Memory and the ledger before proposing it, for the real cases it
+8. A new law, a change to what a law demands or blocks, or a new gate ⇒ search Global Memory and the ledger before proposing it, for the real cases it
    touches (how: `Skill_Harness_RuleGate` §1). The proposal lists those cases with their repo and date. A gate that would block
    a case the person asked for is not proposed; a case a recorded change already closed needs nothing new.
 

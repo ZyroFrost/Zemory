@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
@@ -17,7 +17,7 @@ giờ đoán để lấp vào.
 
 ## Phải làm gì
 1. Lần mỗi khẳng định về một nguồn kiểm được. Không thấy ⇒ nói "chưa kiểm chứng" kèm các cách đã thử.
-2. Trước khi báo một con số, một kết luận, hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
+2. Trước khi báo một con số, một kết luận (một trạng thái; nguyên nhân theo các bước riêng 7, 9 và 10), hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
    bề mặt thật), và bằng một phép đo đã được kiểm (các bẫy: `Skill_Harness_Audit`).
 3. Việc · lỗi · quyết định từ phiên khác ⇒ dò lịch sử quyết định đúng câu hỏi đang trả lời trước khi khẳng định. Không bao giờ viết
    hay khẳng định từ một bản tóm tắt hay kết quả subagent chưa kiểm. Con số hay ngày tìm được trong lịch sử quyết định là ảnh chụp lúc nó được
@@ -39,7 +39,7 @@ giờ đoán để lấp vào.
     không bao giờ đưa ra một nguyên nhân nghe hợp lý trước các số tiền chứng minh nó.
 11. Chỉ được nói dữ liệu đủ, đã nạp hay đúng sau khi đã kiểm GIÁ TRỊ của nó. Đếm số dòng, số khoá hay số file chỉ chứng minh
     hình dạng, không bao giờ chứng minh nội dung. Mọi chỉ tiêu của kỳ hay phạm vi liên quan đều được kiểm bằng máy, không sót
-    cái nào, so với một nguồn thứ hai hoặc các kỳ trước; chỉ tiêu nào rơi về 0 hay lệch xa mức thường thì báo là thiếu. Một
+    cái nào, so với một nguồn thứ hai hoặc các kỳ trước; chỉ tiêu nào rơi về 0 hay lệch xa mức thường thì báo là thiếu; phép kiểm của bước này là đủ để báo. Một
     phép kiểm tự động canh một lượt nạp cũng kiểm giá trị, không chỉ đếm. Cách làm: `Skill_Harness_Audit` § Dữ liệu đủ chưa.
 
 ## Ví dụ

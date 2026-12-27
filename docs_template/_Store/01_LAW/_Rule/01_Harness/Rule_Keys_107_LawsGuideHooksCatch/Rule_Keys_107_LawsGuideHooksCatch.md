@@ -1,7 +1,7 @@
 ---
 id: Rule_107
 name: laws-guide-hooks-catch
-version: 3
+version: 4
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_27_HarnessLanguage, Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_79_HarnessEdit, Rule_Gate_103_LawSpecFirst]
@@ -23,17 +23,19 @@ stops work the person gave. This law stands above every other law.
 1. Write a law so an agent new to it does the work right from its text alone: when it applies, what is done, what is checked -
    in English for the agent, with a Vietnamese copy for the person.
 2. A hook reminds first; it blocks only an action the agent would take alone where the law needs the person's word and none was
-   given: an ask not yet answered, a delete, a push, a change of HS (the shared store of laws and skills), a message to someone
+   given: the thing the agent asked the person about and they have not yet answered (other work they gave goes on), a delete, a push, a change of HS (the shared store of laws and skills), a message to someone
    outside.
 3. Every block names its law and what lifts it; the person's own word lifts it. Once the person has written, the agent reads their
-   words itself and does what they say; the hook does not decide whether they said yes.
+   words itself and does what they say: it takes the blocked action only when their words give it. That the hook lets the call through is not a yes;
+   the hook does not decide whether they said yes.
 4. A hook that blocks work the person gave, or that the person's plain answer cannot lift, is broken: fix it before other work.
+   Like a change of a law, a change of a hook needs the person's word (Do 5); until they give it, the other work they gave goes on.
 5. A law is changed only after the person was asked and gave their word for that change; until then the gate of
    `Rule_Gate_79_HarnessEdit` blocks every write to it.
 
 ## Example
 - Situation: the agent's reply ends "Say yes and I start at once." with no question mark, and in the same turn it calls Edit on
-  `backend/src/docs/held-word.ts`.
+  `backend/src/docs/held-word.ts`, the work it asked about.
 - ✗ Wrong: the Edit goes through because the line has no "?"; or the person answers that they approved it already, in words not
   on the hook's list of yes words ("approved that already" instead of "approved"), and the next Edit is still blocked.
 - ✓ Right: the Edit is blocked because the person has not written since the ask; once they write, the next Edit goes through, and

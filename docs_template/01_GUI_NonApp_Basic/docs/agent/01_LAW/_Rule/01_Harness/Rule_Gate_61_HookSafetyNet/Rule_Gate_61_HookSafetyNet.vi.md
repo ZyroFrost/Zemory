@@ -1,5 +1,5 @@
 ---
-version: 36
+version: 37
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — Hook là lưới đỡ, không phải bên quyết định; lần chặn được gỡ bằng lời của người dùng
@@ -17,7 +17,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 2. Bị chặn ⇒ tự dò lời người dùng trước: các dòng trong phiên này, lời chuyển nguyên văn, `zemory memory search` cho
    các phiên khác của họ (mục 6). Người dùng đã duyệt hoặc đã ra lệnh đúng việc này ("gửi đi", "xoá đi",
    "push", "làm đi" nêu tên hoặc rõ ràng phủ việc đó) ⇒ tạo cờ rồi làm tiếp, nói một dòng việc gì đã qua. Không có lời nào phủ ⇒
-   hỏi người dùng một dòng: cái gì bị chặn, cần người dùng cho phép gì. Không tìm cách khác mà hook không thấy — script khác,
+   hỏi một dòng cái gì bị chặn, cần người dùng cho phép gì: phiên làm việc dưới quyền phiên khác thì hỏi phiên đang chỉ huy nó
+   (mục 7), các phiên còn lại thì hỏi người dùng. Không tìm cách khác mà hook không thấy — script khác,
    công cụ khác, bản chép của lệnh.
 3. Một cờ `.allow-*` cho qua đúng một việc đã duyệt: chỉ tạo khi có lời duyệt hoặc lệnh của người dùng, ở đây hoặc được chuyển
    nguyên văn (mục 6), phủ việc đó, và không dùng lại cho việc khác. Nhóm bí mật không có cờ.

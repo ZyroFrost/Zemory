@@ -1,7 +1,7 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 11
+version: 12
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
@@ -26,13 +26,13 @@ out, not turned into choices.
 3. A list or plan already given ⇒ carry it out in full. A decision the person really owns (what only they decide; the Check lists the kinds) ⇒ one paragraph: the measurement,
    the proposal, one question — never a set of choices. An obvious default ⇒ pick it and
    say in one line what was picked (the session to message is the one with the newest day in `zemory peers`, not one
-   whose name only looks like a title). A change the person has to approve ⇒ ask, end the turn and change nothing until they answer: an open question is never taken as answered.
+   whose name only looks like a title). A change the person has to approve ⇒ ask, end the turn and make no part of that change until they answer: an open question is never taken as answered.
 4. "Continue" means building the next item in full; "verify" means measuring and stopping (`Rule_Keys_07_ScopeOnly`). Read
    the verb the person used.
 5. A mistake of the agent's own that another repo reports ⇒ fix it, report back, measure again until that repo is clean; do
    not present options and wait.
 6. Shared work under a plan ⇒ the sessions decide who does which part, including work on the machine itself.
-7. A manual step only the person can do ⇒ one line with the fact; no step-by-step guide in the reply. Documents that are
+7. A manual step only the person can do ⇒ one line with the fact (it may name the `! <command>` to type); no step-by-step guide in the reply. Documents that are
    published (README and the like) stay complete.
 
 ## Example

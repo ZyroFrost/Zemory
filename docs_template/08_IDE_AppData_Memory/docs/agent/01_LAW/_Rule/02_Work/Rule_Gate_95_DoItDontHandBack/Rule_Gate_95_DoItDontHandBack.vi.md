@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 # Rule_Gate_95_DoItDontHandBack — Việc agent làm được thì tự làm; không đẩy về cho người dùng
@@ -19,12 +19,12 @@ Việc agent tự làm được — dọn dẹp trong tầm tay, file do app qu�
 2. Trước khi bảo người dùng "bấm X ở màn Y", kiểm X có thật và làm được; không bao giờ khuyên một thao tác không tồn tại.
 3. Danh sách hay plan đã giao ⇒ làm trọn. Quyết định thật sự thuộc người dùng (việc chỉ họ quyết được; mục Máy kiểm liệt kê các loại) ⇒ một đoạn: số đo, đề xuất, một câu hỏi — không bao
    giờ một bộ lựa chọn. Có mặc định hiển nhiên ⇒ chọn luôn rồi nói một dòng đã chọn gì (phiên cần nhắn là phiên có ngày mới
-   nhất trong `zemory peers`, không phải phiên có tên chỉ trông giống tiêu đề). Thay đổi cần người dùng duyệt ⇒ hỏi, kết lượt, không đổi gì tới khi họ trả lời: câu
+   nhất trong `zemory peers`, không phải phiên có tên chỉ trông giống tiêu đề). Thay đổi cần người dùng duyệt ⇒ hỏi, kết lượt, không làm phần nào của thay đổi đó tới khi họ trả lời: câu
    hỏi còn treo không bao giờ được coi là đã trả lời.
 4. "Làm tiếp" là xây trọn mục kế tiếp; "xác minh" là đo rồi dừng (`Rule_Keys_07_ScopeOnly`). Đọc đúng động từ người dùng dùng.
 5. Lỗi của chính agent bị repo khác báo ⇒ sửa, báo lại, đo lại tới khi repo đó sạch; không trình phương án rồi chờ.
 6. Việc chung theo plan ⇒ các phiên tự quyết ai làm phần nào, kể cả việc trên chính máy.
-7. Bước tay chỉ người dùng làm được ⇒ một dòng nêu sự thật; không viết hướng dẫn từng bước trong câu trả lời. Tài liệu được phát
+7. Bước tay chỉ người dùng làm được ⇒ một dòng nêu sự thật (được nêu lệnh `! <lệnh>` để họ gõ); không viết hướng dẫn từng bước trong câu trả lời. Tài liệu được phát
    hành (README và tương tự) vẫn viết đầy đủ.
 
 ## Ví dụ
