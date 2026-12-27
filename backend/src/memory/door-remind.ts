@@ -6,11 +6,14 @@
 //
 // Two layers share this: A - the person's prompt (capture-hook ruleReminders); B - the text the agent wrote before a tool
 // call, and the call itself against the door's `act` pattern (the PreToolUse hook `zemory hook memory-guard`, which runs
-// before every writing call already, so B adds no process). A wrong reminder costs one line: the agent rereads the law and
-// goes on when it does not apply (a wrong reminder is only a note, and an agent that rereads and finds nothing wrong passes over it).
+// before every writing call already, so B adds no process). A wrong reminder is only a note: an agent that has read the law and
+// finds nothing wrong passes over it, and the line says whether this session has read it. Holding every call until the law is
+// read was weighed on 52 sessions (27/12) and left out: about 14 holds and 16k tokens a session, for no more misses caught.
 // Fail-open everywhere (HP article 9): an error is no reminder.
-import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
+import { harnessPathsAt } from "../core/config.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { currentMemoryDir } from "./db.js";
 import { toLocalPath } from "../util/hostpath.js";
@@ -33,19 +36,54 @@ export function doorText(g: PromptGate, sid: string, _transcript: string, root =
   try { shownAt = statSync(flag).mtimeMs; } catch { /* never shown */ }
   if (turnAt && shownAt >= turnAt) return "";
   try { mkdirSync(dirname(flag), { recursive: true }); writeFileAtomic(flag, new Date().toISOString()); } catch { /* fail-open */ }
-  return doorLine(g, root);
+  return doorLine(g, root, sid);
 }
 
-/** One line: the law's name and file, or the skill reminder's first sentence, with the note that it may not apply. */
-export function doorLine(g: PromptGate, root = ""): string {
-  const note = "may apply here - if unsure reread it; if it does not apply, ignore this line.";
-  if (g.part && g.dir) {
-    const file = join(g.dir, `${g.part}.md`);
+/** Has this session read the file whole? The guard keeps the list (docs/act-door-src.ts › lawStateFile). */
+function readHere(sid: string, file: string): boolean {
+  if (!/^[\w-]+$/.test(sid)) return false;
+  try {
+    const read: string[] = JSON.parse(readFileSync(join(tmpdir(), "zemory-law-read", `${sid}.json`), "utf8")).read ?? [];
+    return read.some((r) => resolve(r).toLowerCase() === resolve(file).toLowerCase());
+  } catch {
+    return false; // nothing read yet, or no guard in this repo
+  }
+}
+
+/** The laws only a keyword reminder holds, one line each by its title: a word nobody says opens no door, so a session hears as it starts
+ *  that they are there. "" where there is none. */
+export function keysLines(cwd: string): string {
+  const out: string[] = [];
+  try {
+    const base = join(harnessPathsAt(toLocalPath(cwd)).agent, "01_LAW", "_Rule");
+    for (const group of readdirSync(base)) for (const name of /^Rule_/.test(group) ? [] : readdirSync(join(base, group))) {
+      if (!name.startsWith("Rule_Keys_")) continue;
+      const head = readFileSync(join(base, group, name, `${name}.md`), "utf8").slice(0, 2000), title = /^# (.+)$/m.exec(head);
+      if (title && !/^retired: true\s*$/m.test(head)) out.push(`- ${title[1].trim()}`);
+    }
+  } catch { /* no folder harness here */ }
+  return out.length ? `[zemory] Laws only a keyword reminder holds (under 01_LAW/_Rule). Read one before the work it speaks of:\n${out.sort().join("\n")}` : "";
+}
+
+/** What a session hears as it starts, those lines last, while the whole stays inside what the host hands on from one hook (10,000
+ *  characters; past it only the first 2,000 arrive). */
+export function withKeys(said: string, cwd: string): string {
+  const keys = cwd ? keysLines(cwd) : "";
+  return keys && said.length + keys.length < 9_800 ? [said, keys].filter(Boolean).join("\n") : said;
+}
+
+/** One line: the law's name and file, or the skill reminder's first sentence, with the note that it may not apply - for an agent that has
+ *  read it to judge. */
+export function doorLine(g: PromptGate, root = "", sid = ""): string {
+  const file = g.part && g.dir ? join(g.dir, `${g.part}.md`) : "";
+  if (file) {
+    const note = readHere(sid, file) ? "Read already in this session: follow it, or pass over this line when it does not apply."
+      : "Not read whole in this session yet: read it now; only then may this line be passed over, when it does not apply.";
     const rel = root ? relative(root, file).replace(/\\/g, "/") : file.replace(/\\/g, "/");
-    return `[zemory] Again: ${g.part} (${rel}) ${note}`;
+    return `[zemory] Again: ${g.part} (${rel}) may apply here. ${note}`;
   }
   const head = g.text.split("\n")[0].replace(/^\[zemory\]\s*/, "");
-  return `[zemory] Again (${g.kind}): ${head.length > 220 ? head.slice(0, 220) + "…" : head} - ${note}`;
+  return `[zemory] Again (${g.kind}): ${head.length > 220 ? head.slice(0, 220) + "…" : head} - may apply here: read it when you have not, and pass over this line only when it does not apply.`;
 }
 
 /** The text of a tool call a door's `act` pattern is matched against (the same shape as the guard's act-doors.cjs). */

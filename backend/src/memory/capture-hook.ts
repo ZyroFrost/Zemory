@@ -38,7 +38,7 @@ import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
 import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
-import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
+import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder, withKeys } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { coreBack, readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
 import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
@@ -508,7 +508,7 @@ export function handleHook(event: HookEventName, given: any): string {
         } catch {
           open = null; // fail-open
         }
-        const said = [open?.agent, standard, arm].filter(Boolean).join("\n");
+        const said = withKeys([open?.agent, standard, arm].filter(Boolean).join("\n"), payload?.source === "resume" ? "" : cwd ?? ""); // a resumed session has the lines already
         return said ? JSON.stringify({ ...(open ? { systemMessage: open.person } : {}), hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: said } }) : "";
       }
       // A second net for the same job: for a host that does NOT fire `PreCompact`, this is the only place
@@ -533,7 +533,7 @@ export function handleHook(event: HookEventName, given: any): string {
       return JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "SessionStart",
-          additionalContext: parts.filter(Boolean).join("\n"),
+          additionalContext: withKeys(parts.filter(Boolean).join("\n"), cwd ?? ""),
         },
       });
     }
