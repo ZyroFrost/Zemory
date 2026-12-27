@@ -123,6 +123,30 @@
         "rules_file": "docs/agent/01_LAW/_Rule",
         "flags_dir": "docs/.harness-state"
       }
+    },
+    {
+      "note": "v20: a browser check expected to take most of a day",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 600 --stall 3600 --expect 77490 --label gate --basis \"82 pages x 9 passes at 105 s a page\" -- node test/report_check.mjs --changed-since 1c90b693"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "v20: a deploy with its check expected to take an hour and a half",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 120 --stall 1800 --expect 5400 --label deploy --basis \"the last deploy took 90 min\" -- node deploy.mjs"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
     }
   ],
   "pass": [
@@ -216,6 +240,30 @@
       "tool_input": {
         "timeout_ms": 120000,
         "command": "until curl -s localhost:5174; do sleep 1; done"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "v20: a long load the person asked for in words",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 600 --stall 3600 --expect 18000 --label load --basis \"the load of last year took 5 h\" --asked \"load the whole year tonight\" -- node load.mjs"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "v20: a run of exactly one hour",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 300 --stall 900 --expect 3600 --label gate --basis \"the last two gates ran 55-60 min\" -- node test/report_check.mjs"
       },
       "policy": {
         "rules_file": "docs/agent/01_LAW/_Rule",

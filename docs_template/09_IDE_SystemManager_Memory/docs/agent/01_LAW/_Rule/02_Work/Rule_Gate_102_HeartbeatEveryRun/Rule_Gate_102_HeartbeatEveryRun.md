@@ -1,13 +1,13 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 19
+version: 20
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v19 #f9fa92f97563
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v20 #de022b7fa725
 ---
-# Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
+# Rule_Gate_102_HeartbeatEveryRun — No run goes past one hour; every background run beats back to the session
 
 ## What
 Anything left running — a deploy, a browser check, a build, a measurement, a dev server, a script, a background agent — reports
@@ -15,7 +15,8 @@ to the session that started it on a beat set before it starts: still running (wi
 failing (its first red line, told while it still runs), overdue (far past the time it usually takes), or stalled (no progress
 past a threshold). The last three are alarms the agent acts on at once. A hang is never found by the person asking. No
 exceptions. The beats go to the beat file; the chat hears only an alarm and the end, never "nothing new". A run's news belongs to
-the session that started it, never to another session of the repo.
+the session that started it, never to another session of the repo. No run goes past one hour, whatever the work: a
+run that would is made shorter first.
 
 ## When
 - Before any call with `run_in_background`, any foreground call allowed to wait more than five minutes, any watch longer than
@@ -48,6 +49,9 @@ the session that started it, never to another session of the repo.
    longer than a session can be trusted with (hours) is detached from the start (`Skill_Dev_LongRun` §4).
 7. A session closed with a run of its own unfinished gets that run's news when it is opened again, with the person's first
    message, and carries its own work on. Nothing wakes a session or runs in it before the person has written in it; a note in its opening context is acted on only with that first message.
+8. Never start a run that takes more than one hour, and never start one whose time was not worked out. It would take longer ⇒ make it
+   shorter first (only what the change touched, waits cut, work split) and work the time out again. A run that reaches the hour is
+   ended, not waited for, and is not started again as it was. Only the person's own words asking for that long run open it.
 
 ## Example
 - Situation: a deploy whose browser gate took 40 to 55 minutes before.
@@ -55,6 +59,10 @@ the session that started it, never to another session of the repo.
   hours later the person asks why nothing moved.
 - ✓ Right: start it through the wrapper with `--every 300 --stall 900 --expect 3000 --basis "the last two gates ran 40-55 min"`; at minute 15
   of silence the session gets `STALL ALARM`, says so, stops the run and fixes the cause.
+
+- Situation: the browser check after a small fix is worked out at 82 pages, 9 passes, 105 seconds a page: about 21 hours.
+- ✗ Wrong: start it because it stays under the 24-hour cut of the script.
+- ✓ Right: check the two pages the fix touched, four minutes, and stop there.
 
 ## Check
 - Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--expect`,
@@ -85,6 +93,9 @@ the session that started it, never to another session of the repo.
 - Stop hook (Do 6): the host has no event that can hold a session open, so at every turn end of a session with a live run of
   its own (running or stalled in the registry, this session as owner) a reply that does not name each such run is blocked once,
   with the names. Measured: a live wrapped run unnamed was blocked, the same reply naming it passed.
+- The same hook blocks a wrapped run whose `--expect` is over 3600 s, unless `--asked "<words>"` holds words the person typed in
+  this session: they are looked up in its transcript. heartbeat.mjs ends a run a session started when it reaches one hour without
+  `--asked`, with its tree (`DONE exit=over-an-hour`); a run no session owns, as a scheduled task of a repo, is not ended (Do 8).
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 - Do 4, 7; judgment: telling the person and fixing after an alarm is read from the reply and the work; Do 7 is an act of zemory's hooks and daemon, not of the agent.
 - Do 5; judgment: whether every outside wait of a command has a bound is a property of its control flow; a pattern over its text cannot tell a bounded wait from an unbounded one, and the wrapper's stall alarm catches the hang that slips.

@@ -6,6 +6,8 @@
 //          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
 //          RED (v18: the first output line that says a failure, told while the run goes on; --red sets the pattern) · OVERDUE (past
 //          1.5 times --expect, again at each doubling): a run that is alive but failing or far too slow is news as well.
+//          v20: a run a session started ends itself at one hour (DONE exit=over-an-hour) unless --asked "<the person's words>" says they
+//          asked for a longer one; a run no session owns (a scheduled task of a repo) is left alone.
 //   stop:  node heartbeat.mjs --stop <label>   ends the run with its tree and writes DONE exit=stopped: a stop on purpose is no death.
 //   watch: node heartbeat.mjs --watch <label> [--new] [--beats] [--done]   (the Monitor tool, right after the run; --new when armed again)
 //          silent (v5/v7, 05/12: notices buried the person's chat): prints only STALL ALARM, once per stall, RED and OVERDUE, and ends on DONE
@@ -145,7 +147,16 @@ if (has('--stop')) {
   const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); for (const l of lines) if (red.test(l) && ++reds === 1) write(`RED ${label} ${fmt((Date.now() - t0) / 1000)} first failure: "${l.trim().slice(0, 200)}"`); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
   child.stdout.on('data', take(process.stdout));
   child.stderr.on('data', take(process.stderr));
+  const HOUR = 3600, capped = Boolean(owner) && String(opt('--asked', '')).trim().length < 6;
   const timer = setInterval(() => {
+    if (capped && (Date.now() - t0) / 1000 >= HOUR) {
+      clearInterval(timer);
+      const said = `DONE ${label} exit=over-an-hour after ${fmt((Date.now() - t0) / 1000)}: no run goes past one hour (Rule_Gate_102)`;
+      write(said); console.error('[heartbeat] ' + said);
+      child.removeAllListeners('exit');
+      killTree(child.pid);
+      process.exit(1);
+    }
     const now = Date.now(), m = treeCpu(child.pid), c = m ? m.cpu : null;
     // progress = the tree's CPU or I/O moved since the last beat, either way: a step that ends and the next that starts drops the sum
     if (m && (Math.abs(m.cpu - cpu) > 0.5 || Math.abs(m.io - io) > 1048576)) { cpu = m.cpu; io = m.io; cpuAt = now; }

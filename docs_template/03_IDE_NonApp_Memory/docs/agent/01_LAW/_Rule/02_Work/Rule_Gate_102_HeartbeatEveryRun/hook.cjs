@@ -123,6 +123,28 @@ const num = (cmd, k) => { const m = String(cmd).match(new RegExp("--" + k + Stri
 const labelOf = (cmd) => { const m = String(cmd).match(/--label\s+["']?([\w.-]+)/); return m ? m[1] : ""; };
 const pendingFile = (root, policy) => path.join(root, policy.flags_dir || "docs/.harness-state", "heartbeat", "pending.json");
 function readJson(file) { try { return JSON.parse(fs.readFileSync(file, "utf8")) || {}; } catch { return {}; } }
+// v20: no run past one hour. Longer only with --asked "<the person's words>", and those words are looked up in what the person
+// typed in this session's transcript (no transcript to read => let through, like every failure of a hook).
+const HOUR = 3600;
+const askedOf = (cmd) => { const m = String(cmd).match(/--asked\s+(?:"([^"]{6,})"|'([^']{6,})')/); return m ? m[1] || m[2] : ""; };
+const flat = (s) => String(s).normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+function typedHere(payload, words) {
+  let lines;
+  try { lines = fs.readFileSync(String(payload.transcript_path || ""), "utf8").split("\n"); } catch { return true; }
+  const want = flat(words);
+  for (const l of lines) {
+    let o;
+    try { o = JSON.parse(l); } catch { continue; }
+    let said = "";
+    if (o.type === "user" && !o.isMeta && !o.isSidechain && o.message) {
+      const c = o.message.content;
+      said = typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text).join("\n") : "";
+    } else if (o.type === "attachment" && o.attachment && o.attachment.type === "queued_command") said = String(o.attachment.prompt || "");
+    if (!said || /^\s*(<|\[SYSTEM NOTIFICATION|Stop hook feedback|Base directory for this skill)/.test(said)) continue;
+    if (flat(said).includes(want)) return true;
+  }
+  return false;
+}
 function check(payload, root, policy) {
   try {
     const tool = payload.tool_name || "";
@@ -154,6 +176,13 @@ function check(payload, root, policy) {
     }
     const cmd = String(ti.command || "");
     if (tool === "Bash" || tool === "PowerShell") {
+      if (/heartbeat\.mjs\b/.test(cmd) && !/--(?:watch|stop)\b/.test(cmd) && num(cmd, "expect") > HOUR) {
+        const words = askedOf(cmd);
+        if (!words || !typedHere(payload, words))
+          return { subject: tool, msg: blocked(root, policy, "02-102", "a run expected to take " + Math.round(num(cmd, "expect") / 60) + " min: no run goes past one hour" +
+            (words ? ", and the words after --asked are not in what the person typed in this session" : "") + ".\nRight: make it shorter - only what the change touched, the waits cut, the work split - " +
+            "and work its time out again. The person asked for this very long run => add --asked \"<their words, as typed>\" before the --.") };
+      }
       if (ti.run_in_background === true) {
         const every = num(cmd, "every"), stall = num(cmd, "stall"), expect = num(cmd, "expect"), label = labelOf(cmd);
         const basis = /--basis\s+("[^"]{8,}"|'[^']{8,}')/.test(cmd);
