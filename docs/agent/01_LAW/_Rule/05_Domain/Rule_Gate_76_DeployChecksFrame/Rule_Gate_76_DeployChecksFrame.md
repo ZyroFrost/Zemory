@@ -1,25 +1,25 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 20
+version: 21
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v20 #7479f18d2800
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v21 #7e3a6e17db83
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
 ## What
-An app that wears the family's frame (it pins a build in `frontend/config/shell.json`) ships a build only through a browser
+An app that wears the family's frame (it pins a build in `frontend/config/shell.json`: `latest` or a number) ships a build only through a browser
 check that loads the shared rules of the frame: `RULES` · `PROBES` · `DIALOG_RULES` of `scripts/sneat_glass_check.mjs`, plus
 `RULES` of `scripts/report_layout_check.mjs` when the app has a report page (`data-rp-page`). Such an app's check also measures its effects while they run
 (`fxLive` of `scripts/fx_live_check.mjs`) on every report page at every required screen (`REQUIRED_SCREENS` of
 `scripts/screens.mjs`): no new build skips a screen. No switch of the deploy leaves the check out. Every build ships first and is checked right after,
 on the build that shipped; a red is said aloud and fixed at once. The pinned frame build is never below the family's floor; below
-the newest build is a warning, not a block.
+the newest build is a warning, not a block: the hook stops the first such deploy of a session once, and the same command run again passes.
 
 ## When
-- Running the deploy script of an app that pins a frame build (`deploy*.ps1` · `deploy*.sh`), not a dry check or a rollback.
+- Running the deploy script of an app that pins a frame build (`deploy*.ps1` · `deploy*.sh`), not a dry check (`-Check`) or a rollback (`-Rollback`): those ship nothing new. A deploy with `-Revert <commit>` ships a new build, so it is not a rollback (Do 2).
 - Running a browser check of such an app by hand, or asking another session to run one.
 
 ## Do
@@ -47,7 +47,7 @@ the newest build is a warning, not a block.
 6. The check stands on the app's own ports and stops only the processes the deploy started, by id with their tree - never
    whatever listens on a port, which may be another app's check halfway through (`Skill_App_ShellUse` §6).
 7. An app takes the frame from the server at every load and never builds it in, so a fix of the frame is published once and
-   reaches every app with no deploy of its own. A React app does it through the frame's build plugin (frame 1.51.0 or newer) with
+   reaches every app at its next load: for a fix of the frame an app runs no build and no deploy of its own. A React app does it through the frame's build plugin (frame 1.51.0 or newer) with
    `{"version": "latest"}` in `frontend/config/shell.json`; a number there only holds one build for a rollback (how:
    `Skill_App_ShellUse` §2). A deploy stopped by the warning about an older number ⇒ set `latest`, look at the app on the newest frame, then deploy; keep the number only while it holds a build on purpose because the newest frame breaks the app.
 8. An app builds its pages with the frame's parts from the first line, not only at the check after the deploy: a page or
@@ -79,7 +79,7 @@ the newest build is a warning, not a block.
   a deploy script is blocked while that frame version stands above `latest`.
   A Write or Edit that gives an app's deploy script such a switch (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) is blocked.
   The deploy of a React app whose `frontend/vite.config` lacks the frame's build plugin is blocked.
-  Passed: a dry check (`-Check`) or a rollback · a repo that pins no frame · a command that only names the script. The hook
+  Passed: a dry check (`-Check`) or a rollback (`-Rollback`) · a repo that pins no frame · a command that only names the script. The hook
   failing lets the call through (Do 1-5).
 - `zemory conform` (`rule-conform`, advisory) runs the same loading check on every `deploy*` script of an app that pins a frame,
   as the repo stands: the hook exports `conform(root)`. It also names the line of the deploy script, or of the check it runs,

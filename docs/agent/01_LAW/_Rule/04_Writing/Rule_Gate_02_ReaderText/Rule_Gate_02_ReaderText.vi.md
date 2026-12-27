@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_02_ReaderText — Chữ viết cho người đọc
@@ -14,7 +14,8 @@ giờ mang giọng harness.
 ## Phải làm gì
 1. Viết cho người nhận. Không giọng harness: không câu mệnh lệnh, không viết hoa để nhấn, không thuật ngữ nội bộ.
 2. Nhãn người đọc thấy (giao diện · trang báo cáo · tiêu đề cột · chú thích biểu đồ) dùng từ nghiệp vụ, không dùng tên bảng · cột
-   · mã nội bộ. Ngoại lệ: chỗ cố tình phơi phần kỹ thuật (ô xem câu truy vấn · hộp mô tả cột).
+   · mã nội bộ. Ngoại lệ: chỗ cố tình phơi phần kỹ thuật (ô xem câu truy vấn · hộp mô tả cột) được hiện nguyên các tên này,
+   ở nhãn và ở nội dung; Do 1 không cấm chúng ở đó.
 3. Đủ để đọc: bảng có tiêu đề cột · hình có chú thích · mỗi số có đơn vị và kỳ · một thuật ngữ một tên (`Rule_Gate_35_OneHome`).
 4. Mở skill văn phong trước khi viết báo cáo, email hay tài liệu giao đi (chữ trên giao diện chỉ cần bước 1 đến 3): `.claude/skills/doc-write-style/SKILL.md`.
 

@@ -2,11 +2,11 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 19
+version: 20
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v19 #49efb4392153
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v20 #d510432cc751
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
 
@@ -25,7 +25,7 @@ deleted once used. A session keeps at most 5 scratch files at a time.
    it in the same turn; deleting a `_scratch_*` path needs no flag (`Rule_Gate_10_DestructiveOps`).
 3. A tool that breaks on long paths (the Windows path-length limit cuts files silently) ⇒ the copy may sit in a short folder at
    the drive root outside every repo; ask first (`Rule_Gate_44_RepoScope`) and delete it when done.
-4. Done with a scratch file ⇒ delete it now. About to pass 5 ⇒ delete an old one before creating a new one. Anything kept must be
+4. Done with a scratch file ⇒ delete it now. About to pass 5 ⇒ delete an old one before creating a new one. Only a file still needed is kept; it must be
    small and say why it is kept.
 5. Adding a pattern to `.gitignore` is not cleaning: the file is still on disk and still grows.
 6. Code that creates a temporary folder names it `_scratch_<name>-` and deletes it in `finally` / `after`, also on error or cancel. The test runner gathers the
@@ -54,6 +54,6 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 - Do 5, 7; no duty: they say what is not cleaning and what needs no asking.
 
 ## Links
-- Related: `Rule_Gate_10_DestructiveOps` — deleting goes through approval
+- Related: `Rule_Gate_10_DestructiveOps` — deleting goes through approval; the session's own scratch files need none (Do 2, 7)
 - Related: `Rule_Gate_44_RepoScope` — a folder outside the repo
 - Related: `Skill_PBI_Pbip` — the long-path case of report files

@@ -258,8 +258,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 220 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.md` | 65 |
 | 221 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.vi.md` | 57 |
 | 222 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/gate.json` | 38 |
-| 223 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.md` | 44 |
-| 224 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.vi.md` | 37 |
+| 223 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.md` | 45 |
+| 224 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.vi.md` | 38 |
 | 225 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/gate.json` | 54 |
 | 226 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.md` | 44 |
 | 227 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.vi.md` | 35 |

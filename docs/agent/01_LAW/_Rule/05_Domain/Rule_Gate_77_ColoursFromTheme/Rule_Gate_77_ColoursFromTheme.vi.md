@@ -1,12 +1,12 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_77_ColoursFromTheme — Mọi màu của app lấy từ token của theme
 
 ## Luật là gì
 App của một hệ mặc theme của khung: người dùng chọn một tông (Cài đặt) và mọi màu của trang theo tông đó - nút đang bật,
-switch đang bật, link, bảng, thanh cuộn. Màu viết cứng (`#hex`, `rgb()`, `rgba()`, `hsl()`) trong stylesheet không bao giờ
+switch đang bật, link, bảng, thanh cuộn. Màu viết cứng (`#hex`, `rgb()`, `rgba()`, `hsl()` và các dạng khác kể ở Máy kiểm) trong stylesheet không bao giờ
 theo: tông nào, sáng hay tối, nó cũng giữ nguyên. Vì vậy stylesheet của app, hay của khung, không viết màu cứng: nó dùng token
 của khung.
 
@@ -20,7 +20,7 @@ của khung.
 2. Khung thiếu token cần dùng ⇒ nhờ repo quản hệ thêm vào khung; không bao giờ viết màu cứng trong app.
 3. Màu không được theo tông - logo thương hiệu, màu chính thức của nút đăng nhập, trang giữ một kiểu cố định - ghi chú ngay trên
    dòng đó: `/* theme-fixed: <lý do> */`.
-4. Dòng khai token (`--x: #…`), ô xem trước ảnh nền của khung (`.sw[data-w]`), mask và `url(#id)` không phải màu của trang,
+4. Dòng khai token (`--x: #…`), ô xem trước ảnh nền của khung (`.sw[data-w]`), giá trị của thuộc tính mask (`mask`, `mask-image`) và `url(#id)` không phải màu của trang,
    cho qua.
 
 ## Ví dụ
@@ -30,7 +30,7 @@ của khung.
 
 ## Máy kiểm
 - Hook: lệnh Write hay Edit thêm một dòng có màu cứng vào stylesheet bị chặn, kèm dòng đó và các token nên dùng; dòng có
-  `theme-fixed:` cho qua. Màu cứng là mã hex, `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()` · `hwb()` · `color()`,
+  `theme-fixed:` cho qua, bốn loại ở Do 4 cũng vậy. Màu cứng là mã hex, `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()` · `hwb()` · `color()`,
   hay tên màu trong một thuộc tính màu; style inline của component (`.tsx` `.jsx` `.vue` `.svelte` `.html`) và khối `<style>`
   được xét y như vậy. Dòng có sẵn để yên tới khi bị sửa (Do 1, 3, 4).
 - Test riêng của khung đỏ khi có màu cứng trong stylesheet của khung (đã chứng minh bằng lỗi cài thử); probe chung của kiểu

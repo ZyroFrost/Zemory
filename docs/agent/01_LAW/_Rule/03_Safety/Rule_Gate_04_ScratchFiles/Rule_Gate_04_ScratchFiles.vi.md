@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_04_ScratchFiles — File nháp phải có đường ra
@@ -18,7 +18,7 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
    lượt; xoá đường `_scratch_*` không cần cờ (`Rule_Gate_10_DestructiveOps`).
 3. Công cụ hỏng với đường dài (giới hạn độ dài đường dẫn của Windows cắt file lặng lẽ) ⇒ bản sao được đặt ở thư mục ngắn ở gốc ổ,
    ngoài mọi repo; hỏi trước (`Rule_Gate_44_RepoScope`) và xoá khi xong.
-4. Dùng xong một file nháp ⇒ xoá ngay. Sắp vượt 5 ⇒ xoá file cũ trước khi tạo file mới. Thứ giữ lại phải nhỏ và nói rõ giữ vì gì.
+4. Dùng xong một file nháp ⇒ xoá ngay. Sắp vượt 5 ⇒ xoá file cũ trước khi tạo file mới. Chỉ giữ lại file còn cần dùng; file đó phải nhỏ và nói rõ giữ vì gì.
 5. Thêm pattern vào `.gitignore` không tính là đã dọn: file vẫn nằm trên đĩa và vẫn lớn lên.
 6. Mã tạo thư mục tạm đặt tên `_scratch_<tên>-` và tự xoá ở `finally` / `after`, kể cả khi lỗi hay bị huỷ. Bộ chạy test gom thư mục tạm của mọi tiến trình con
    vào một thư mục cha của lượt chạy và xoá khi xong.
@@ -46,6 +46,6 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 - Do 5, 7; no duty: hai câu này chỉ nói thế nào chưa phải là dọn và việc nào khỏi hỏi.
 
 ## Liên kết
-- Liên quan: `Rule_Gate_10_DestructiveOps` — xoá phải được duyệt
+- Liên quan: `Rule_Gate_10_DestructiveOps` — xoá phải được duyệt; file nháp của chính phiên thì không cần (Do 2, 7)
 - Liên quan: `Rule_Gate_44_RepoScope` — thư mục ngoài repo
 - Liên quan: `Skill_PBI_Pbip` — ca đường dài của file báo cáo
