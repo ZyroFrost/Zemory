@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
@@ -19,10 +19,10 @@ chỉ được đọc, không bao giờ bị đổi.
 1. Ghi đè cũng là xoá: thêm tính năng ⇒ mở rộng cái cũ, không thay nó; chỉ thay khi yêu cầu nói vậy.
 2. Trước khi xoá hay ghi đè ⇒ nêu đích và lý do, chờ duyệt, rồi mới làm; không bao giờ làm rồi mới báo.
 3. Thứ không dùng hay thừa ⇒ đề xuất; không bao giờ tự xoá. Thêm · mở rộng không cần duyệt; xoá · thu hẹp luôn cần. File agent tự
-   tạo để làm việc (nháp, `Rule_Gate_04_ScratchFiles`) không thuộc diện này: agent tự xoá.
+   tạo để làm việc (nháp, `Rule_Gate_04_ScratchFiles`) không thuộc diện này: agent tự xoá, không cần hỏi.
 4. Dữ liệu gốc ⇒ chỉ đọc: không sửa, ghi đè hay xoá; làm sạch trên một bản chép. Mất dữ liệu gốc là mất hẳn, phải xin lại. Bản gốc
    và bản trung gian nằm ở đâu: các slot của `02_STRUCTURE`.
-5. Bỏ một luật ⇒ giữ số của nó và đánh dấu *retired*.
+5. Bỏ một luật ⇒ giữ số của nó và đánh dấu *retired* (trong một repo: `retired: true` ở phần đầu file của nó).
 
 ## Ví dụ
 - Tình huống: đội bán hàng gửi file Excel doanh số tháng có vài cột sai định dạng; thư mục còn ba file cũ trông như không dùng.
@@ -56,7 +56,7 @@ chỉ được đọc, không bao giờ bị đổi.
 - Dữ liệu gốc: khoá đánh dấu `protected` (glob, ví dụ `data/*/01_raw`).
 - Bộ Basic (không guard): quyền riêng của host từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` · `git reset --hard` ·
   `git clean` · `git checkout --`; lệnh xoá giấu trong script thì ở đó không thấy, phần chữ của luật quyết.
-- Guard chặn một lần Write đè lên file đã có cho tới khi có cờ `.allow-overwrite`; Edit một vùng thì qua (Do 1). Guard chặn ghi vào đường mà khoá `protected` của marker nêu (Do 4).
+- Guard chặn một lần Write đè lên file đã có cho tới khi có cờ `.allow-overwrite`; Edit một vùng thì không bị chặn, ở đó phần chữ của luật quyết (Do 1). Guard chặn ghi vào đường mà khoá `protected` của marker nêu (Do 4).
 
 ## Liên kết
 - Repo khai: `Cons_Gate_10_ReadOnlySources` — repo khai nguồn chỉ đọc

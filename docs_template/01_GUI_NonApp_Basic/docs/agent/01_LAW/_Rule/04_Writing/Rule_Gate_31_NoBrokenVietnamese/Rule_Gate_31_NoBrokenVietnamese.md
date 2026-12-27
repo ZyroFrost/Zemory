@@ -2,11 +2,11 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 18
+version: 19
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v18 #f881671ae44d
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v19 #4473d8aedc4e
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
 
@@ -33,7 +33,7 @@ diacritics, or write English.
   texts a reader sees: the values of a Vietnamese UI dictionary (`i18n/vi.json` …), JSX text and labels in `.tsx` `.jsx`
   `.vue`, `.txt` and `.html` — written with a file tool or a shell command. A line is
   caught when it has at least one syllable that is surely Vietnamese (`khong` · `duoc` · `nguoi` …) or four function words (`va` ·
-  `cua` · `cho` …), so a short phrase of words that are also English, or a proper name, can slip through (Do 1).
+  `cua` · `cho` …), so a short phrase of words that are also English, or a proper name, can slip through (Do 1). Within the text it scans, the guard skips what stands between backticks or between double quotes, and a name joined by `_` (`ma_khach_hang`): a name of Do 3 written that way passes unchanged; written any other way it can be blocked.
 - Guard hook `hook_mojibake.cjs`: a new line of a Write or Edit holding mojibake (UTF-8 read as a one-byte code page: `Ã¡` ·
   `Ä‘` · `Æ°` · `á»…` · `â€œ` · `ï»¿`) is blocked; lines already in the file are left to the whole-repo scan (Do 2).
 - Comments with diacritics in code are blocked by `Rule_Gate_29_CodeLanguage`.

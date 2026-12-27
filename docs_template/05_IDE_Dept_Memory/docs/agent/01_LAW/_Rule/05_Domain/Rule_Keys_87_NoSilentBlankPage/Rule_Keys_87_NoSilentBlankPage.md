@@ -1,11 +1,11 @@
 ---
 id: Rule_87
 name: no-silent-blank-page
-version: 5
+version: 6
 kind: action
 code: 05_Domain
 checked: [Rule_Keys_22_FailLoud, Rule_Gate_84_PbipOpenCheck]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_87_NoSilentBlankPage @v5 #deb26b9fa9fa
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_87_NoSilentBlankPage @v6 #97cf414a4249
 ---
 # Rule_Keys_87_NoSilentBlankPage — A report page never goes blank from its own default filters without a check catching it
 
@@ -23,7 +23,7 @@ blank page. The static gate must catch this before it reaches a reader.
 ## Do
 1. A slicer's own default is a FIXED value or range (a date literal, a specific name) ⇒ check every other slicer on the same
    page for a MOVING default ('Current Year' / 'Current Month' / 'Current Week' or the like); a fixed default next to a moving
-   one is a defect, not a design choice — drop the fixed default, or drop the slicer if it only carries one.
+   one is a defect, not a design choice — drop the fixed default; drop the whole slicer only when holding that default is all it is there for.
 2. Merging pages ⇒ carry over content, never a hidden slicer's stale default; re-check every moved slicer against the
    receiving page's own defaults.
 3. The static gate's `stale-default` check must run on every White / Red report before it is called built; its failure blocks

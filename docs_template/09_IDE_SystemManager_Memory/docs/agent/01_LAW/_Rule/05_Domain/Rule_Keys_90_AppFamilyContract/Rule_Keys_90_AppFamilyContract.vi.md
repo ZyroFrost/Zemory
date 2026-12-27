@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Keys_90_AppFamilyContract — App của một hệ dùng một DB chung, một đăng nhập chung, một màn quản trị chung và mã log của hệ
@@ -23,7 +23,7 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 1. Dữ liệu nằm trong một DB của hệ, do repo `app-data` giữ. App không có DB riêng, app lớn cũng vậy. Cần bảng hay cột mới ⇒
    nhờ repo `app-data`; app không bao giờ đổi cấu trúc (`Cons_Gate_11_WriteBoundary`).
 2. Danh tính dùng chung: mỗi người một tài khoản cho mọi app. Quyền theo từng app (mỗi người một quyền trong mỗi app), cấp từ một
-   màn quản trị của `system-manager`; app không dựng màn quản trị riêng. Bộ quyền của mỗi app là một bảng trong DB của hệ, do repo
+   màn quản trị của `system-manager`; app không dựng màn quản trị riêng. Bộ quyền của mỗi app là các dòng của app đó trong một bảng của DB của hệ, do repo
    `app-data` giữ; màn quản trị và mọi app đọc từ đó, không bên nào giữ bản chép trong code, và đổi bộ quyền là việc của repo
    `app-data`, không bao giờ là sửa code. Mọi quyền nằm trên một khung cố định bốn cấp, cùng nghĩa ở mọi app; cấp cao có mọi quyền
    của cấp thấp; app chỉ lấy các cấp nó cần, không bao giờ lấy cấp ngoài khung. Một người chỉ cấp được cấp thấp hơn của mình,
@@ -39,7 +39,7 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
    chỉ để quay về. App không có trang đăng nhập, không cookie phiên riêng và không màn mật khẩu; đăng xuất và đổi mật khẩu đi qua
    `system-manager`. Phiên mà app KHÔNG KIỂM ĐƯỢC không phải "đã đăng xuất": app vẫn từ chối truy cập và không bao giờ vì thế mà
    đưa người sang trang đăng nhập.
-5. `system-manager` chỉ giữ phần chung: cổng (một địa chỉ, mỗi app một đường dẫn), đăng nhập, màn quản trị và đường dẫn tới các
+5. `system-manager` chỉ giữ phần chung: khung (Do 6), cổng (một địa chỉ, mỗi app một đường dẫn), đăng nhập, màn quản trị và đường dẫn tới các
    app. Mỗi app tự phục vụ frontend và backend của mình dưới đường dẫn riêng; `system-manager` không bao giờ chứa trang hay API
    nghiệp vụ của app, và các app không gọi nhau qua nó. Thứ hai app dùng chung là DB của hệ.
 6. Khung giao diện là MỘT gói do `system-manager` giữ và phát thành các bản đánh số. Mỗi app mang bản mới nhất

@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_71_LogNeverDeleted — Log không bao giờ bị xoá; log cũ chỉ được nén
@@ -25,9 +25,9 @@ cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
    vòng thì giữ mọi file (logrotate `rotate -1` cùng `compress`); không giới hạn dung lượng hay tuổi nào làm rơi dòng.
 4. Log chỉ nằm trong bộ nhớ, hoặc ở nơi tự bỏ dòng cũ ⇒ ghi thêm vào một nơi giữ được.
 5. Người dùng nhờ xoá log ⇒ nêu luật này và đề xuất nén; dòng ghi sai hay dữ liệu trùng ⇒ mục 7.
-6. File không phải log (output nháp, báo cáo test) không đặt tên `*.log`, để dọn được (`Rule_Gate_04_ScratchFiles`).
+6. File không phải log (output nháp, báo cáo test) không đặt tên `*.log`, để dọn được theo `Rule_Gate_04_ScratchFiles`.
 7. Dòng log ghi sai (do lỗi ghi ra) hoặc dữ liệu trùng (một sự việc ghi hai lần) được xoá, ngoài ra không gì khác: hỏi
-   người dùng một dòng xoá dòng nào và vì sao; được đồng ý thì tạo cờ dùng một lần `.allow-log-delete` cho đúng lệnh hay lần
+   người dùng một dòng, nêu rõ xoá dòng nào và vì sao; được đồng ý thì tạo cờ dùng một lần `.allow-log-delete` cho đúng lệnh hay lần
    sửa đó. Giới hạn thời hạn giữ, vacuum hay route xoá vẫn cấm.
 
 ## Ví dụ
@@ -50,7 +50,7 @@ cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
   không phải log.
 - Ví dụ cổng trong `gate.json` chạy lại từng loại bị chặn và từng loại cho qua.
 - Do 4, 5; judgment: log nằm ở đâu ngoài bộ nhớ, và lời đề nghị khi người dùng xin xoá, đọc từ việc đã làm và lời trao đổi.
-- Cùng hook đó chặn lệnh shell ghi bằng một dấu `>` vào bất kỳ đường `*.log` nào, kể cả file mới, nên đầu ra nháp không mang được tên của log (Do 6).
+- Cùng hook đó chặn lệnh shell ghi bằng một dấu `>` vào bất kỳ đường `*.log` nào, kể cả file mới, nên đầu ra nháp không mang được tên của log (Do 6); log thật thì ghi thêm (`>>`), cách này được cho qua.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_10_DestructiveOps` — xoá thứ khác thì cần duyệt

@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_24_EolKeep — Sửa file thì giữ nguyên kiểu xuống dòng
@@ -14,10 +14,10 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
 
 ## Phải làm gì
 1. Kiểu xuống dòng của repo khoá ở `.gitattributes` (slot gốc của `02_STRUCTURE`).
-2. Chưa khoá ⇒ file được sửa giữ kiểu xuống dòng của chính nó, và sửa theo từng đoạn.
+2. Chưa khoá ⇒ file được sửa giữ kiểu xuống dòng của chính nó; đã khoá ⇒ git tự đặt kiểu xuống dòng. Khoá hay chưa thì vẫn sửa theo từng đoạn.
 3. Không đọc cả file rồi ghi lại cả file: cách đó đổi cả file (mọi dòng thành diff, mất blame) và làm rơi phần phiên khác vừa chèn.
 4. File ghép từ file khác lấy kiểu xuống dòng của file nguồn.
-5. Đang lệch ⇒ chuyển dứt điểm một lần trong một commit riêng có nhãn, chứng minh bằng `git diff --ignore-cr-at-eol` rỗng; không
+5. Đang lệch ⇒ chuyển dứt điểm cả file một lần (ngoại lệ duy nhất của Do 3) trong một commit riêng có nhãn, chứng minh bằng `git diff --ignore-cr-at-eol` rỗng; không
    nắn ngược.
 
 ## Ví dụ
@@ -27,8 +27,8 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
 
 ## Máy kiểm
 - Guard chặn lần ghi đổi CRLF sang LF (hay ngược lại), và lệnh shell ghi lại file làm y như vậy: `Set-Content` · `Out-File` ·
-  `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì qua, lần ghi
-  `-NoNewline` mà `-Value` không có CR cũng qua, vì nó ghi đúng chữ được đưa), `unix2dos` · `dos2unix` (Do 2, 3, 4).
+  `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì không bị chặn, lần ghi
+  `-NoNewline` mà `-Value` không có CR cũng không bị chặn, vì nó ghi đúng chữ được đưa), `unix2dos` · `dos2unix` (Do 2, 3, 4). Guard chỉ xét kiểu xuống dòng: lần ghi nó không chặn vẫn phải theo Do 3.
 - Do 1, 5; judgment: `.gitattributes` có chốt kiểu xuống dòng không là lựa chọn của repo, và commit chuyển đổi một lần đọc từ lịch sử.
 
 ## Liên kết

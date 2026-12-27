@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_75_ScopedExport — Dữ liệu chỉ rời app thành tệp khi có phạm vi, cột đã chọn, định dạng đã chọn và một dòng nhật ký
@@ -45,8 +45,9 @@ gian, cột, định dạng và chỗ lưu tệp; backend kiểm lại tất c�
 ## Máy kiểm
 - Hook: ghi vào một file nguồn ở bất kỳ thư mục nào (trừ mã trang, test và mã của người khác) mà thêm một câu trả lời gửi tệp -
   `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
-  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - vào file không có lời gọi ghi nhật ký thì bị chặn;
-  cùng câu trả lời đặt cạnh lời gọi ghi nhật ký thì qua (Do 3).
+  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - vào file không có lời gọi nào ghi dòng
+  nhật ký của lần xuất (một hành động có tên, như `store.log('member_export', …)`) thì bị chặn; cùng câu trả lời đặt cạnh một
+  lời gọi như vậy thì qua (Do 3). Logger của ngôn ngữ (`console.log('export')`, `log.info('exporting')`) không tính.
 - Bậc vai và khoảng một năm được chứng minh bằng test backend của từng app (Do 5: người xem và người vận hành bị từ chối, khoảng
   vắt qua năm bị từ chối). Trong một họ app, khung giữ bậc một lần (`canExport`, `exportPeriodOk`, `useCanExport`) và mẫu xuất
   của quản lý hệ thống từ chối vai dưới bậc quản lý.

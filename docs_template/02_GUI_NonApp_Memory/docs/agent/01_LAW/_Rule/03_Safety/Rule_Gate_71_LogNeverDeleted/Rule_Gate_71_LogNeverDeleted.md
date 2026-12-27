@@ -1,11 +1,11 @@
 ---
 id: Rule_71
 name: log-never-deleted
-version: 6
+version: 7
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_04_ScratchFiles]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v6 #be936d41e286
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v7 #8be0688c0f57
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
 
@@ -33,9 +33,9 @@ data may be deleted on the person's word, with the one-use flag `.allow-log-dele
 5. The person asks for a log to be deleted ⇒ name this law and offer to compress it; lines written wrong or duplicated data ⇒
    Do 7.
 6. A file that is not a log (a scratch output, a test report) is not named `*.log`, so it can be cleaned up
-   (`Rule_Gate_04_ScratchFiles`).
+   as `Rule_Gate_04_ScratchFiles` says.
 7. Log lines written wrong (a bug wrote them) or duplicated data (the same event logged twice) may be deleted, and nothing
-   else: ask the person in one line which lines and why; on their word create the one-use flag `.allow-log-delete` for that
+   else: ask the person in one line, saying which lines and why; on their word create the one-use flag `.allow-log-delete` for that
    one command or edit. A retention limit, a vacuum or a delete route stays forbidden.
 
 ## Example
@@ -58,7 +58,7 @@ data may be deleted on the person's word, with the one-use flag `.allow-log-dele
   delete, deleting a file that is not a log.
 - Gate examples in `gate.json` replay each blocked kind and each passed kind.
 - Do 4, 5; judgment: where a log lives besides memory, and the offer made when the person asks for a delete, are read from the work and the talk.
-- The same hook blocks a shell write with a single `>` to any `*.log` path, a new file included, so a scratch output cannot take a log's name (Do 6).
+- The same hook blocks a shell write with a single `>` to any `*.log` path, a new file included, so a scratch output cannot take a log's name (Do 6); a real log is written by appending (`>>`), which is passed.
 
 ## Links
 - Related: `Rule_Gate_10_DestructiveOps` — deleting anything else needs approval

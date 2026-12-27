@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Keys_88_MatrixCaptionFit — Cột matrix có bề rộng cố định phải vừa với chữ mà Desktop hiện trong nó
@@ -31,11 +31,11 @@ chính nó không cuộn cũng không cắt bằng dấu ba chấm: Desktop bẻ
   và báo lỗi cột hẹp hơn; nới rộng trước khi publish.
 
 ## Máy kiểm
-- Khối `subtotal-width` trong `check_report_level` của `scripts/pbi_gate.py` chạy trên mọi pivotTable có bật dòng tổng
+- Khối `subtotal-width` trong `check_report_level` của `scripts/pbi_gate.py` xét mọi pivotTable có bật dòng tổng
   và báo lỗi khi cột hàng ngoài cùng có `columnWidth` cố định hẹp hơn chữ 'Grand Total' cần.
 - Do 1-3; judgment: cổng tĩnh `pbi_gate.py` của chính báo cáo chạy `subtotal-width`; guard của zemory không chạy nó, còn Do 3 khoanh phạm vi luật.
 - Do 3; no duty: câu này nói chỗ phép kiểm không áp.
-- Do 1, 2; repo gate: `pbi_gate.py` báo hỏng report có cột cố định hẹp hơn chữ 'Grand Total' (`subtotal-width`).
+- Do 1, 2; repo gate: `pbi_gate.py` báo hỏng report có cột cố định hẹp hơn chữ 'Grand Total' (`subtotal-width`). Nó không đo nhãn của cột tổng, nên cổng chạy qua vẫn chưa chứng minh phần đó của Do 1; agent tự đo nhãn ấy.
 
 ## Liên kết
 - Thi hành: `Skill_PBI_Pbip` — phép kiểm subtotal-width và cách sửa

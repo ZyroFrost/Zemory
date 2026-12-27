@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 24
+version: 25
 kind: action
 code: 03_Safety
 ---
@@ -23,10 +23,10 @@ approval before doing it. Original inputs received from outside are only read, n
 1. Overwriting is deleting too: adding a feature ⇒ extend the old one, do not replace it; replace only when the request says so.
 2. Before deleting or overwriting ⇒ name the target and the reason, wait for approval, then do it; never do it and report after.
 3. Something unused or redundant ⇒ propose it; never delete it on your own. Adding · extending needs no approval; deleting ·
-   narrowing always does. Files the agent made to work (scratch, `Rule_Gate_04_ScratchFiles`) are not that: it deletes them itself.
+   narrowing always does. Files the agent made to work (scratch, `Rule_Gate_04_ScratchFiles`) are not that: the agent deletes them itself, without asking.
 4. An original input ⇒ read-only: no editing, overwriting or deleting; clean a copy instead. A lost input is gone for good and has
    to be asked for again. Where originals and intermediate copies live: the slots of `02_STRUCTURE`.
-5. Retiring a law ⇒ keep its number and mark it *retired*.
+5. Retiring a law ⇒ keep its number and mark it *retired* (in a repo: `retired: true` in the header of its file).
 
 ## Example
 - Situation: the sales team sends the month's sales Excel with a few badly formatted columns; the folder also holds three old
@@ -63,7 +63,7 @@ approval before doing it. Original inputs received from outside are only read, n
 - Original inputs: the marker key `protected` (globs, for example `data/*/01_raw`).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.
-- The guard blocks a Write over an existing file until the flag `.allow-overwrite` exists; an Edit of a region passes (Do 1). The guard blocks a write to a path the marker key `protected` names (Do 4).
+- The guard blocks a Write over an existing file until the flag `.allow-overwrite` exists; an Edit of a region is not blocked, there the text decides (Do 1). The guard blocks a write to a path the marker key `protected` names (Do 4).
 
 ## Links
 - Repo declares: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources

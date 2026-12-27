@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_98_FigureCardTone — Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng
@@ -12,7 +12,7 @@ lệch (tốt, xấu, đứng yên).
 
 ## Khi nào áp
 - Viết hay sửa một luật style (`.css` · `.scss` · `.less`) có selector kết thúc ở thẻ chỉ số (`.kpi-card`, thẻ có
-  `[data-tone]`) trong repo mà `frontend/config/ui.json` khai kiểu Sneat hay Glass.
+  `[data-tone]`) trong repo mà `frontend/config/ui.json` khai kiểu Sneat, Glass hay SneatGlass.
 - Thêm một thẻ chỉ số vào trang báo cáo.
 
 ## Phải làm gì
@@ -31,7 +31,7 @@ lệch (tốt, xấu, đứng yên).
 - Hook chặn lần ghi vào file style mà thêm, dưới selector kết thúc ở thẻ chỉ số, bất kỳ khai báo `background` /
   `background-color` / `background-image` nào, viền màu ở một cạnh, bóng trong dọc một cạnh (`inset 4px 0 0 …`), hay cả viền
   hoặc outline mang màu của tông (`var(--tone…)`, `var(--kpi-c…)`); luật lồng được đọc với các cha ghép lại. Qua: luật cho phần
-  bên trong thẻ (tiêu đề, con số, dòng %, biểu tượng) · hover · viền đặt `0` / `none` · repo kiểu khác · khai báo đã có sẵn.
+  bên trong thẻ (tiêu đề, con số, dòng chênh lệch, biểu tượng) · hover · viền đặt `0` / `none` · repo kiểu khác · khai báo đã có sẵn (hook chỉ xét phần mà lần ghi thêm vào; nền hay viền màu mà một khai báo cũ vẫn đặt lên thẻ thì vẫn phạm Do 2).
   Hook hỏng thì cho lần ghi qua (Do 2).
 - Hook của guard `hook_markup.cjs`: mã giao diện mới đặt `data-tone` lên phần tử `kpi-card` thì bị chặn (Do 1); luật style mới đặt
   `color` cho con số (`.kpi-main` · `.kpi-value`) khác màu chữ thì bị chặn; dòng chênh lệch giữ màu theo nghĩa (Do 3).

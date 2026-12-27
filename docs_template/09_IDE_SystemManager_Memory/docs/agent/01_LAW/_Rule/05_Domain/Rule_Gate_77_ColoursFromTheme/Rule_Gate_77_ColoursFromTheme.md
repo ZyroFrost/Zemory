@@ -1,17 +1,17 @@
 ---
 id: Rule_77
 name: colours-from-theme
-version: 4
+version: 5
 kind: content
 code: 05_Domain
 checked: [Skill_App_Glass, Skill_App_SneatGlass, Skill_App_Shell, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_77_ColoursFromTheme @v4 #039f677c65cd
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_77_ColoursFromTheme @v5 #951a20a7dc5e
 ---
 # Rule_Gate_77_ColoursFromTheme — Every colour of an app comes from the theme's tokens
 
 ## What
 An app of a family wears the frame's theme: the person picks a tone (Settings) and every colour of the page follows it - a
-button on, a switch on, a link, a table, the scrollbar. A colour written as a literal (`#hex`, `rgb()`, `rgba()`, `hsl()`)
+button on, a switch on, a link, a table, the scrollbar. A colour written as a literal (`#hex`, `rgb()`, `rgba()`, `hsl()` and the others listed in Check)
 in a stylesheet never follows: it stays the same in every tone, light and dark. So a stylesheet of an app, or of the frame,
 writes no colour literal: it takes the frame's tokens.
 
@@ -25,7 +25,7 @@ writes no colour literal: it takes the frame's tokens.
 2. A token the frame lacks ⇒ ask the system manager to add it to the frame; never a literal in the app.
 3. A colour that must not follow the tone - a brand logo, the official colours of a sign-in button, a page that keeps one fixed
    look - carries a comment on its line: `/* theme-fixed: <why> */`.
-4. A token's own definition (`--x: #…`), the frame's wallpaper swatches (`.sw[data-w]`), a mask and a `url(#id)` are not
+4. A token's own definition (`--x: #…`), the frame's wallpaper swatches (`.sw[data-w]`), the value of a mask property (`mask`, `mask-image`) and a `url(#id)` are not
    colours of the page and pass.
 
 ## Example
@@ -35,7 +35,7 @@ writes no colour literal: it takes the frame's tokens.
 
 ## Check
 - Hook: a Write or Edit that adds a line with a colour literal to a stylesheet is blocked, with the line and the tokens to
-  take; a line marked `theme-fixed:` passes. A literal is a hex, an `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()`
+  take; a line marked `theme-fixed:` passes, and so do the four kinds of Do 4. A literal is a hex, an `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()`
   · `hwb()` · `color()`, or a named colour in a colour property; an inline style of a component (`.tsx` `.jsx` `.vue` `.svelte`
   `.html`) and a `<style>` block are judged the same. Lines already there are left alone until they are changed (Do 1, 3, 4).
 - The frame's own tests red any colour literal in its stylesheets (proven on planted faults); the shared probe of the kind

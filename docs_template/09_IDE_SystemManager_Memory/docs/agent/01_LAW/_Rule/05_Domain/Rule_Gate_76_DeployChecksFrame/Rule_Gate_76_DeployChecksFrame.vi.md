@@ -1,20 +1,20 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
 
 ## Luật là gì
-App mang khung của hệ (ghim một bản trong `frontend/config/shell.json`) chỉ ship một bản build qua một phép kiểm trình duyệt nạp
+App mang khung của hệ (ghim một bản trong `frontend/config/shell.json`: `latest` hoặc một con số) chỉ ship một bản build qua một phép kiểm trình duyệt nạp
 luật chung của khung: `RULES` · `PROBES` · `DIALOG_RULES` của `scripts/sneat_glass_check.mjs`, cộng `RULES` của
 `scripts/report_layout_check.mjs` khi app có trang báo cáo (`data-rp-page`). Phép kiểm của app đó còn đo hiệu ứng khi chúng đang
 chạy (`fxLive` của `scripts/fx_live_check.mjs`) trên mọi trang báo cáo ở mọi màn bắt buộc (`REQUIRED_SCREENS` của
 `scripts/screens.mjs`): không bản build mới nào bỏ qua một màn. Không công tắc nào của deploy bỏ được phép kiểm. Mọi bản build ship
 trước và được kiểm ngay sau, trên chính bản đã ship; một lỗi đỏ được nói ra và sửa ngay. Bản khung ghim không bao giờ thấp hơn sàn
-của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
+của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn: hook dừng lần deploy đầu tiên như vậy của phiên một lần, chạy lại đúng lệnh đó thì qua.
 
 ## Khi nào áp
-- Chạy script deploy của một app ghim bản khung (`deploy*.ps1` · `deploy*.sh`), không phải kiểm khô hay rollback.
+- Chạy script deploy của một app ghim bản khung (`deploy*.ps1` · `deploy*.sh`), không phải kiểm khô (`-Check`) hay rollback (`-Rollback`): hai lần chạy đó không ship gì mới. Lần deploy mang `-Revert <commit>` ship một bản build mới nên không phải rollback (Do 2).
 - Chạy tay phép kiểm trình duyệt của một app như vậy, hoặc nhờ phiên khác chạy.
 
 ## Phải làm gì
@@ -39,7 +39,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 6. Phép kiểm đứng trên cổng riêng của app và chỉ dừng các tiến trình chính deploy đã mở, theo id cùng cây của nó - không bao giờ
    dừng thứ đang nghe trên một cổng, vì đó có thể là phép kiểm của app khác đang chạy dở (`Skill_App_ShellUse` §6).
 7. App lấy khung từ server ở mỗi lần tải và không bao giờ đóng khung vào bản build, nên một bản sửa khung phát một lần là tới mọi
-   app mà không app nào phải deploy. App React làm việc này qua plugin build của khung (khung 1.51.0 trở lên) với
+   app ở lần tải kế tiếp: với một bản sửa khung, app không chạy build hay deploy nào của riêng nó. App React làm việc này qua plugin build của khung (khung 1.51.0 trở lên) với
    `{"version": "latest"}` trong `frontend/config/shell.json`; một con số ở đó chỉ để giữ một bản cho rollback (cách làm:
    `Skill_App_ShellUse` §2). Deploy bị dừng vì cảnh báo số cũ ⇒ đổi về `latest`, mở app xem trên khung mới nhất, rồi mới deploy; chỉ giữ số khi đang cố ý giữ một bản vì khung mới nhất làm hỏng app.
 8. App dựng trang bằng phần của khung ngay từ dòng đầu tiên, không đợi tới phép kiểm sau deploy: một trang hay thành phần không
@@ -72,7 +72,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   version khung đó cao hơn `latest`.
   Một lần Write hay Edit thêm công tắc như vậy vào script deploy của app (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) bị
   chặn. Deploy của app React mà `frontend/vite.config` thiếu plugin build của khung bị chặn.
-  Cho qua: kiểm khô (`-Check`) hay rollback · repo không ghim khung · lệnh chỉ nêu tên script. Hook hỏng thì cho lời gọi qua (Do 1-5).
+  Cho qua: kiểm khô (`-Check`) hay rollback (`-Rollback`) · repo không ghim khung · lệnh chỉ nêu tên script. Hook hỏng thì cho lời gọi qua (Do 1-5).
 - `zemory conform` (`rule-conform`, chỉ khuyên) chạy cùng phép kiểm nạp trên mọi script `deploy*` của app ghim khung, theo repo
   hiện tại: hook xuất `conform(root)`. Nó còn nêu dòng của script deploy, hay của phép kiểm nó chạy, mà dừng chủ của một cổng
   (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`, `fuser -k`, `lsof -t -i … | kill`,

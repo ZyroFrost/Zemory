@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
@@ -20,7 +20,7 @@ không ai ghi chính là chỗ vỡ.
 ## Phải làm gì
 1. Lấy cỡ từ danh sách: `import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'`, vùng trang của mỗi cỡ làm cỡ trang,
    `mobile` cho điện thoại. Bộ kiểm còn thời gian thì lấy đủ `SCREENS`.
-2. Danh sách thiếu một cỡ ⇒ thêm vào danh sách trên HS (skill app-screens, version + 1) để mọi app cùng nhận - là cỡ tuỳ
+2. Danh sách thiếu một cỡ ⇒ thêm vào danh sách trên HS (harness store, sửa theo `Rule_Gate_83_HarnessFromStore`; skill app-screens, version + 1) để mọi app cùng nhận - là cỡ tuỳ
    chọn, trừ khi mọi app đều phải đo; cỡ bắt buộc chỉ đổi khi quyết cho mọi app.
 3. Bố cục trang theo luật của kiểu (khung Sneat: `layoutOf`, skill app-sneat §7) và giữ §3 của skill app-screens trên mọi cỡ: không cắt, không đè, không
    cuộn ngang, chữ hiện ra màn từ 12 px trở lên.
@@ -40,12 +40,12 @@ không ai ghi chính là chỗ vỡ.
   `REQUIRED_SCREENS`, `SCREENS`). Các script dùng chung (`screens`, `sneat_glass_check`, `report_layout_check`, `ui_check`) và
   các thư mục harness không bị đọc (Do 1).
 - Chạy deploy của một app mà bộ kiểm trình duyệt (những gì script deploy chạy, sâu ba tầng, đọc xuyên tới bộ chạy chung của hệ trong `frontend/test/` của repo khung cạnh repo) không lấy danh sách, hoặc truyền
-  `--widths`, bị chặn một lần mỗi phiên như lời nhắc; chạy lại thì qua, trong lúc các app chuyển dần sang danh sách. `zemory
+  `--widths`, bị chặn một lần mỗi phiên như lời nhắc; chạy lại đúng lệnh đó thì qua, nên deploy không phải chờ: các app chuyển dần sang danh sách, và việc chuyển bộ kiểm của app này sang danh sách vẫn còn nợ (Do 1). `zemory
   conform` (`rule-conform`, chỉ báo) nêu mọi script deploy như vậy theo hiện trạng repo (Do 1).
 - Hook lỗi thì cho qua.
 - Lúc commit, hook soi lại mọi file mã mà commit đó đổi, dòng do ai viết cũng vậy - lệnh shell, script, phiên của repo khác, hay
   người - và chỉ nhắc điều nó thấy: commit vẫn đi tiếp. File chỉ dời chỗ, hoặc do HS đặt vào, thì không xét.
-- Do 2, 3; judgment: thêm một cỡ vào danh sách trên HS là sửa một skill, còn bố cục trang theo kiểu của nó do các phép đo trình duyệt của kiểu đó ở từng app đo; hook chỉ thấy cỡ trang đặt bằng số.
+- Do 2, 3; judgment: thêm một cỡ vào danh sách trên HS là sửa một skill, còn bố cục trang theo kiểu của nó do các phép đo trình duyệt của kiểu đó ở từng app đo; hook chỉ thấy cỡ trang đặt bằng số trong một file không lấy danh sách.
 
 ## Liên kết
 - Thi hành: `Skill_App_Screens` — danh sách cỡ màn và bộ kiểm trình duyệt

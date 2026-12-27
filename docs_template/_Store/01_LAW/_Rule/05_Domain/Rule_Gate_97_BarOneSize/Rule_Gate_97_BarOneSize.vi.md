@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_97_BarOneSize — Mọi điều khiển trên thanh trang cùng một cỡ của thanh
@@ -15,7 +15,7 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 - Thêm một công cụ, một bộ lọc hay một nút lên thanh trang.
 
 ## Phải làm gì
-1. Điều khiển của thanh lấy `height: var(--tool-h)`; nút chỉ có biểu tượng lấy thêm `width: var(--tool-h)`. Không bao giờ một
+1. Điều khiển của thanh lấy `height: var(--tool-h)`; nút chỉ có biểu tượng lấy thêm `width: var(--tool-h)`. Không bao giờ viết chiều cao này hay chiều rộng này thành một
    con số (`34px`, `2.5rem`).
 2. Muốn đổi cỡ thanh thì đổi `--tool-h` trên `.page-toolbar` - mọi điều khiển theo.
 3. Ô nhập giữ bề rộng riêng của nó (ô lọc, bộ lọc ghim co lại cùng các bộ lọc khác); chỉ chiều cao là của thanh.
@@ -26,8 +26,8 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 - ✓ Đúng: `.filter-row .form-select { height: var(--tool-h); }`; muốn nhẹ hơn thì đổi phần nền, không bao giờ đổi cỡ.
 
 ## Máy kiểm
-- Hook chặn lần ghi vào file style mà thêm, dưới selector của một điều khiển trên thanh trang, chiều cao (hay chiều rộng với nút)
-  là một con số `px` · `rem` · `em` thay vì `var(--tool-h)`. Qua: `var(--tool-h)` và `calc()` của nó · danh sách, popover,
+- Hook chặn lần ghi vào file style mà thêm, dưới selector của một điều khiển trên thanh trang, chiều cao (hay chiều rộng với nút: hook không phân biệt được nút chỉ có biểu tượng với nút có chữ nên chặn cả hai)
+  là một con số `px` · `rem` · `em` thay vì `var(--tool-h)`. Qua: `var(--tool-h)` và `calc()` của nó · danh sách hay popover do điều khiển mở ra,
   biểu tượng hay dấu bên trong điều khiển · bề rộng của ô nhập · repo không phải kiểu Sneat · khai báo đã có sẵn. Luật lồng
   (SCSS, Less, CSS lồng với `&`) được đọc với các cha ghép lại. Hook hỏng thì cho lần ghi qua (Do 1).
 - Những gì hook không thấy (style viết thẳng trong thẻ, cỡ do script đặt, luật của bộ kit) thì luật chung `bar-one-size` của

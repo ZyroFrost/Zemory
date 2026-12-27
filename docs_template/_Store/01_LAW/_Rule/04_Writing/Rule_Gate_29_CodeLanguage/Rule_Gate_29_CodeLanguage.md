@@ -2,7 +2,7 @@
 id: Rule_29
 aka: 02-29
 name: code-language
-version: 21
+version: 22
 kind: judgment
 code: 04_Writing
 ---
@@ -17,11 +17,11 @@ names are ASCII English. Text rendered for readers and names given by another sy
 - Naming a variable · constant · function · class · type · parameter · config/JSON key · test · file · folder · git branch.
 
 ## Do
-1. Comments · docstrings · technical logs · output of the CLI and helper scripts ⇒ English. One file, one language. Commit
+1. Comments · docstrings · technical logs · output of the CLI and helper scripts ⇒ English. One file, one language: English. Commit
    messages: English, or Vietnamese with full diacritics.
 2. Identifiers and names ⇒ ASCII English.
 3. Not translated: strings rendered for readers (UI labels · report labels · table/column descriptions generated into docs) · names
-   given by another system (source columns · API fields · source file names), kept character for character · domain terms.
+   given by another system (source columns · API fields · source file names), kept character for character · domain terms, kept as they are inside English text; a name the agent gives still follows Do 2.
 4. Old Vietnamese comments: fix them while touching that file; no mass translation round.
 
 ## Example

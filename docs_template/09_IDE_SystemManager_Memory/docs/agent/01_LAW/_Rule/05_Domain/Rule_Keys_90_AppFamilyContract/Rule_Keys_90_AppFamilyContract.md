@@ -1,11 +1,11 @@
 ---
 id: Rule_90
 name: app-family-contract
-version: 16
+version: 17
 kind: judgment
 code: 05_Domain
 checked: [Rule_Gate_35_OneHome, Rule_Keys_80_SharedChangeImpact, Skill_App_Base, Skill_Db_Base, Skill_Task_VmAutomation, Struc_Repo_SystemManager, Struc_Repo_AppData, Skill_App_SneatGlass, Frontend_173_Shell, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_90_AppFamilyContract @v16 #d1e67c0bc644
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_90_AppFamilyContract @v17 #52a3fad30001
 ---
 # Rule_Keys_90_AppFamilyContract — An app of a family uses the family's one database, its one sign-in, its one admin screen and its log codes
 
@@ -29,7 +29,7 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
 1. Data lives in the family's one database, kept by the `app-data` repo. An app gets no database of its own, a large app
    included. A new table or column ⇒ ask the `app-data` repo; the app never changes structure (`Cons_Gate_11_WriteBoundary`).
 2. Identity is shared: one account per person for every app. Roles are per app (one role per person per app), granted from the
-   `system-manager`'s one admin screen; an app builds no admin screen of its own. The role set of each app is one table of the
+   `system-manager`'s one admin screen; an app builds no admin screen of its own. The role set of each app is its rows in one table of the
    family's database, kept by the `app-data` repo; the admin screen and every app read it from there, neither keeps a copy in its
    code, and a changed set is a change of the `app-data` repo, never code. Every role sits on one fixed frame of four levels that
    means the same in every app; a higher level holds every right of the lower ones; an app takes only the levels it needs, never
@@ -46,7 +46,7 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
    `system-manager`'s sign-in with the address to come back to. An app has no sign-in page, no session cookie of its own and no
    password screen; signing out and changing a password go through the `system-manager`. A session the app cannot CHECK is not
    "signed out": the app keeps refusing access and never sends the person to the sign-in for it.
-5. The `system-manager` holds only the shared parts: the gateway (one address, one path per app), the sign-in, the admin screen
+5. The `system-manager` holds only the shared parts: the frame (Do 6), the gateway (one address, one path per app), the sign-in, the admin screen
    and the links to the apps. Every app serves its own frontend and its own backend under its own path; the `system-manager` never
    hosts an app's pages or business API, and apps never call each other through it. What two apps share is the family's database.
 6. The frame of the surface is ONE package kept by the `system-manager` and published as numbered builds. Every app wears the

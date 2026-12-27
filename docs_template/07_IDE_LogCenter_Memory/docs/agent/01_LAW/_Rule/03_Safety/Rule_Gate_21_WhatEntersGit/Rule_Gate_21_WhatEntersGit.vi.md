@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_21_WhatEntersGit — Những thứ không bao giờ vào git
@@ -7,7 +7,7 @@ lang: vi
 ## Luật là gì
 Ba thứ không bao giờ vào git: bí mật thật, dữ liệu thật, và nhị phân nặng không qua LFS. File git theo dõi chỉ ghi chỗ đọc bí mật
 (một biến môi trường hay một mục trong két), không bao giờ ghi giá trị. Mỗi bí mật có đúng một nhà, chọn theo chủ của nó: thông tin
-đăng nhập vào một hệ thống, và mọi bí mật dạng FILE, nằm ở `_ConfigVault` của máy; bí mật dạng chữ của riêng một repo nằm ở `.env`
+đăng nhập vào một hệ thống, và mọi bí mật dạng FILE, nằm ở `_ConfigVault` của máy; bí mật dạng chữ khác của riêng một repo nằm ở `.env`
 của repo đó — chỗ riêng DUY NHẤT của repo.
 
 ## Khi nào áp
@@ -31,11 +31,11 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
       sang lệnh khác, không bị ghi vào file khác.
    d. Không chỗ nào khác: không thư mục bí mật trong repo (`data/secrets/` đã bỏ), không két mã hoá riêng từng repo, không chép
       login của két vào repo.
-4. Sang máy khác: `.env` của repo chỉ đi theo mục `secrets` của manifest deploy; `_ConfigVault` không bao giờ đồng bộ, mang bằng
-   tay qua đường an toàn (`scp`). Không bao giờ qua git.
+4. Sang máy khác: `.env` của repo chỉ đi theo mục `secrets` của manifest deploy; `_ConfigVault` không bao giờ đi qua công cụ đồng bộ, mang bằng
+   tay qua đường an toàn (một lệnh như `scp` do người dùng chạy hoặc yêu cầu chạy). Không bao giờ qua git.
 5. Dữ liệu thật (nguồn · extract · dữ liệu khách) không lên git. Repo chỉ giữ mẫu nhỏ, giả, đủ để mở sản phẩm. Chỗ đặt: slot dữ
    liệu và slot mẫu của `02_STRUCTURE`.
-6. Nhị phân nặng (`.pbix` · `.twb` · `.fig` · `.psd` · model) không commit thẳng; đi theo khai LFS trong `.gitattributes`.
+6. Nhị phân nặng (`.pbix` · `.twb` · `.fig` · `.psd` · trọng số model) không commit thẳng; đi theo khai LFS trong `.gitattributes`.
 7. Bí mật người dùng phải đưa ⇒ mở một cửa sổ riêng để người dùng dán thẳng vào nhà của nó (3a-3c); agent không bao giờ hỏi
    giá trị, không thấy và không in lại nó.
 
@@ -51,8 +51,8 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
 - Hook chặn lần ghi đưa GIÁ TRỊ bí mật vào file mã hoặc cấu hình git theo dõi (mật khẩu dạng chữ · chuỗi kết nối kèm mật khẩu ·
   khoá riêng · khoá truy cập đám mây); pre-commit soi cùng các mẫu đó trong phần diff đã stage. Cho qua: giá trị đọc từ biến môi
   trường · chỗ điền mẫu (`<password>` · `changeme`) · `.env` · văn bản `.md`. Bản mẫu được commit (`.env.example` · `.sample` · `.template`) vẫn bị
-  soi, giá trị cấu hình không ngoặc (`password: x1`) vẫn tính, và lệnh shell ghi file (`>` · `Set-Content` · `tee`) bị soi như một lần ghi. File test: nhắc một lần mỗi phiên
-  (mật khẩu giả là bình thường). Nhóm bí mật không có cờ vượt (Do 1, 2).
+  soi, giá trị cấu hình không ngoặc (`password: hunter22x`) vẫn tính, và lệnh shell ghi file (`>` · `Set-Content` · `tee`) bị soi như một lần ghi. File test: mỗi file nhắc một lần trong một phiên
+  (mật khẩu giả là bình thường). Nhóm bí mật không có cờ nào cho qua (Do 1, 2).
 - Guard chặn lệnh shell làm hiện nội dung file khoá (`cat` ra màn hình · `head` · `base64` · `xxd` · pipe · `>>` vào file khác)
   và công cụ Read trên file khoá; chép nguyên file thì cho qua (Do 3).
 - Hook của guard `hook_data.cjs`: `git add` hay `git commit <đường>` nêu một file dữ liệu (`.csv` · `.xlsx` · `.parquet` · `.db` ·

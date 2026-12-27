@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_84_PbipOpenCheck — Mở report ngay trong thư mục của nó, và chỉ mở .pbip khi không có gì trong đó làm hỏng file
@@ -9,16 +9,16 @@ Trước khi mở một file `.pbip`, cổng kiểm mở của nó phải chạy
 việc mở tới khi sửa xong. File report (`.pbix` · `.pbip`) chỉ được mở ở đúng chỗ của nó: thư mục riêng của report trong repo.
 
 ## Khi nào áp
-- Một lệnh mở file `.pbix` hay `.pbip` (`Start-Process` · `Invoke-Item` · `start` · `& "…"`).
+- Một lệnh mở file `.pbix` hay `.pbip`, hoặc `definition.pbir` của một report (`Start-Process` · `Invoke-Item` · `start` · `& "…"`).
 
 ## Phải làm gì
 1. Chạy `scripts/pbi_gate.py <report> --open-check` trước khi mở, bằng Python mà repo khai trong `config/runtime.json`
    (`<gốc dữ liệu>\Software\Dev\Python\<bản>\App\python.exe`, slot `Software_149_Program`) — không bao giờ dùng `python` trơn từ PATH.
-2. Có lỗi làm hỏng file ⇒ không mở; sửa hết rồi mở lại.
-3. Lỗi thiết kế và lỗi DW không chặn việc mở: chúng được in là cần kiểm, và cổng đầy đủ chạy lại khi file đã mở.
+2. Có lỗi làm hỏng file (cổng in chúng thành các dòng `  X …`) ⇒ không mở; sửa hết rồi mở lại.
+3. Lỗi thiết kế và lỗi DW (kho dữ liệu) không chặn việc mở: chúng được in là cần kiểm, và cổng đầy đủ chạy lại khi file đã mở.
 4. `config/pbi-gate.json` › `strict_page` chọn trang kiểm nghiêm theo từng report.
 5. File report được mở, chuyển và lưu ngay trong thư mục của nó trong repo, không bao giờ ở Downloads, OneDrive, thư mục tạm hay
-   thư mục nháp. File chưa nằm trong repo thì dời vào trước (`Skill_PBI_Legacy` §3).
+   thư mục nháp. File chưa nằm trong repo thì dời vào trước (`Skill_PBI_Legacy` §3); riêng file nằm trên OneDrive thì chép vào, bản gốc vẫn ở nguyên chỗ cũ (§1).
 
 ## Ví dụ
 - Tình huống: vừa sửa model của một report, agent muốn mở Desktop để xem.
@@ -33,8 +33,9 @@ việc mở tới khi sửa xong. File report (`.pbix` · `.pbip`) chỉ đượ
   `start` · `explorer` · `PBIDesktop` · `& "…"`) và chặn khi cổng thoát 1 VÀ in ra dòng lỗi làm hỏng file (`  X …`). Guard chỉ chạy
   Python được khai (không bao giờ `py`, không bao giờ PATH); repo không có `config/runtime.json` thì không được kiểm, và một mã thoát
   không kèm dòng đó (không có trình chạy, lỗi sập) không bao giờ chặn (Do 1, 2).
-- Cổng không chạy được, quá 40 giây, hoặc không thấy lỗi làm hỏng file (thoát 0 · 2 · 3) ⇒ cho qua. Trần 40 giây giữ guard dưới
-  thời hạn của host: guard bị cắt thì mọi chốt khác của lệnh đó cũng mất.
+- Cổng không thấy lỗi làm hỏng file (thoát 0 · 2 · 3) ⇒ cho qua. Chỗ hook không chặn được: lần mở mà phép kiểm không ra kết quả
+  (cổng không chạy được, bị sập, hoặc quá 40 giây) vẫn đi qua, nhưng phép kiểm không ra kết quả thì không tính là đã chạy theo
+  Do 1. Trần 40 giây giữ guard dưới thời hạn của host: guard bị cắt thì mọi chốt khác của lệnh đó cũng mất.
 - Guard chặn lệnh mở một file `.pbix` · `.pbip` · `.pbir` đang nằm ở Downloads, OneDrive, thư mục tạm hay thư mục nháp. Guard lần
   theo `cd` và phép gán đơn giản trong chính lệnh đó, nên lệnh dời file vào repo rồi mở ở đó vẫn qua; một thư mục ngắn ở gốc ổ
   (`Skill_PBI_Pbip`) cũng qua (Do 5).

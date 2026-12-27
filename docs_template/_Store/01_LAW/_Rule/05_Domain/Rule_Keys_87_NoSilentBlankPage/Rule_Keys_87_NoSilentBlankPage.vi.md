@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Keys_87_NoSilentBlankPage — Trang báo cáo không bao giờ trống vì bộ lọc mặc định của chính nó mà không phép kiểm nào bắt được
@@ -19,7 +19,7 @@ giá trị/khoảng CỐ ĐỊNH đứng cùng trang với một slicer khác m�
 1. Mặc định của một slicer là giá trị/khoảng CỐ ĐỊNH (một ngày ghi cứng, một tên cụ thể) ⇒ kiểm mọi slicer khác trên cùng trang
    xem có mặc định DI ĐỘNG
    ('Current Year' / 'Current Month' / 'Current Week' hay tương tự) không; mặc định cố định đứng cạnh mặc định di động là
-   lỗi, không phải lựa chọn thiết kế — bỏ mặc định cố định, hoặc bỏ cả slicer nếu nó chỉ mang mỗi việc đó.
+   lỗi, không phải lựa chọn thiết kế — bỏ mặc định cố định; chỉ bỏ cả slicer khi giữ mặc định đó là việc duy nhất của nó.
 2. Gộp trang ⇒ mang theo nội dung, không mang theo mặc định cũ của một slicer ẩn; kiểm lại từng slicer vừa dời so với mặc
    định của chính trang nhận.
 3. Phép kiểm `stale-default` của cổng tĩnh phải chạy trên mọi report White / Red trước khi gọi là xong; lỗi của nó chặn cổng

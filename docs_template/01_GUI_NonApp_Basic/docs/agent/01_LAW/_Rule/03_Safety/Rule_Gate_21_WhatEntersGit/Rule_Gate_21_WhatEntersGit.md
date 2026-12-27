@@ -2,18 +2,18 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 21
+version: 22
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v21 #67ee28b4ee1e
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v22 #e0271e970005
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
 ## What
 Three things never go into git: real secrets, real data, and heavy binaries without LFS. Tracked files only name where a secret is
 read from (an environment variable or a vault entry), never its value. A secret has exactly one home, chosen by whose it is: a
-login to a system, and every secret that is a FILE, lives in the machine's `_ConfigVault`; a text secret of one repo alone lives in
+login to a system, and every secret that is a FILE, lives in the machine's `_ConfigVault`; any other text secret of one repo alone lives in
 that repo's `.env` — the repo's ONE private home.
 
 ## When
@@ -38,11 +38,11 @@ that repo's `.env` — the repo's ONE private home.
       the session, never go through a pipe to another command and are never written into another file.
    d. No other place: no secret folder inside a repo (`data/secrets/` is retired), no per-repo encrypted vault, no copy of a
       vault login inside a repo.
-4. To another machine: a repo's `.env` is carried only as the `secrets` of a deploy manifest; `_ConfigVault` is never synced and
-   goes by hand over a safe path (`scp`). Never through git.
+4. To another machine: a repo's `.env` is carried only as the `secrets` of a deploy manifest; `_ConfigVault` is never carried by a sync tool and
+   goes by hand over a safe path (a command such as `scp` that the person runs or asks for). Never through git.
 5. Real data (sources · extracts · customer data) never goes into git. The repo keeps only small fake samples, enough to open the
    product. Where: the data and sample slots of `02_STRUCTURE`.
-6. Heavy binaries (`.pbix` · `.twb` · `.fig` · `.psd` · models) are not committed directly; they follow the LFS lines in
+6. Heavy binaries (`.pbix` · `.twb` · `.fig` · `.psd` · model weights) are not committed directly; they follow the LFS lines in
    `.gitattributes`.
 7. A secret the person must supply ⇒ open a window of its own where the person pastes it straight into its home (3a-3c); the
    agent never asks for the value, never sees it and never echoes it.
@@ -60,9 +60,9 @@ that repo's `.env` — the repo's ONE private home.
 - A hook blocks a write that puts a secret VALUE into a tracked code or setting file (a literal password · a connection string with
   a password · a private key · a cloud access key); the pre-commit check looks for the same patterns in the staged diff. Passed: a
   value read from an environment variable · a placeholder (`<password>` · `changeme`) · `.env` · `.md` text. A committed
-  example copy (`.env.example` · `.sample` · `.template`) is judged, an unquoted config value (`password: x1`) counts, and a
+  example copy (`.env.example` · `.sample` · `.template`) is judged, an unquoted config value (`password: hunter22x`) counts, and a
   shell command that writes a file (`>` · `Set-Content` · `tee`) is judged like a write.
-  Test files: one reminder per session (fake passwords are normal). Secrets have no flag (Do 1, 2).
+  Test files: one reminder per file in a session (fake passwords are normal). Secrets have no flag that lets them pass (Do 1, 2).
 - The guard blocks a shell command that shows a key file's contents (`cat` to the screen · `head` · `base64` · `xxd` · a pipe ·
   `>>` into another file) and the Read tool on a key file; a whole-file copy passes (Do 3).
 - Guard hook `hook_data.cjs`: a `git add` or `git commit <paths>` naming a data file (`.csv` · `.xlsx` · `.parquet` · `.db` ·

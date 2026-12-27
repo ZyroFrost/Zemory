@@ -1,7 +1,7 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 6
+version: 7
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
@@ -51,8 +51,9 @@ them holds the duty of an export.
 ## Check
 - Hook: a write to a source file in any folder (pages, tests and other people's code excepted) that adds a file answer -
   `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
-  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - to a file where no log call stands is blocked; the
-  same answer beside a log call passes (Do 3).
+  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - to a file with no call that writes the
+  export's log row (a named action such as `store.log('member_export', …)`) is blocked; the same answer beside such a call
+  passes (Do 3). A logger of the language (`console.log('export')`, `log.info('exporting')`) does not count.
 - The rank and the one-year period are proven by each app's backend tests (Do 5: a viewer and an operator refused, a period
   crossing a year refused). In a family the frame holds the ranks once (`canExport`, `exportPeriodOk`, `useCanExport`) and the
   system-manager's export forms refuse a role below manager.

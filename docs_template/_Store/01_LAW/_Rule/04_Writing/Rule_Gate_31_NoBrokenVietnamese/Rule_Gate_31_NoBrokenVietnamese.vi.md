@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_31_NoBrokenVietnamese — Không tiếng Việt mất dấu, không lỗi mã hoá
@@ -27,7 +27,7 @@ Anh.
   giá trị của từ điển giao diện tiếng Việt (`i18n/vi.json` …), chữ và nhãn JSX trong `.tsx` `.jsx` `.vue`, `.txt` và `.html` —
   ghi bằng công cụ file hay lệnh shell. Một dòng bị bắt khi có ít
   nhất một âm tiết chắc chắn là tiếng Việt (`khong` · `duoc` · `nguoi` …) hoặc bốn hư từ (`va` · `cua` · `cho` …), nên cụm ngắn toàn
-  từ trùng tiếng Anh hay tên riêng có thể lọt (Do 1).
+  từ trùng tiếng Anh hay tên riêng có thể lọt (Do 1). Trong phần chữ được soát, guard bỏ qua chữ nằm giữa hai dấu backtick hoặc giữa hai dấu nháy kép, và tên nối bằng `_` (`ma_khach_hang`): tên thuộc Do 3 viết theo cách đó thì qua nguyên vẹn; viết theo cách khác thì có thể bị chặn.
 - Hook của guard `hook_mojibake.cjs`: dòng mới của một lần Write hay Edit có mojibake (UTF-8 bị đọc bằng bảng mã một byte: `Ã¡` ·
   `Ä‘` · `Æ°` · `á»…` · `â€œ` · `ï»¿`) thì bị chặn; dòng đã có trong file để cho phép soát cả repo (Do 2).
 - Comment có dấu trong mã do `Rule_Gate_29_CodeLanguage` chặn.

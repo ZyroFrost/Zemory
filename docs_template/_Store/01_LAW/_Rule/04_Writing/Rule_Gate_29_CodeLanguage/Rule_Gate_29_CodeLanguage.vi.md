@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_29_CodeLanguage — Mã và tên viết bằng tiếng Anh
@@ -13,11 +13,11 @@ Anh. Chữ hiển thị cho người đọc và tên do hệ khác đặt thì k
 - Đặt tên biến · hằng · hàm · lớp · kiểu · tham số · khoá config/JSON · test · file · thư mục · nhánh git.
 
 ## Phải làm gì
-1. Comment · docstring · log kỹ thuật · output của CLI và script phụ ⇒ tiếng Anh. Một file một ngôn ngữ. Commit message: tiếng Anh,
+1. Comment · docstring · log kỹ thuật · output của CLI và script phụ ⇒ tiếng Anh. Một file một ngôn ngữ: tiếng Anh. Commit message: tiếng Anh,
    hoặc tiếng Việt có đủ dấu.
 2. Định danh và tên ⇒ ASCII tiếng Anh.
 3. Không dịch: chuỗi hiển thị cho người đọc (nhãn giao diện · nhãn báo cáo · mô tả bảng/cột sinh vào docs) · tên do hệ khác đặt
-   (cột nguồn · trường API · tên file nguồn), giữ từng ký tự · thuật ngữ chuyên ngành.
+   (cột nguồn · trường API · tên file nguồn), giữ từng ký tự · thuật ngữ chuyên ngành, giữ nguyên trong đoạn chữ tiếng Anh; tên do agent đặt vẫn theo Do 2.
 4. Comment tiếng Việt cũ: sửa khi đang đụng file đó; không mở đợt dịch hàng loạt.
 
 ## Ví dụ

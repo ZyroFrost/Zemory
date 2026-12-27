@@ -2,10 +2,10 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 19
+version: 20
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v19 #d1cf63eda54e
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v20 #b49a127cf65c
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 
@@ -20,11 +20,11 @@ writing it all back.
 
 ## Do
 1. The repo's line endings are fixed in `.gitattributes` (the root slot of `02_STRUCTURE`).
-2. Not fixed there ⇒ an edited file keeps its own line endings, and the edit is made piece by piece.
+2. Not fixed there ⇒ an edited file keeps its own line endings; fixed there ⇒ git sets them. Fixed or not, the edit is made piece by piece.
 3. Never read the whole file and write it all back: that changes the whole file (every line in the diff, blame lost) and drops what
    another session just inserted.
 4. A file built from another takes the line endings of its source.
-5. Endings already off ⇒ convert once, in a separate labelled commit, proved by an empty `git diff --ignore-cr-at-eol`; never
+5. Endings already off ⇒ convert the whole file once (the one exception to Do 3), in a separate labelled commit, proved by an empty `git diff --ignore-cr-at-eol`; never
    convert back.
 
 ## Example
@@ -36,8 +36,8 @@ writing it all back.
 ## Check
 - The guard blocks a write that turns CRLF into LF (or back), and a shell rewrite that does the same: PowerShell's
   `Set-Content` · `Out-File` · `>` over an LF file on Windows (it writes CRLF; `Get-Content -Raw … | Set-Content -NoNewline`
-  passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given),
-  `unix2dos` · `dos2unix` (Do 2, 3, 4).
+  is not blocked, and neither is a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given),
+  `unix2dos` · `dos2unix` (Do 2, 3, 4). The guard judges line endings only: Do 3 still holds for a write it does not block.
 - Do 1, 5; judgment: whether `.gitattributes` fixes the endings is the repo's choice, and a one-time conversion commit is read from the history.
 
 ## Links

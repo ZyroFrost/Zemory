@@ -1,11 +1,11 @@
 ---
 id: Rule_97
 name: bar-one-size
-version: 6
+version: 7
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v6 #17164b45dff2
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v7 #a5adee237e9a
 ---
 # Rule_Gate_97_BarOneSize — Every control of the page bar is the bar's one size
 
@@ -21,7 +21,7 @@ of its own.
 - Adding a tool, a filter or a button to the page bar.
 
 ## Do
-1. A control of the bar takes `height: var(--tool-h)`; an icon-only button also `width: var(--tool-h)`. Never a number
+1. A control of the bar takes `height: var(--tool-h)`; an icon-only button also `width: var(--tool-h)`. Never write this height or this width as a number
    (`34px`, `2.5rem`).
 2. To change the size of the bar, change `--tool-h` on `.page-toolbar` - every control follows.
 3. A field keeps its own width (the filter box, a pinned filter shrinking with the others); only its height is the bar's.
@@ -33,8 +33,8 @@ of its own.
 
 ## Check
 - The hook blocks a write to a style file that adds, under a selector of a control of the page bar, a height (or a width for a
-  button) given as a number in `px` · `rem` · `em` instead of `var(--tool-h)`. Passed: `var(--tool-h)` and `calc()` of it ·
-  a list, a popover, an icon or a mark inside a control · a field's width · a repo not of a Sneat style · a declaration already
+  button: the hook cannot tell an icon-only button from one with a label, so it blocks both) given as a number in `px` · `rem` · `em` instead of `var(--tool-h)`. Passed: `var(--tool-h)` and `calc()` of it ·
+  a list or a popover that a control opens, an icon or a mark inside a control · a field's width · a repo not of a Sneat style · a declaration already
   there. A nested rule (SCSS, Less, CSS nesting with `&`) is read with its parents joined. The hook failing lets the write through (Do 1).
 - What the hook cannot see (an inline style, a size from a script, a rule of the kit) the shared rule `bar-one-size` of
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) catches on the drawn page: it runs on every page in the repo's browser

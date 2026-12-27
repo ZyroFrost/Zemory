@@ -1,7 +1,7 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 16
+version: 17
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
@@ -23,7 +23,7 @@ side and upright, 16 screens - and may add the others. A check never measures a 
 ## Do
 1. Take the sizes from the list: `import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'`, each screen's page area as the page
    size, `mobile` for a phone. A check with time to spare takes all of `SCREENS`.
-2. A size the list lacks ⇒ add it to the list on HS (skill app-screens, version + 1), so every app takes it - as an optional
+2. A size the list lacks ⇒ add it to the list on HS (the harness store, changed as `Rule_Gate_83_HarnessFromStore` says; skill app-screens, version + 1), so every app takes it - as an optional
    screen unless every app must be measured on it; the required screens change only by a decision for every app.
 3. Lay a page out by the rule of its kind (the Sneat frame: `layoutOf`, skill app-sneat §7) and hold skill app-screens §3 on every screen: nothing cut, nothing
    over another part, no sideways scroll, text at least 12 px as it reaches the screen.
@@ -44,13 +44,13 @@ side and upright, 16 screens - and may add the others. A check never measures a 
   `ui_check`) and the harness folders are not read (Do 1).
 - Running the deploy of an app whose browser check (what the deploy script runs, three levels down, read through to the family's
   shared runner in the frame's `frontend/test/` beside the repo) does not take the list, or
-  that passes `--widths`, is blocked once per session as a warning; the retry passes while the apps move to the list.
+  that passes `--widths`, is blocked once per session as a warning; the same call run again passes, so the deploy does not wait: the apps move to the list one by one, and moving this app's check to the list stays owed (Do 1).
   `zemory conform` (`rule-conform`, advisory) names every such deploy script as the repo stands (Do 1).
 - The hook failing lets the call through.
 - At a commit the hook is asked again about every source file it changes, whoever wrote the lines - a shell command, a script, a
   session of another repo, a person - and what it finds is said as a reminder: the commit goes on. A file only moved, or laid by HS,
   is not judged.
-- Do 2, 3; judgment: a size added to the list on HS is a change of a skill, and laying a page out by its kind is measured by the kind's own browser probes in each app; the hook sees only a page size set with a number.
+- Do 2, 3; judgment: a size added to the list on HS is a change of a skill, and laying a page out by its kind is measured by the kind's own browser probes in each app; the hook sees only a page size set with a number in a file that does not take the list.
 
 ## Links
 - Implements: `Skill_App_Screens` — the list of screens and the browser check

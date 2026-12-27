@@ -2,7 +2,7 @@
 id: Rule_2
 aka: 02-2
 name: reader-text
-version: 15
+version: 16
 kind: action
 code: 04_Writing
 ---
@@ -18,7 +18,8 @@ enough to read on their own. Never the harness voice.
 ## Do
 1. Write for the receiver. No harness voice: no commands, no capitals for emphasis, no internal terms.
 2. Labels the reader sees (UI · report page · column title · chart caption) use business words, not table · column · internal
-   code names. Exception: a place that shows the technical side on purpose (a query viewer · a column description box).
+   code names. Exception: a place that shows the technical side on purpose (a query viewer · a column description box) may
+   show these names as they are, in its labels and in its content; Do 1 does not ban them there.
 3. Enough to read: tables have column titles · pictures have captions · each number has its unit and period · one term, one name
    (`Rule_Gate_35_OneHome`).
 4. Open the writing-style skill before writing a report, an e-mail or a delivered document (text on a UI needs only steps 1 to 3): `.claude/skills/doc-write-style/SKILL.md`.
