@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_106_ResumeUnclosed — Phiên tắt mà chưa chốt thì mở lại chính nó; không mở phiên mới bên cạnh
@@ -43,7 +43,8 @@ nó chỉ để chốt.
   cuối. Lượt không có người trong đó (`claude -p`) và phiên không đổi gì thì không phải phiên cần quay lại.
 - Do 4; phán đoán: câu trả lời của người dùng có cho phiên mới làm tiếp hay không, đọc từ lời của họ sau cảnh báo.
 - Guard hook `hook_unclosed.cjs`: ở phiên đã được hook SessionStart cảnh báo, mọi lần sửa file bị chặn, không có cờ gỡ, cho tới khi
-  agent đã viết ra tên hay id của phiên cũ và người dùng đã nhắn sau đó, nhắn gì cũng vậy: lời đó có cho phiên làm tiếp hay không vẫn thuộc Do 4. Lệnh đọc thì qua (Do 3, 4).
+  agent đã viết ra tên hay id của phiên cũ và người dùng đã nhắn sau đó, nhắn gì cũng vậy: lời đó có cho phiên làm tiếp hay không vẫn thuộc Do 4. Câu họ
+  viết cho phiên này ở trang Chat của app hay trên điện thoại cũng tính như gõ tại đây, theo biên nhận mà hộp thư giữ lại. Lệnh đọc thì qua (Do 3, 4).
 
 ## Liên kết
 - Thi hành: `Skill_Harness_SessionOpen` — phiên làm gì khi mở

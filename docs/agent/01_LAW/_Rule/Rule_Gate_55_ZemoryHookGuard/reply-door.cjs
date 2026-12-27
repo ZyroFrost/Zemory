@@ -242,12 +242,12 @@ function talkOf(file, tail, left = false) {
                         keyed.push(m[2].normalize("NFC").trim());
             if (t) {
                 said = [...said, t].slice(-3);
-                since = [...since, t].slice(-40);
-            }
+                since.push(t);
+            } // all of the turn: a question asked early in a long one is still the one they answer
             for (const x of Array.isArray(c) ? c : []) {
                 const p = x && x.type === "tool_use" ? printedBy(String((x.input && x.input.command) || "")) : "";
                 if (p)
-                    since = [...since, NOTE + p].slice(-40);
+                    since.push(NOTE + p);
             }
             continue;
         }

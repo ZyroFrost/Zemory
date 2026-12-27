@@ -85,6 +85,7 @@ const CHANGERS = /^(?:rm|rmdir|rd|del|erase|unlink|mv|move|ren|rename|cp|copy|to
 const NO_CHANGER = /^(?:out-(?:string|null|host)|set-location|add-type|start-sleep|set-strictmode|new-object|new-timespan)$/i;
 const GIT_LOOKS = /^(?:log|status|diff|show|branch|blame|grep|ls-files|ls-tree|ls-remote|rev-parse|rev-list|cat-file|describe|shortlog|remote|reflog|merge-base|for-each-ref|config|worktree|check-ignore|check-attr|count-objects|fetch|version|help)$/;
 const GIT_CHANGES = /\s(?:-[dDmMcCf]|--delete|--move|--copy|--force|--edit|--unset|--add|add|prune|remove|rename|set-url|expire)(?=\s|$)/;
+const gitLooks = (verb, rest) => (verb === "stash" && /^\s+(?:list|show)\b/.test(rest)) || (GIT_LOOKS.test(verb) && !(/^(?:branch|remote|config|worktree|reflog)$/.test(verb) && GIT_CHANGES.test(rest)));
 const ZEMORY_WRITES = /\b(?:init|sync|reindex|archive|migrate|store|learn|selfupdate|next|send|move|tidy|scan|import|embed|relocate|forget|use|give)\b|\bhook\s+(?:guard|install|uninstall)\b/;
 const RUNS_A_JOB = /[\w./\\-]*(?:deploy|publish|release|install|migrat|load|send|sync|build|make|run|push|job|task|fix)[\w-]*\.(?:m?js|cjs|ts|py|ps1|sh|bat|cmd)\b/i;
 const CODE_WRITES = /writeFile|appendFile|createWriteStream|rmSync|rmdirSync|unlink|renameSync|copyFile|cpSync|mkdirSync|\.write(?:_text|_bytes|lines)?\(|open\([^)\n]*,\s*["'][wax]|to_(?:csv|excel|sql|parquet)\(|\.save\(|shutil\.|os\.(?:remove|rename|replace|makedirs|mkdir)|WriteAll|sendmail|send_message|spawn|exec(?:File)?(?:Sync)?\(|subprocess/;
@@ -96,7 +97,7 @@ function changes(cmd) {
     for (const m of plain.matchAll(/(?<![-=])>{1,2}\s*(&?[^\s>&|;)]+)/g)) if (!/^(?:\/dev\/null|nul|\$null|&\d|\/tmp\/.*)$/i.test(m[1])) return true;
     if (/^git(?:\.exe)?$/i.test(word)) {
       const m = /\bgit(?:\.exe)?(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+([a-z][\w-]*)([\s\S]*)$/i.exec(plain);
-      if (m && (!GIT_LOOKS.test(m[1]) || (/^(?:branch|remote|config|worktree|reflog)$/.test(m[1]) && GIT_CHANGES.test(m[2])))) return true;
+      if (m && !gitLooks(m[1], m[2])) return true;
       continue;
     }
     if (/^zemory/i.test(word) || (/^node$/i.test(word) && /\bcli\.js\b/.test(seg))) { if (ZEMORY_WRITES.test(plain) && !/\s--(?:check|dry-run|help)\b/.test(plain)) return true; continue; }
@@ -111,6 +112,46 @@ function changes(cmd) {
     }
   }
   return false;
+}
+// What an open question is held against (docs/held-word.ts, NO_WAY_BACK): the line less what is known to take nothing away - a piece that only looks, a message, the
+// names a known command is given. One piece this does not know (a program, code in the line or through a pipe, a script it cannot read, a quote it cannot follow)
+// and the line stands as written: a deploy or a delete run by any other way is never lost here.
+const LOOKS = /^(?:|#.*|[)}\]]+|:|\[\[?|\$_(?:\..*)?|%|\?|cd|chdir|pushd|popd|pwd|echo|printf|cat|tac|nl|head|tail|less|more|[ef]?grep|rg|findstr|sls|ls|dir|tree|wc|sort|uniq|cut|tr|column|paste|comm|diff|cmp|fold|rev|jq|file|stat|du|df|date|sleep|seq|true|false|test|which|where|type|command|whoami|hostname|uname|ps|tasklist|netstat|printenv|export|unset|set|local|read|for|done|fi|break|continue|exit|return|wait|basename|dirname|realpath|readlink|cygpath|md5sum|sha\d+sum|od|xxd|gc|gci|gi|(?:get|select|where|foreach|measure|sort|group|test|resolve|split|join|compare|convertto|convertfrom)-\w+|format-(?:table|list|wide|hex)|write-(?:output|host|warning|error|verbose)|out-(?:string|null|host)|(?:set|push|pop)-location|start-sleep)$/i;
+const NAMES_FILES = /^(?:rm|rmdir|rd|del|erase|unlink|mv|move|ren|rename|cp|copy|touch|mkdir|md|tee|ln|chmod|chown|truncate|sed|ni|ri|mi|cpi|ac|(?:new|remove|move|copy|rename|clear)-item|(?:set|add|clear)-content|out-file)$/i;
+const GIT_NAMES = /^(?:add|am|apply|branch|checkout|cherry-pick|clean|clone|commit|gc|init|merge|mv|pull|push|rebase|reset|restore|revert|rm|stash|switch|tag|update-ref)$/;
+const QUOTES = /"[^"]*"|'[^']*'/g, HEREDOCS = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?^[ \t]*\2\b/gm, SHELLS_OUT = /\bsystem\s*\(|popen|execa|shelljs/i;
+function doesOf(cmd) {
+  let lost = false;
+  const flat = stripMessages(cmd.replace(HEREDOCS, (all, q, w, rest, at) => {
+    const open = cmd.slice(0, at).replace(QUOTES, ""); // a << that stands in a string is none; one in "$( ... )" is
+    lost = lost || (/["']/.test(open) && !/"[^"']*\$\([^"')]*$/.test(open));
+    return " HEREDOC " + rest;
+  }));
+  if (lost || /\\["']|\x60|(?:^|\s)#[^\n]*["']/.test(flat)) return cmd;
+  const out = [], inStrings = (seg) => (seg.match(QUOTES) || []).filter((q) => q[0] === '"').flatMap((q) => q.slice(1, -1).split("$(").slice(1)).flatMap(innerSegs);
+  for (const seg of innerSegs(flat).flatMap((s) => [s, ...inStrings(s)])) {
+    const plain = seg.replace(QUOTES, " Q "), word = cmdWordOf(seg);
+    if (/["']/.test(plain)) return cmd;
+    if (LOOKS.test(word) || (/^awk$/i.test(word) && !/system\s*\(|\|/.test(seg)) || (/^find$/i.test(word) && !/\s-(?:delete|exec|ok|fprint)/.test(plain))) continue;
+    if (NAMES_FILES.test(word)) { out.push(word); continue; }
+    if (/^zemory$/i.test(word)) { out.push("zemory " + (plain.match(/(?<=\s)[a-z][a-z-]*(?=\s|$)/g) || []).join(" ")); continue; }
+    const git = /^git$/i.test(word) ? /\bgit(?:\.exe)?(?:\s+(?:-C\s+\S+|--[\w-]+(?:=\S+)?))*\s+([a-z][\w-]*)([\s\S]*)$/.exec(plain) : null;
+    if (git && gitLooks(git[1], git[2])) continue;
+    if (git && GIT_NAMES.test(git[1]) && !/\s(?:-x|--exec)\b/.test(git[2])) { out.push("git " + git[1] + (git[2].match(/\s-\S+/g) || []).join("")); continue; }
+    let body = "";
+    if (SEG_INTERP.test(word) && !interpCarriesCode(seg)) {
+      const f = (/(?:^|\s)["']?([^\s"']+\.(?:m?js|cjs|ts|py))["']?(?=\s|$)/i.exec(seg) || [])[1], at = f ? canonPath(f) : "";
+      // named twice, the line may make the script it runs; after a cd a name that stands alone is another folder's
+      const sure = at && flat.split(path.basename(at)).length === 2 && (path.isAbsolute(at) || !/\b(?:cd|pushd|chdir|sl|set-location)\s/i.test(flat));
+      try { if (sure) body = fs.readFileSync(path.resolve(ROOT, at), "utf8"); } catch { /* not a file here */ }
+      // a script read whole that writes, sends and starts nothing: the files it is given are names, its other words stay
+      if (body && body.length < 262144 && !RUNS_A_JOB.test(plain) && ![CODE_WRITES, SQL_WRITES, SHELLS_OUT].some((re) => re.test(body))) { out.push(plain.replace(/\S*[\\/]\S*|\S+\.\w+(?=\s|$)/g, "")); continue; }
+    }
+    const runs = body || /^(?:npm|pnpm|yarn)$/i.test(word) || (CHANGERS.test(word) && !NO_CHANGER.test(word));
+    if (!runs || /\bHEREDOC\b|\|/.test(flat) || /\bMSG\b|\$/.test(seg)) return cmd;
+    out.push(seg);
+  }
+  return out.map((s) => s + " ").join("\n");
 }
 // Only the app's own page and a phone the person paired write as them (auth/person-door.ts), and what comes that way counts as typed here. A command that dresses
 // up as either one, a receipt made by hand, a browser tool sent to the same address: each would put words in their mouth.
@@ -147,7 +188,9 @@ function holdWord(tool, ti) {
   try {
     const shell = typeof ti.command === "string" && ti.command !== "";
     if (!TRANSCRIPT || !(shell ? changes(ti.command) : ACTS.test(tool))) return;
-    held = heldWord(TRANSCRIPT, shell ? ti.command : tool + " " + (ti.file_path || ti.notebook_path || ""));
+    let does = ti.command;
+    try { if (shell) does = doesOf(ti.command); } catch { /* then the line stands as written */ }
+    held = shell ? heldWord(TRANSCRIPT, ti.command, does) : heldWord(TRANSCRIPT, tool + " " + (ti.file_path || ti.notebook_path || ""));
   } catch { return; }
   if (held) deny("BLOCKED (guard layer 1): Rule_Keys_08_ClarifyFirst: " + HELD_WHY[held.why] + (held.line ? ":\n  " + held.line.slice(0, 160) + "\n" : ".") + (held.why === "asked" || held.why === "guess" ? ASKED_TIP : HELD_TIP));
 }

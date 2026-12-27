@@ -50,16 +50,23 @@ Return:
 
 const names = (r: LawReview): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${codeOf(r)}(?![\\p{L}\\p{N}])`, "iu");
 
-/** Everything since the change was first put to them (its question or its code), or since they first named its code. */
+/** Does a text put this change before them, by its question or its code? */
+function putter(r: LawReview): (t: string) => boolean {
+  const code = names(r), q = flatOf(r.question ?? "");
+  return (t) => code.test(t) || (q !== "" && flatOf(t).includes(q));
+}
+
+/** Everything since the change was first put to them, or since they first named its code. */
 export function sinceAsked(r: LawReview, talk: Turn[]): Turn[] {
-  const code = names(r), q = flatOf(r.question ?? ""), put = (t: string): boolean => code.test(t) || (q !== "" && flatOf(t).includes(q));
+  const code = names(r), put = putter(r);
   const at = talk.findIndex((t) => code.test(t.typed) || [...(t.since ?? []), ...t.said].some(put));
   return at < 0 ? [] : talk.slice(at).slice(-TURNS);
 }
 
 export function exchangeOf(r: LawReview, turns: Turn[]): string {
-  const blocks = turns.map((t) => {
-    const said = (t.since?.length ? t.since : t.said).slice(-3).map((s) => shorten(s, 4000)).join("\n---\n");
+  const put = putter(r), blocks = turns.map((t) => {
+    // the last three texts before their message, and the one that asked, however much was told after it
+    const all = t.since?.length ? t.since : t.said, asked = all.map(put).lastIndexOf(true), said = all.filter((_s, i) => i === asked || i >= all.length - 3).map((s) => shorten(s, 4000)).join("\n---\n");
     return `${said ? `<agent>\n${said}\n</agent>\n` : ""}<person>\n${shorten(t.typed, 4000)}\n</person>`;
   });
   return `# The question (code ${codeOf(r)})\n${shorten(r.question ?? r.what, 4000)}\n\n# What was said since\n${blocks.join("\n")}`;

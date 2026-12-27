@@ -16,7 +16,9 @@ export const GUARD_SRC_7 = `  // RULE HOOKS (policy.rule_hooks, plan/27 §3): ea
   // for ... do x, { x }, ( x )), as the shell runs it too. 23/12: 118 blocking examples of the laws' hooks were run again in those forms;
   // 6 to 21 of them went through in each, the browser check of a deploy among them.
   const plain = isCommandTool ? unwrapped(String(ti.command), payload.tool_name === "PowerShell") : "", asRun = plain && plain !== ti.command ? { ...payload, tool_input: { ...ti, command: plain } } : null;
-  const ask = (file) => { const { check } = require(file); return check(payload, ROOT, POLICY) || (asRun ? check(asRun, ROOT, POLICY) : null); };
+  // the fourth argument: the letters the person wrote to this session from the Chat page or their phone (docs/person-letter.ts), for a hook that waits for their word
+  const own = { lettersOf: (text, file) => lettersOf(text, file) };
+  const ask = (file) => { const { check } = require(file); return check(payload, ROOT, POLICY, own) || (asRun ? check(asRun, ROOT, POLICY, own) : null); };
   for (const h of POLICY.rule_hooks || []) {
     let r = null;
     try { r = ask(path.join(HERE, h.file)); } catch { r = null; }

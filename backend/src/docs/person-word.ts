@@ -99,8 +99,8 @@ export function talkOf(file: string, tail?: string[], left = false): Talk[] {
     if (o.type === "assistant") {
       const c = o.message && o.message.content, t = wordsOf(c).normalize("NFC").trim();
       for (const x of Array.isArray(c) ? c : []) if (x && x.type === "tool_use") for (const m of String((x.input && x.input.command) || "").matchAll(/-Line\s+(["'])([\s\S]*?)\1/g)) keyed.push(m[2].normalize("NFC").trim());
-      if (t) { said = [...said, t].slice(-3); since = [...since, t].slice(-40); }
-      for (const x of Array.isArray(c) ? c : []) { const p = x && x.type === "tool_use" ? printedBy(String((x.input && x.input.command) || "")) : ""; if (p) since = [...since, NOTE + p].slice(-40); }
+      if (t) { said = [...said, t].slice(-3); since.push(t); } // all of the turn: a question asked early in a long one is still the one they answer
+      for (const x of Array.isArray(c) ? c : []) { const p = x && x.type === "tool_use" ? printedBy(String((x.input && x.input.command) || "")) : ""; if (p) since.push(NOTE + p); }
       continue;
     }
     hear(told ? refusedBy(o) || "" : typedBy(o));

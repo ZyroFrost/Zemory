@@ -254,12 +254,12 @@ function talkOf(file, tail, left = false) {
                         keyed.push(m[2].normalize("NFC").trim());
             if (t) {
                 said = [...said, t].slice(-3);
-                since = [...since, t].slice(-40);
-            }
+                since.push(t);
+            } // all of the turn: a question asked early in a long one is still the one they answer
             for (const x of Array.isArray(c) ? c : []) {
                 const p = x && x.type === "tool_use" ? printedBy(String((x.input && x.input.command) || "")) : "";
                 if (p)
-                    since = [...since, NOTE + p].slice(-40);
+                    since.push(NOTE + p);
             }
             continue;
         }
@@ -651,7 +651,7 @@ function undecided(paths, transcript) {
         left = left.filter((p) => !standsOn(transcript, talk, tail, p));
     return left.map((p) => p.name);
 }
-const LAW_GATE = {"since":"0730ff42a3a69fadf46c4955b8f446b3faa1b620"};
+const LAW_GATE = {"since":"fe20fc5c1dff96197853f1ec0fd323d5ea479eee"};
 const LAW_SCOPE = /^(?:docs_template\/_Store\/01_LAW\/|docs\/agent\/01_LAW\/_Cons\/(?:[^/]+\/)*Cons\.md$|backend\/src\/modules\/(?:guard|review|rule-hooks)\/|backend\/src\/docs\/(?:act-door-src|claimed-word|close-point|gate-examples|guard-gen|harness-(?:names|words)|held-word|hook-wiring|layout-door-src|person-(?:letter|word)|precommit-src|read-first-[\w-]+|relayed-word|reply-[\w-]+|rule-(?:core|hooks-src)|session-(?:close-src|closed|kill-src|latch-src)|sql-gate-src|turn-[\w-]+|vi-name-judge)\.ts$)/i;
 const LAW_ROOTS = ["docs_template/_Store/01_LAW", "docs/agent/01_LAW/_Cons", "backend/src"];
 const GATE_WHY = " - a law changes in a work of its own, never here (Do 6). `zemory gates open <work>` gives its folder: make the change there and commit it, then `zemory gates submit <work> --what \"<one line>\"`. The app checks it, a reviewer reads it against what the person typed, and it is merged and sent to every repo by itself; the answer comes by letter. Changed here already => carry the diff over into that folder and put this file back. There is no flag for this.";

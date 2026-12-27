@@ -3,6 +3,7 @@
 // Judged at PreToolUse on Bash · PowerShell: `node … report_check.mjs` or `node … sneat_check.mjs` in the agent's own command. The
 // deploy script starts its check itself, so its run is never seen here.
 "use strict";
+const fs = require("node:fs"), path = require("node:path");
 
 // "node … <check>.mjs" on one line is a run wherever it stands: a command, code, a text. Four things are let go, each only when it surely runs
 // nothing: text a command stores or sends (commandsOnly) · the check handed to another script (handedOver) · code handed to node that reads or
@@ -15,9 +16,19 @@ const RUN = new RegExp(NODE + String.raw`\s([^\n;|&]*?)` + CHECK + String.raw`([
 const TAKES = /^(?:-r|--(?:require|import|loader|experimental-loader|test-reporter|test-global-setup|watch-path))$/;   // node's options with a script as value
 const RUNNER = /(?:^|[\\/._-])(?:nodemon|node-dev|ts-node|tsx|c8|nyc|pm2|forever|supervisor|zx|mocha|jest|vitest|ava|tap|[Rr]un(?:s|ner)?|live|watch|exec|launch|start|heartbeat)(?=[\\/._-]|[A-Z])/;
 const ASKS = /\s--(?:only|page|screens?|themes?|url|cdp-port|no-clicks|rules|checks|changed-since)\b/;   // the check's own options
+/** The code of a script of the repo, looked for where the command stands: in `at`, after its own cd. "" = not there, or a package's: a known tool. */
+function codeOf(script, earlier, at) {
+  if (/(?:^|[\\/])node_modules[\\/]/.test(script)) return "";
+  const own = (p) => p.replace(/["']/g, "").replace(/^\/([a-z])(?=\/)/i, "$1:");   // /d/x of Git Bash
+  const cd = [...earlier.matchAll(/(?:^|[\s;&|(])(?:cd|pushd|set-location|sl)\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/gi)].pop();
+  for (const d of at) {
+    try { return fs.readFileSync(path.resolve(d, cd ? own(cd[1]) : ".", own(script)), "utf8").slice(0, 262144); } catch { /* not there */ }
+  }
+  return "";
+}
 /** node runs another script, or code, and the check is only an argument of it: a file to read (eslint, a script that lists its rules). A script
- *  this very command made is judged by its code. */
-function handedOver(text, { index, 1: before, 3: after }) {
+ *  this very command made is judged by its code, and one that stands in the repo by whether it can start what it is given. */
+function handedOver(text, { index, 1: before, 3: after }, at) {
   const words = before.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) || [];
   let i = 0;
   for (; /^-/.test(words[i] || ""); i += TAKES.test(words[i]) ? 2 : 1) {
@@ -26,7 +37,7 @@ function handedOver(text, { index, 1: before, 3: after }) {
   }
   const script = (words[i] || "").replace(/["']/g, ""), earlier = text.slice(0, index);
   return /\.[cm]?js$/i.test(script) && !RUNNER.test(script) && !words.slice(i).includes("--") && !ASKS.test(after) &&
-    !(earlier.includes(script.split(/[\\/]/).pop()) && runsCheck(earlier));
+    !(earlier.includes(script.split(/[\\/]/).pop()) && runsCheck(earlier)) && !starts(codeOf(script, earlier, at));
 }
 
 // ── code handed to node: -e, -p, a heredoc or a pipe on its input ──
@@ -36,11 +47,14 @@ const FILES = /\b(?:(?:read|write|append|copy)File|exists|l?stat|access|rename|r
 const LOADS = /\b(?:(?:import|require)\s*\(\s*(?:[\w.]+\(\s*)*|import\s+(?:[^"'\x60;()]*\bfrom\s*)?|from\s*)\\?["'\x60]+[^"'\x60\n]*?\b(?:report|sneat)_check\.mjs\b/i;
 // a path worked out (a variable, new URL(…), pathToFileURL(…), two strings joined, a template) or a worker
 const WORKED = /\b(?:import|require)\s*\(\s*(?:(?!\\?["'\x60])[^\s)]|\\?["'\x60][^"'\x60\n]*(?:["'\x60]\s*\+|\$\{))|\bWorker\s*\)?\s*\(/;
-const PROCESS = /\b(fork|spawn|exec|execFile)(?:Sync)?\s*\(\s*(?:\\?(["'\x60])((?:(?!\2)[^\n])*))?/g;
+// RULE.exec(line), /x/.exec(line): a pattern looks, it starts nothing
+const PROCESS = /(?<!(?:\/[a-z]*|\b(?:re|rx|regexp?|[A-Z][A-Z0-9_]*))\.)\b(fork|spawn|exec|execFile)(?:Sync)?\s*\(\s*(?:\\?(["'\x60])((?:(?!\2)[^\n])*))?/g;
 const STARTER = /\b(?:node|npx|npm|pnpm|yarn|bun|deno|sh|bash|zsh|cmd|pwsh|powershell)\b/i, GIVES = /["'\x60](?:node|npx|npm|pnpm|yarn|bun|deno)(?:\.exe)?\\?["'\x60]/i;
-function runsCheck(code) {
+const runsCheck = (code) => starts(code) || (!/child_process/.test(code) && !FILES.test(code));
+/** Code that can start a file: it loads one by a path it works out, or starts a program that is node or may be. */
+function starts(code) {
   if (LOADS.test(code) || WORKED.test(code)) return true;
-  if (!/child_process/.test(code)) return !FILES.test(code);
+  if (!/child_process/.test(code)) return false;
   // a program that is not said in quotes may be node, and one that is may be given node (env, timeout)
   const programs = [...code.matchAll(PROCESS)].map(([, how, , program]) => (how === "fork" ? "node" : program || "node"));
   return !programs.length || programs.some((p) => STARTER.test(p)) || GIVES.test(code);
@@ -140,24 +154,24 @@ function tooWide(kind, args) {
   return lack.join(", ");
 }
 
-/** Every run of a check the text holds: its kind, and the text its options stand in. */
-function runsIn(text) {
+/** Every run of a check the text holds: its kind, and the text its options stand in. `at` = the folders the command may stand in. */
+function runsIn(text, at) {
   const runs = [];
   RUN.lastIndex = 0;
   for (let m; (m = RUN.exec(text)); ) {
     if (/(?:^|\s)--check\s+\S*$/.test(m[1])) continue;   // node --check reads the syntax only
-    if (handedOver(text, m)) RUN.lastIndex = m.index + 4;   // the next node on the line may be the run
+    if (handedOver(text, m, at)) RUN.lastIndex = m.index + 4;   // the next node on the line may be the run
     else runs.push([m[2].toLowerCase(), " " + m[3]]);
   }
   return [...runs, ...loaded(text)];
 }
 
-function check(payload) {
+function check(payload, root) {
   try {
     if (!["Bash", "PowerShell"].includes(payload.tool_name)) return null;
     const cmd = String((payload.tool_input || {}).command || "");
     if (!/_check\.mjs/i.test(cmd) || ASKED.test(cmd)) return null;
-    for (const [kind, args] of runsIn(commandsOnly(cmd, payload.tool_name))) {
+    for (const [kind, args] of runsIn(commandsOnly(cmd, payload.tool_name), [payload.cwd, root].filter(Boolean))) {
       const wide = tooWide(kind, args);
       if (!wide) continue;
       const right = kind === "report" ? "--only <page changed> --screens D1 --themes dark" : "--page <page changed> --screen D1";

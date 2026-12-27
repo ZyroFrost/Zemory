@@ -12,7 +12,7 @@ import { scriptOf } from "../../docs/person-word.js";
 import { SCOPE } from "./scope.js";
 
 /** The commit of the main branch after which a law needs its review; "" = the gate is not on yet. */
-export const LAW_GATE = { since: "0730ff42a3a69fadf46c4955b8f446b3faa1b620" };
+export const LAW_GATE = { since: "fe20fc5c1dff96197853f1ec0fd323d5ea479eee" };
 const LAW_SCOPE = new RegExp(SCOPE, "i");
 /** Where a file of that scope can stand. */
 const LAW_ROOTS = ["docs_template/_Store/01_LAW", "docs/agent/01_LAW/_Cons", "backend/src"];

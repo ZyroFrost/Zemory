@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 22
+version: 23
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v22 #e364d88994af
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v23 #ab130f3354dc
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -106,8 +106,9 @@ the newest build is a warning, not a block: the hook stops the first such deploy
   judged as a run as soon as anything in the command could run it: an interpreter it is given to (`python -`, `bash`), a pipe into
   one, a file that is no document, or a document that a command doing more than storing or sending then uses. So is code handed to
   node (`-e`, `-p`, its input) that names the check, however it starts it (an import, `fork`, `spawn`, a worker), unless all it does
-  is read or write files or hand them to a program that is not node; and a runner (`nodemon`, `c8`) or a wrapper that is given the
-  check with the check's own options (Do 9).
+  is read or write files or hand them to a program that is not node; so are a runner (`nodemon`, `c8`), a wrapper that is given the
+  check with the check's own options, and a script of the repo that is given the check's file when the code of that script starts
+  node or loads a file by a path it works out (Do 9).
 - Do 9, gathering fixes and what another session is asked to measure; judgment: read from the letters and the ledger.
 
 ## Links

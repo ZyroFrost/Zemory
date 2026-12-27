@@ -113,11 +113,12 @@ export const NO_WAY_BACK: Array<[RegExp, RegExp]> = [
 ];
 /** A question or a guess holds as a reminder: once a line shown AFTER it quotes words of theirs that give work, that work goes on, the person at the
  *  machine or not (25/12: a block only reminds, the person may be away). What the question names, and what nobody can take back, goes on only
- *  when the quoted words speak of that very thing. */
-export function goesOn(file: string, line: string, doing: string): boolean {
+ *  when the quoted words speak of that very thing. `does` = the command less what is known to take nothing away (guard-src-14.ts, doesOf): a delete or a
+ *  deploy named in a piece that only looks, in a message or in the name of a file is none. */
+export function goesOn(file: string, line: string, doing: string, does = doing): boolean {
   const tail: string[] = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line) && toThem([s]).length > 0).lastIndexOf(true), flat = (t: string): string => t.replace(/\\/g, "/").toLowerCase();
   if (at < 0) return false;
-  const kinds = /^(?:Write|Edit|MultiEdit|NotebookEdit) /.test(doing) ? [] : NO_WAY_BACK.filter(([does]) => does.test(doing));
+  const kinds = /^(?:Write|Edit|MultiEdit|NotebookEdit) /.test(doing) ? [] : NO_WAY_BACK.filter(([act]) => act.test(does));
   const things = [...line.matchAll(/`([^`\n]{3,})`|([\w./\\-]*[\w-]\.[a-z]{1,5})(?!\w)/gi)].map((m) => flat(m[1] || m[2]).split("/").filter(Boolean).pop() || "").filter((x) => x.length > 2 && flat(doing).includes(x));
   return quotedIn(file, talk, tail.slice(at + 1).map((s) => ({ s, at: talk.length })), () => true).some(({ all, i }) => {
     const { typed, since } = all[i], ask = toThem(since || []).reverse().find((t) => asksIn(t) !== null) || "";
@@ -160,8 +161,8 @@ export function heldIn(tail: string, file = ""): Held | null | undefined {
   }
   return undefined;
 }
-/** `doing` = the shell command, or the tool with the file it writes; "" at the end of a turn. */
-export function heldWord(file: string, doing = ""): Held | null {
+/** `doing` = the shell command, or the tool with the file it writes; "" at the end of a turn. `does` = what of it is held against NO_WAY_BACK. */
+export function heldWord(file: string, doing = "", does = doing): Held | null {
   const size = fs.statSync(file).size, fd = fs.openSync(file, "r");
   try {
     for (let n = 1 << 20; ; n *= 8) {
@@ -169,7 +170,7 @@ export function heldWord(file: string, doing = ""): Held | null {
       fs.readSync(fd, buf, 0, len, size - len);
       const held = heldIn(buf.toString("utf8"), file);
       if (held === undefined && len < size) continue;
-      return held && !((held.why === "asked" || held.why === "guess") && goesOn(file, held.line, doing)) ? held : null; // a stop and a refused call stand until they write
+      return held && !((held.why === "asked" || held.why === "guess") && goesOn(file, held.line, doing, does)) ? held : null; // a stop and a refused call stand until they write
     }
   } finally { fs.closeSync(fd); }
 }

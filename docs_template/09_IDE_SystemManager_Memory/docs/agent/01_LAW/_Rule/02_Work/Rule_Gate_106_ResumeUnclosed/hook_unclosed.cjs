@@ -21,9 +21,10 @@ function typed(o) {
   return Boolean(t) && !/^<(task-notification|system-reminder|local-command|command-name|command-message|cross-session-message)/.test(t) && !/^Stop hook feedback/.test(t);
 }
 
-/** null = no warning, or named and answered · {title, id, named} = still held. */
-function held(text) {
-  let old = null, named = false;
+/** null = no warning, or named and answered · {title, id, named} = still held. `letters` = what the person wrote to this session on the Chat page of
+ *  the app or on their phone, each with the time they wrote it: an answer like a typed one, once the old session was named before it. */
+function held(text, letters = []) {
+  let old = null, named = false, since = "";
   for (const line of text.split("\n")) {
     if (!line) continue;
     let o;
@@ -40,13 +41,14 @@ function held(text) {
     if (!old) continue;
     if (o.type === "assistant") {
       const t = textOf(o.message && o.message.content);
-      if (t.includes(old.title) || t.includes(old.id)) named = true;
+      if (!named && (t.includes(old.title) || t.includes(old.id))) { named = true; since = String(o.timestamp || "~"); }
     } else if (named && typed(o)) return null;
   }
+  if (named && letters.some((l) => String(l.at) > since)) return null;
   return old && { title: old.title, id: old.id, named };
 }
 
-function check(payload, root) {
+function check(payload, root, _policy, own) {
   try {
     if (!["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(payload.tool_name)) return null;
     const file = payload.transcript_path || path.join(root, ".transcript.jsonl");
@@ -56,7 +58,7 @@ function check(payload, root) {
     try { fs.readSync(fd, buf, 0, n, 0); } finally { fs.closeSync(fd); }
     const text = buf.toString("utf8");
     if (!text.includes("this is a NEW session, and the repo's last session is not closed")) return null;
-    const h = held(text);
+    const h = held(text, own && own.lettersOf ? own.lettersOf(text, file) : []); // the guard finds the letters by their receipts, never by what a text says
     if (!h) return null;
     return "BLOCKED (guard layer 1): Rule_Gate_106_ResumeUnclosed - the repo's last session is not closed: " + h.title + " (" + h.id + "). " +
       (h.named ? "It was named; the person has not answered yet: end the turn and wait for their word."

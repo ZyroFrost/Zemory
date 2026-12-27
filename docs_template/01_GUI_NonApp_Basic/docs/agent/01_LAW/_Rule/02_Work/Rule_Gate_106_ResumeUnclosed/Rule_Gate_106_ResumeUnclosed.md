@@ -1,11 +1,11 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 7
+version: 8
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v7 #9ccc5fa3c4ea
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v8 #9bc72f09ff92
 ---
 # Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
 
@@ -50,7 +50,8 @@ reopens it just to close it.
   session to go back to.
 - Do 4; judgment: whether the person's answer lets the new session go on is read from their words after the warning.
 - Guard hook `hook_unclosed.cjs`: in a session the SessionStart hook warned, every file edit is blocked, with no flag, until the
-  agent's text has named the old session (its title or id) and the person has written after that, whatever they wrote: whether those words let the session go on stays with Do 4. Reading passes (Do 3, 4).
+  agent's text has named the old session (its title or id) and the person has written after that, whatever they wrote: whether those words let the session go on stays with Do 4. What they
+  wrote to this session on the Chat page of the app or on their phone counts as written here, by the receipt the mailbox kept of it. Reading passes (Do 3, 4).
 
 ## Links
 - Implements: `Skill_Harness_SessionOpen` — what a session does when it opens

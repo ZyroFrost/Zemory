@@ -463,6 +463,26 @@
       }
     },
     {
+      "note": "Do 9 (hook_run.cjs): the check given to a script of the repo that starts the file it is given",
+      "files": {
+        "tools/measure.mjs": "import { spawnSync } from \"node:child_process\";\nconst [file] = process.argv.slice(2);\nspawnSync(process.execPath, [file], { stdio: \"inherit\", windowsHide: true });\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node tools/measure.mjs test/report_check.mjs"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the same after a cd, the script loading the file it is given",
+      "files": {
+        "frontend/tools/measure.mjs": "import { resolve } from \"node:path\";\nimport { pathToFileURL } from \"node:url\";\nawait import(pathToFileURL(resolve(process.argv[2])));\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Set-Location frontend; node tools/measure.mjs test/report_check.mjs"
+      }
+    },
+    {
       "note": "Do 9 (hook_run.cjs): the full check written into a script that the same command then runs",
       "tool_name": "PowerShell",
       "tool_input": {
@@ -762,6 +782,16 @@
       "tool_name": "Bash",
       "tool_input": {
         "command": "node data/tmp/expand.mjs frontend/test/report_check.mjs 580 620"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the same, the script standing in the repo: it reads the file and asks git about it",
+      "files": {
+        "tools/expand.mjs": "import { execFileSync } from \"node:child_process\";\nimport { readFileSync } from \"node:fs\";\nconst [file, from, to] = process.argv.slice(2), RULE = /\"([a-z-]+)\"/;\nconsole.log(execFileSync(\"git\", [\"log\", \"--oneline\", \"-3\", \"--\", file], { encoding: \"utf8\", windowsHide: true }));\nfor (const line of readFileSync(file, \"utf8\").split(\"\\n\").slice(+from, +to)) console.log((RULE.exec(line) || [])[1] || \"\", line);\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node tools/expand.mjs test/report_check.mjs 580 620"
       }
     },
     {
