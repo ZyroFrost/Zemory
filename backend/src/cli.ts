@@ -41,6 +41,8 @@ try {
     (await import("./commands/peers.js")).cmdPeers(args);
   } else if (cmd === "next") {
     await (await import("./commands/next.js")).cmdNext(args);
+  } else if (cmd === "rest") {
+    (await import("./commands/rest.js")).cmdRest(args);
   } else if (cmd === "account") {
     await (await import("./commands/account.js")).cmdAccount(args);
   } else if (cmd === "msg") {
