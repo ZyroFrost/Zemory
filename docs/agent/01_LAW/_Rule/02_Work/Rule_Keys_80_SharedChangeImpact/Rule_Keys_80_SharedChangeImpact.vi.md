@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Keys_80_SharedChangeImpact — Sửa thứ dùng chung: nêu tên và xử đủ mọi nơi đang dùng nó
@@ -10,6 +10,7 @@ mà bỏ các nơi khác cùng nguồn là lỗi.
 
 ## Khi nào áp
 - Sắp sửa một thứ dùng chung: nguồn dữ liệu, bảng, câu truy vấn, hàm, thành phần giao diện, cấu hình, mẫu.
+  Chưa tra nơi nào dùng nó ⇒ coi là thứ dùng chung.
 - Một nguồn đổ vào nhiều nhánh (file, bảng, model).
 
 ## Phải làm gì

@@ -1,5 +1,5 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -19,8 +19,8 @@ mà khung chừa cho nó.
 ## Phải làm gì
 1. Việc hằng ngày đọc bản chép harness của chính repo; HS chỉ đọc khi sắp làm một thay đổi.
 2. Điền chỗ khung chừa trống, ngay trong repo: `Cons.md` của một khung hiến pháp, một skill của repo dựng trên khung skill
-   (`Skill_Own_<Name>`), giá trị của các khoá đánh dấu. Không bao giờ thêm, bỏ hay đổi tên một mục của khung. Mọi thay đổi một
-   `Cons.md` — một lệnh cấm, một lần nới, một bài học trong sổ — được viết ra cho người dùng kèm chính câu của người dùng mà nó
+   (`Skill_Own_<Name>`), giá trị của các khoá đánh dấu. Không bao giờ thêm, bỏ hay đổi tên một mục của khung. Mọi thay đổi
+   `Cons.md` của một khung — một lệnh cấm, một lần nới, một bài học trong sổ — được viết ra cho người dùng kèm chính câu của người dùng mà nó
    lấy từ đó, và chỉ làm khi họ duyệt (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần `.allow-docs-write`); agent không bao giờ ghi vào hiến pháp
    một luật do mình tự đặt.
 3. Cần thay đổi? Tìm phần đó trên HS trước (`Rule_Gate_85_ProposeChecked`), rồi:
@@ -38,7 +38,7 @@ mà khung chừa cho nó.
 6. Hai sổ (`04_TODO.md`, `05_CHANGES.md`) là trí nhớ của repo, không phải harness: repo tự viết, theo `Rule_Gate_38_TodoDoor` với
    mục TODO mới.
 7. Ai làm việc trên HS, theo thứ tự:
-   a. luật phục vụ loại việc của chính repo hỏi (luật `05_Domain`, skill không phải `Skill_Harness_*`) - phiên của repo đó tự làm
+   a. luật phục vụ loại việc của chính repo hỏi (mọi luật `05_Domain` và mọi skill không phải `Skill_Harness_*`) - phiên của repo đó tự làm
       (bước 3a), không bao giờ giao cho phiên zemory;
    b. luật chung, cấp cao (`01_Harness` tới `04_Writing`, guard và các hook của nó, khung hiến pháp, `Skill_Harness_*`) - phiên
       zemory làm;
