@@ -61,6 +61,22 @@ function readTail(file) {
   return { shown, said: closed ? said + "\nsession-close" : said };
 }
 
+// A subagent's hook receives the PARENT transcript, and the payload's agent_id names the subagent. The launcher's last line is
+// not the subagent's to write again: five subagents had every call blocked, reads included, for one line of the session that
+// started them. A subagent is judged on its own text, in "<session>/subagents/**/agent-<id>.jsonl"; the person's words stay
+// the parent's.
+function ownTranscript(file, id) {
+  const want = "agent-" + id + ".jsonl";
+  const walk = (dir, depth) => {
+    let names = [];
+    try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+    for (const n of names) if (n.isFile() && n.name === want) return path.join(dir, n.name);
+    if (depth > 0) for (const n of names) { const hit = n.isDirectory() ? walk(path.join(dir, n.name), depth - 1) : null; if (hit) return hit; }
+    return null;
+  };
+  return walk(path.join(path.dirname(file), path.basename(file).replace(/\.jsonl$/i, ""), "subagents"), 3);
+}
+
 // The laws of this repo the door judges, by their folders (a retired law is off).
 function lawsOn(root) {
   const on = new Set();
@@ -88,7 +104,8 @@ function check(payload, root) {
     if (!file || !fs.existsSync(file)) return null;
     const on = lawsOn(root);
     if (!on.size) return null;
-    const { shown, said } = readTail(file);
+    const sub = payload.agent_id ? ownTranscript(file, String(payload.agent_id)) : null, mine = readTail(file);
+    const said = mine.said, shown = payload.agent_id ? (sub ? readTail(sub).shown : "") : mine.shown;
     const text = [shown, String((payload.tool_input || {}).description || "")].filter((s) => s.trim()).join("\n");
     if (!text.trim()) return null;
     const why = [on.has("27") ? replyVocab(text) : null, on.has("100") ? replyDeferral(text, said) : null,
