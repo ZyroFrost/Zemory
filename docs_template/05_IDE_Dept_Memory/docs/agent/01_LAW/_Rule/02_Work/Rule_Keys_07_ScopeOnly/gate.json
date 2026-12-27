@@ -1,7 +1,7 @@
 {
   "prompt": {
     "kind": "Rule_7",
-    "re": "\\b(ai (muon|keu|bao|kiu)|tu y|tra lai|nhu cu|nhu ban dau|y nhu|lien quan (gi|deo)|chua (yeu cau|kiu|keu)|ko (co )?(kiu|keu|bao)|khong yeu cau|đừng|chỉ (can|tao|lam|viec|fix)|thôi\\b|truoc di|lam bot|ko can|khong can|xàm|tao lao|hieu sai|quai|đụng|lam gi (vay|quai)|mắc gì|mac gi|ko dc tu|statement_timeout|lock_timeout|idle_(in_transaction_)?session_timeout|transaction_timeout|temp_file_limit|connection limit|gioi han)",
+    "re": "\\b(ai (muon|keu|bao|kiu)|tu y|tra lai|nhu cu|nhu ban dau|y nhu|lien quan (gi|deo)|chua (yeu cau|kiu|keu)|ko (co )?(kiu|keu|bao)|khong yeu cau|đừng|chỉ (can|tao|lam|viec|fix)|thôi\\b|truoc di|lam bot|ko can|khong can|xàm|tao lao|hieu sai|quai|đụng|lam gi (vay|quai)|mắc gì|mac gi|ko dc tu|statement_timeout|lock_timeout|idle_(in_transaction_)?session_timeout|transaction_timeout|temp_file_limit|connection limit|gioi han|toi uu(?! tien)|hieu nang)",
     "text": "[zemory] Rule_Keys_07_ScopeOnly: Do exactly what was asked; anything beyond it is asked first, never done and reported after. A limit (time · connection · size · quota) on a login, database, job or task the person uses is set only once the person says so.",
     "act": "\\balter\\s+(role|user|database|system)\\b[^;]*?(\\bset\\s+(statement_timeout|lock_timeout|idle_\\w*timeout|transaction_timeout|temp_file_limit|default_transaction_read_only)\\b|\\bconnection\\s+limit\\b)|-ExecutionTimeLimit\\b"
   },
@@ -23,6 +23,10 @@
       "prompt": "ai cho thêm giới hạn 30 phút vào login vậy"
     },
     {
+      "note": "a request to optimise a system",
+      "prompt": "tối ưu lại hệ thống đồng bộ này"
+    },
+    {
       "note": "the agent itself sets a time limit on a shared login from a shell heredoc",
       "tool_name": "Bash",
       "tool_input": { "command": "ssh dw-server psql -d warehouse <<'SQL'\nALTER ROLE report_reader SET statement_timeout = '30min';\nSQL" }
@@ -42,6 +46,10 @@
     {
       "note": "an unrelated request",
       "prompt": "đọc giúp file này"
+    },
+    {
+      "note": "words that only look like the keyword for optimising",
+      "prompt": "tôi ưu tiên việc này trước"
     },
     {
       "note": "a plain read of a table",

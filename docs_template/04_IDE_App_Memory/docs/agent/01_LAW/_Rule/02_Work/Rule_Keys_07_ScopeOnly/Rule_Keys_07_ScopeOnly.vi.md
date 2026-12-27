@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Keys_07_ScopeOnly — Làm đúng việc được giao
@@ -33,7 +33,7 @@ xuất kèm câu trả lời cho ba câu hỏi.
 7. Xác minh · audit · "đóng case được chưa" ⇒ đo, báo, dừng. Lỗi tìm ra lúc đo thì báo kèm số đo và mức nghiêm trọng; chỉ sửa khi
    người dùng bảo. "Có X không" ⇒ có hay không kèm con số, rồi dừng: không mức độ, kế hoạch hay khuyến nghị, trừ khi nó chặn
    đúng việc đang làm (khi đó một câu); thiếu ở ngoài repo (bộ phận khác chưa nhập liệu) là một dòng, không lập kế hoạch.
-8. Đọc đúng chữ: "cải thiện cache" là thêm lớp nhớ trước hàm tính; "lấy data bên X đổ vào" là đổi nguồn số, giữ nguyên bề mặt.
+8. Đọc đúng chữ: "cải thiện cache" là thêm lớp nhớ trước hàm tính; "lấy data bên X đổ vào" là đổi nguồn số, giữ nguyên bề mặt; "tối ưu hệ thống" là tối ưu luôn cả hiệu năng: thời gian làm xong việc cũng phải ngắn lại, vì không ai chịu nổi cảnh việc gì cũng mất cả ngày mới xong.
 9. Trả lời đúng câu được hỏi trước và đủ; nhận xét rằng việc đó có lẽ không đáng làm đi sau, một hai câu, dưới dạng đề xuất - không thay phần trả lời.
 10. Không tự bỏ mục người dùng không bỏ: câu chốt mơ hồ về một danh sách là đổi điều kiện của các mục còn lại, không phải xoá chúng; nghi thì hỏi một câu.
 
@@ -50,7 +50,8 @@ xuất kèm câu trả lời cho ba câu hỏi.
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu có "chỉ", "đừng", "ai kêu" thì hiện luật này, và các từ đặt giới hạn cũng vậy
-  (`statement_timeout`, `lock_timeout`, giới hạn chờ rỗi, `CONNECTION LIMIT`, giới hạn thời gian); phần còn lại là phán đoán.
+  (`statement_timeout`, `lock_timeout`, giới hạn chờ rỗi, `CONNECTION LIMIT`, giới hạn thời gian), cả các từ nói về tối ưu hay
+  hiệu năng; phần còn lại là phán đoán.
 - Nhắc theo hành động (`gate.json › prompt.act`): lời gọi công cụ của chính agent đặt một giới hạn như vậy bị dừng một lần mỗi
   phiên kèm luật này; gọi lại đúng lệnh đó thì qua. Bị bắt: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   đi kèm `SET statement_timeout` hay một giới hạn thời gian khác, `CONNECTION LIMIT`, `-ExecutionTimeLimit` của task chạy theo

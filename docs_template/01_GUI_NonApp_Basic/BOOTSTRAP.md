@@ -219,9 +219,9 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 181 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.md` | 37 |
 | 182 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.vi.md` | 32 |
 | 183 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/gate.json` | 36 |
-| 184 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 74 |
-| 185 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 64 |
-| 186 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 61 |
+| 184 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 75 |
+| 185 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 65 |
+| 186 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 69 |
 | 187 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 71 |
 | 188 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 64 |
 | 189 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 35 |
