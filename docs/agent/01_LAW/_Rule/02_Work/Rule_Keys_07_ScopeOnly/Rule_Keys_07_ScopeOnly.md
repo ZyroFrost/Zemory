@@ -2,10 +2,10 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 20
+version: 21
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v20 #1ab7a38f717f
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v21 #2ee8b2f941f7
 ---
 # Rule_Keys_07_ScopeOnly — Do exactly the work given
 
@@ -41,7 +41,7 @@ for needs a proposal that answers three questions.
    measurement and severity; it is fixed only when the person says so. "Is there X" ⇒ yes or no with the number, then stop: no
    severity, plan or recommendation unless it blocks the work at hand (then one sentence); a gap outside the repo (another unit
    has not entered its data) is one line, never a plan.
-8. Read the words exactly: "improve the cache" is a memory layer in front of the function that computes; "take the data from X" changes where the numbers come from and keeps the surface.
+8. Read the words exactly: "improve the cache" is a memory layer in front of the function that computes; "take the data from X" changes where the numbers come from and keeps the surface; "optimise the system" covers its performance too: the time its work takes is made shorter as well, since nobody can live with work that needs a whole day to finish.
 9. Answer the question asked first and in full; a remark that the thing is not worth doing comes after, in a sentence or two, as a proposal - never in place of the answer.
 10. Never drop an item the person did not drop: an ambiguous closing sentence about a list changes the condition of the remaining items, it does not delete them; in doubt, one question.
 
@@ -60,7 +60,8 @@ for needs a proposal that answers three questions.
 
 ## Check
 - Keyword reminder: a request that says "only", "don't", "nobody asked" shows this law, and so do the words that set a limit
-  (`statement_timeout`, `lock_timeout`, an idle timeout, `CONNECTION LIMIT`, a time limit); the rest is judgment.
+  (`statement_timeout`, `lock_timeout`, an idle timeout, `CONNECTION LIMIT`, a time limit) and the words for optimising or
+  performance; the rest is judgment.
 - Action reminder (`gate.json › prompt.act`): the agent's own tool call that sets such a limit is stopped once per session
   with this law; the same call retried passes. Caught: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   followed by `SET statement_timeout` or another time limit, `CONNECTION LIMIT`, a scheduled task's `-ExecutionTimeLimit`,

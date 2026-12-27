@@ -271,10 +271,15 @@ export const RULES = [
       if (named(p.dataset.rpPage)) return true;
       if (roots.length > 1) return !roots.some(r => named(r.dataset.rpPage)) && p === roots[0];
       // the frame's tab cluster (its rows and its "more" menu), else the tabs drawn on the page
-      const kit = [...document.querySelectorAll('#page-tabs a[href]')], all = kit.length ? kit : tabs();
+      // (v105) a tab with parts is a button of the frame ("<tab> · <part>"), its item naming the address of the first part: a later
+      // part is no overview, the first one is judged as its tab
+      const kit = [...document.querySelectorAll('#page-tabs a[href], #page-tabs .page-tabs-group > button')].filter(t => !t.matches('.page-tabs-group a'));
+      const all = kit.length ? kit : tabs(), trim = s => (s || '').replace(/[?#].*$/, '').replace(/\\/+$/, '');
+      const name = t => t.textContent.split(' · ')[0];
       const on = all.find(t => t.matches('.active, [aria-selected=true], [aria-current=page]'));
       if (kit.length && !on) return false;
-      return !on || named(on.textContent) || !all.some(t => named(t.textContent)) && on === all[0];
+      if (on && on.matches('.page-tabs-group > button') && !trim(location.pathname).endsWith(trim(on.closest('[data-to]')?.dataset.to))) return false;
+      return !on || named(name(on)) || !all.some(t => named(name(t))) && on === all[0];
     };
     for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
       if (!row.getClientRects().length) continue;
