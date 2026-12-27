@@ -1,5 +1,5 @@
 ---
-version: 104
+version: 105
 lang: vi
 ---
 
@@ -61,7 +61,8 @@ lang: vi
 - **Card nhỏ** (v87): vừa ba dòng cộng lề của khung, cao tối đa 9rem; chiều cao dư ra dành cho các panel bên dưới. [rp-card-three]
 - **Hàng card chỉ chứa card** — không chart, không bảng — card nào cũng có dòng %. **Ít nhất bốn ở trang tổng quan**, trang đầu của
   board (board một trang thì trang đó là tổng quan); trang khác
-  có bao nhiêu tuỳ chủ đề, hoặc không có (v90): biểu đồ hay bảng nói thay cũng được. [rp-cards]
+  có bao nhiêu tuỳ chủ đề, hoặc không có (v90): biểu đồ hay bảng nói thay cũng được. Phần sau của tab nhiều phần cũng là trang như
+  vậy; phần đầu được xét như chính tab đó (v105). [rp-cards]
   (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card"; từ v90 chỉ trang tổng quan) Trang tổng quan thiếu thì bù cho đủ bốn, theo thứ tự: số liệu
   mà biểu đồ và bảng của chính trang đang đọc, giữ bộ lọc của chúng; rồi số liệu của các trang khác cùng dashboard mà dashboard đã
   tải. Card chỉ ra "—" thì bỏ. Không áp cho trang xuất dữ liệu (một bảng, không card) và board mà chủ đã chốt giữ card riêng (repo

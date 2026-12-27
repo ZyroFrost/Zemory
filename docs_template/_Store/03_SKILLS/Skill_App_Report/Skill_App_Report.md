@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 104
+version: 105
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -68,7 +68,8 @@ description: The report pages of an app - what a page of figures, charts and tab
 
 - **A card row holds only cards** - no chart, no table in it - every card with its % line. **At least four on the overview**, the
   first page of a board (a board of one page is its overview); any other page
-  has as many as its topic needs, or none (v90): a chart or a table may say it instead. [rp-cards]
+  has as many as its topic needs, or none (v90): a chart or a table may say it instead. A later part of a tab with parts is such
+  a page too; the first part is judged as its tab (v105). [rp-cards]
   (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card"; since v90 the overview only) An overview short of four tops them up, in this order:
   figures its own charts and tables read, with their filters kept; then figures of the other pages of the same board that
   the board has already loaded. A card that would show only "—" is dropped. Not for an export page (one table, no cards) or a
