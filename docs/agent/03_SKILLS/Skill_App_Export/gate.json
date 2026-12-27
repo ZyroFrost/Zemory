@@ -46,12 +46,12 @@
       }
     },
     {
-      "note": "v3 §4c: the person's words on saved forms",
-      "prompt": "việc xuất excel thì cần phải lưu form và đặt tên form được, có nút share form luôn"
+      "note": "v3 §4c: saved forms",
+      "prompt": "mẫu xuất excel thì lưu lại, đặt tên và chia sẻ được"
     },
     {
-      "note": "v3 §4b: the person's words on the table column",
-      "prompt": "xuất data thì ko xuất cột bảng, có thể mix nhiều cột giữa nhiều bảng"
+      "note": "v3 §4b: the table column",
+      "prompt": "lúc xuất thì bỏ cột bảng, cho mix nhiều cột của nhiều bảng khác nhau"
     }
   ],
   "pass": [

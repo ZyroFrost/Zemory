@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 105
+version: 106
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v105 #898d3a48f520
+from: _Store/03_SKILLS/Skill_App_Report @v106 #4db6a61dc14d
 ---
 
 # app-report — the report pages of an app
@@ -141,7 +141,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v105 #898d3a48f520
   colour. A label the app hides to keep the others apart (visibility hidden, opacity 0) is not drawn and not counted (v20).
   Two labels are compared by the shape drawn - a slanted figure as turned, never its upright box: two slanted figures side by
   side keep apart when their lines do (v34, Dashboard 20/11). [rp-labels-apart]
-- **No text stands upright** (v19, 14/11: "cấm dựng đứng"): a figure or a name too long for its room slants at 45°,
+- **No text stands upright** (v19, 14/11: never turned on its end): a figure or a name too long for its room slants at 45°,
   never 90° - no `writing-mode: vertical-*`, no rotation of a text near a quarter turn; a column too narrow even for a slanted
   figure keeps it in its tip. [rp-no-upright]
 - **The names of an axis never cover each other** (v28, 19/11, Dashboard Cons_Gate_102 §16), on every chart. The ladder,

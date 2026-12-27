@@ -5,7 +5,7 @@
 ## 8. Rebuilding a report
 
 > 🔄 v26 (18/11) replaces v11, where the White version was the report being replaced.
-- **The content of every report is its Classic version** (v26, 18/11: "dùng classic từ đầu"): pages, visuals,
+- **The content of every report is its Classic version** (v26, 18/11: the Classic version is the base): pages, visuals,
   figures and order follow the Classic report. The White version is no source any more; this skill keeps from it only the way
   a page is set out neatly (§1-7: card rows, even splits, the reading rules). Parity keeps what Classic shows, in the form this
   skill gives it: a card row topped up to four (§2), a small table drawn as a chart (§4).

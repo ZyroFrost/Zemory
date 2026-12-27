@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 
@@ -20,7 +20,8 @@ lang: vi
 
 ## 2. Lấy khung từ server
 
-(v12, người dùng 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") Khung là một bản trên server mà mọi app gọi với config của riêng nó; app không bao giờ build khung
+(v12, khung dùng chung thì từng app mặc nó không phải phát lại) Khung là một bản trên server mà mọi app gọi với config
+của riêng nó; app không bao giờ build khung
 vào mình, nên một bản sửa khung do repo quản hệ phát một lần là tới mọi app ở lần tải sau, app không phải build hay deploy.
 1. `frontend/config/shell.json` ghi `{"version": "latest"}`: app lấy `/shared/shell/latest/` mỗi lần tải. Ghi số ở đó
    (`{"version": "<M.m.p>"}`) chỉ để giữ một bản trong một thời gian (lùi bản, ghi vào sổ của app kèm lý do).
@@ -91,13 +92,13 @@ vào mình, nên một bản sửa khung do repo quản hệ phát một lần l
 - Phép kiểm trình duyệt của app chạy luật và bộ đo của kiểu (`Skill_App_SneatGlass` §6) trên mọi trang của app CÓ gắn khung server đang phát,
   ở một độ rộng máy bàn và một độ rộng điện thoại, cả hai theme; xanh trước mỗi lần phát. Phép kiểm đo px thiết kế: đặt
   `localStorage sasinShell.scale = off` trước khi trang tải (v5).
-- Phép kiểm mở mọi trang mà menu của chính app trỏ tới (v15, `Rule_Gate_76_DeployChecksFrame` v14, người dùng 21/12: "bộ
-  kiểm là ở cấp repo quản hệ cho mọi app"): phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
+- Phép kiểm mở mọi trang mà menu của chính app trỏ tới (v15, `Rule_Gate_76_DeployChecksFrame` v14, bộ kiểm ở cấp repo quản
+  hệ, áp cho mọi app): phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
   `scripts/pages_cover.mjs` (skill này cài xuống) - trang có trong menu mà thiếu trong danh sách là đỏ (pages-cover-menu), và
   `--only` không khớp trang nào của danh sách là đỏ (pages-only-empty). Bộ chạy `live-app.mjs` của repo quản hệ tự đi theo
   menu. Dashboard 21/12: danh sách gõ tay chưa từng mở trang bản đồ và năm trang phòng ban, mà vẫn xanh.
 - Lệnh deploy cài trước, rồi chạy phép kiểm đó trên đúng bản vừa lên và tự báo hỏng khi đỏ (v10,
-  `Rule_Gate_76_DeployChecksFrame` v5, người dùng 26/11: "deploy liền rồi mới kiểm"): phép kiểm nạp
+  `Rule_Gate_76_DeployChecksFrame` v5, deploy first, check after): phép kiểm nạp
   `RULES` · `PROBES` · `DIALOG_RULES` của `scripts/sneat_glass_check.mjs` (hoặc giao file đó cho bộ chạy `live-app.mjs` của repo
   quản hệ), và `RULES` của `scripts/report_layout_check.mjs` khi app có trang gắn `data-rp-page`. Không công tắc nào của lệnh
   deploy được bỏ nó. App React mà bản build thiếu plugin bị chặn (luật 76 v8); giữ một số thấp hơn mức sàn của họ

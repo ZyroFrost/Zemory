@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Keys_107_LawsGuideHooksCatch — Luật chỉ cho agent cách làm đúng việc; hook chỉ giữ agent không tự ý làm

@@ -36,56 +36,56 @@
       "prompt": "thêm chart"
     },
     {
-      "note": "09/12 (Dashboard): table rows and figures in turn, the person's words",
-      "prompt": "các matrix table làm dạng hiệu ứng từng hàng hiện ra số hiện ra fade từng hàng dc ko"
+      "note": "09/12 (Dashboard): table rows and figures in turn",
+      "prompt": "bảng matrix cần hiệu ứng: từng hàng hiện ra rồi tới số"
     },
     {
-      "note": "09/12 (Dashboard): horizontal bars that never grew again, the person's words",
-      "prompt": "mấy cái này cũng thiếu hiệu ứng chạy lên ngang của bar"
+      "note": "09/12 (Dashboard): horizontal bars that never grew again",
+      "prompt": "các thanh ngang chưa có hiệu ứng chạy ngang"
     },
     {
-      "note": "10/12 (a department repo, its overview board): a matrix row opened pushed the panels under it, the person's words",
-      "prompt": "dashboard ma trận ko được tự mở rộng size làm panel khác bị nhảy, khi mở rộng thì chỉ dc mở rộng scrollbar của chính nó"
+      "note": "10/12 (a department repo, its overview board): a matrix row opened pushed the panels under it",
+      "prompt": "dashboard ma trận không được tự mở rộng làm panel khác bị nhảy, mở rộng thì chỉ mở thanh cuộn của chính nó"
     },
     {
-      "note": "10/12 (a department repo, its overview board): no effect on opening a row, the person's words",
-      "prompt": "khi mở nén dòng thì phải có hiệu ứng mở rộng ra"
+      "note": "10/12 (a department repo, its overview board): no effect on opening a row",
+      "prompt": "mở nén dòng trong bảng mà nội dung bung ra ngay, chưa có hiệu ứng"
     },
     {
-      "note": "10/12 (a department repo): every interaction has an effect, the person's words",
-      "prompt": "mọi thứ mọi tương tác là phải có hiệu ứng ko dc thiếu"
+      "note": "10/12 (a department repo): every interaction has an effect",
+      "prompt": "mọi tương tác đều phải có hiệu ứng, không được thiếu"
     },
     {
       "note": "a department repo: the overview tab stood after another page",
-      "prompt": "quy tắc trang thì overview- tổng quan phải luôn ở đầu chứ ai xếp kì vậy"
+      "prompt": "trang tổng quan luôn nằm đầu, trước các trang khác"
     },
     {
       "note": "16/12 (a department repo, a staff board): five panels on one line cut every header, its cards in the third row",
-      "prompt": "sao cứ thích dồn nó mất số mất chữ nhiều ntn ta, nếu dồn quá thì sao ko tách hàng, với lại quy luật card phải ở đầu đâu má?"
+      "prompt": "sao dồn nhiều thẻ làm mất số mất chữ, dồn quá thì phải tách hàng, và card phải ở đầu trang"
     },
     {
       "note": "16/12 (a department repo): a table alone on its line, half of it empty under a stretched first column",
-      "prompt": "cột đầu ko nhất thiết rộng ntn, nếu dư hơn 40-50% khoảng trống cả dòng thì nên gộp lại 2 bảng 1 dòng"
+      "prompt": "cột đầu không cần rộng như vậy, nếu dư hơn 40-50% khoảng trống cả dòng thì nên gộp lại 2 bảng 1 dòng"
     },
     {
       "note": "(v78) a donut alone across its line, its figures at the far right edge (rp-donut-row, rp-donut-legend)",
-      "prompt": "sao m cứ hay để donut to đùng chiếm hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất cũng 2-3 donut mới đủ dc, và donut làm ơn để số luôn bên phải đi"
+      "prompt": "donut to chiếm hết chỗ và dư khoảng trống, một hàng ít nhất phải 2-3 donut, và để số luôn bên phải"
     },
     {
       "note": "(v78) a line of one month drawn as two dots, a combo of two columns alone on its row (rp-few-points)",
-      "prompt": "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng, line có 2 chấm, dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên"
+      "prompt": "một chart bar có 2 cột mà chiếm hẳn 1 hàng, line chỉ có 2 chấm thì làm thành cột và đưa phần ở dưới gộp lên trên"
     },
     {
       "note": "v80 rp-focus-figures: an enlarged stacked chart whose every figure gave way",
-      "prompt": "tại sao phóng to lại mất số, vô nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc gì"
+      "prompt": "phóng to lại mất số, phóng to là để xem số rõ hơn"
     },
     {
       "note": "v85 rp-one-screen: a board that runs down the page",
-      "prompt": "tổng quan đang spam dài trang quá, dashboard phải gom một màn hình, ko cho thanh cuộn nữa"
+      "prompt": "tổng quan đang dài trang quá, dashboard phải gom một màn hình, không cho thanh cuộn nữa"
     },
     {
-      "note": "v79 rp-donut-legend: the person's words on a donut's legend",
-      "prompt": "quy cách donut thì tùy biến hiện thông tin ngang hay dọc là tùy biến bị dư ngang hay dọc"
+      "note": "v79 rp-donut-legend: a donut's legend",
+      "prompt": "donut còn chỗ bên phải thì đặt chú thích bên phải, còn chỗ bên dưới thì đặt bên dưới"
     },
     {
       "note": "v79 rp-donut-legend: a donut's legend laid out by hand",
@@ -134,11 +134,11 @@
     },
     {
       "note": "an overview of a topic, not a tab order",
-      "prompt": "cho t tổng quan tình hình doanh thu tuần này"
+      "prompt": "cho mình tổng quan tình hình doanh thu tuần này"
     },
     {
       "note": "a long document, not a report page",
-      "prompt": "tài liệu này dài quá, rút gọn còn hai đoạn cho t"
+      "prompt": "tài liệu này dài quá, rút gọn còn hai đoạn cho mình"
     },
     {
       "note": "a sentence of a document, not a report page",

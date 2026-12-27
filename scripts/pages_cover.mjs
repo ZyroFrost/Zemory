@@ -1,5 +1,5 @@
-// pages-cover-menu · pages-only-empty (app-shell-use v15 §6, Rule_Gate_76 v14; the requester 21/12 through the system manager:
-// "the check exists, why did it let it through?" - "the check is at the system manager's level, for every app"): an app's own
+// pages-cover-menu · pages-only-empty (app-shell-use v15 §6, Rule_Gate_76 v14; the check was there and let it through - "the check is at the system
+// manager's level, for every app"): an app's own
 // browser check that walks a list of pages written by hand never opens a page the menu gained later (Dashboard 21/12: the OPS map
 // page and five department pages entered the menu, the list did not, the check stayed green for weeks); `--only` a page not in
 // the list checked nothing and read green. Every page the app's own menu links to must be in the list, and every `--only` must
