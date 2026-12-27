@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -92,7 +92,12 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn: hook 
 - Hook của guard `hook_run.cjs`: lệnh chạy tay `report_check.mjs` hay `sneat_check.mjs` bị chặn khi không nêu trang (`--only`,
   `--page`), không nêu đúng một màn (`--screens`, `--screen`), hay với `report_check.mjs` là không nêu đúng một nền (`--themes`). Cho
   qua: `--changed-since <commit>` · lượt kiểm do chính script deploy mở · lượt rộng hơn mà người dùng đòi, lệnh kết thúc bằng
-  `# asked: "<lời của họ>"` (Do 9).
+  `# asked: "<lời của họ>"` · lệnh chỉ đọc hay chỉ nhắc tên bộ kiểm: đưa file của nó cho script khác đọc, tên nó nằm trong lệnh tìm,
+  lời commit, thư hay ghi chú viết vào một file tài liệu. Chữ có chứa lệnh chạy thì tính là chạy ngay khi có thứ gì trong lệnh chạy
+  được nó: trình thông dịch nhận nó (`python -`, `bash`), ống dẫn vào trình đó, file không phải tài liệu, hay file tài liệu mà sau đó
+  một lệnh làm nhiều hơn việc lưu hay gửi dùng tới. Mã đưa cho node (`-e`, `-p`, đầu vào của nó) mà nêu tên bộ kiểm cũng tính là chạy, dù nó khởi
+  chạy bằng cách nào (import, `fork`, `spawn`, worker), trừ khi nó chỉ đọc, ghi file hoặc đưa file cho một chương trình không phải
+  node; và trình chạy hộ (`nodemon`, `c8`) hay script bọc ngoài nhận bộ kiểm kèm tham số của chính bộ kiểm cũng vậy (Do 9).
 - Do 9, việc gom chỗ sửa và việc nhờ phiên khác đo gì; phán đoán: đọc từ thư và sổ.
 
 ## Liên kết

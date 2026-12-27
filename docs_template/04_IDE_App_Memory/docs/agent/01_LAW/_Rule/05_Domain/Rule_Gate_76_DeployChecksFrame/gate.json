@@ -172,6 +172,55 @@
       }
     },
     {
+      "note": "Do 9 (hook_run.cjs): the folder of the check stands in quotes, its name after them",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node \"$ROOT\"/test/report_check.mjs"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): git runs the check at every commit of a rebase",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase main --exec \"node test/report_check.mjs\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): an option of node with its value apart stands before the check",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node --max-old-space-size 4096 test/report_check.mjs"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): PowerShell starts node with the check as its argument",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process node -WorkingDirectory frontend -ArgumentList \"test/report_check.mjs\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): an apostrophe in a comment does not hide the run on the next line",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status # don't stop here\nnode test/report_check.mjs --url 'http://localhost:5194/'"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): an escaped quote mark in a search does not hide the run after it",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep -c \"ab_EBIT\\\"\" words.ts; timeout 280 node test/report_check.mjs --only ops03 --themes dark; echo \"done\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): git runs the check in every submodule",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git submodule foreach 'node scripts/sneat_check.mjs'"
+      }
+    },
+    {
       "note": "a request this rule's keywords catch",
       "prompt": "deploy thôi mà lâu vậy"
     },
@@ -341,6 +390,118 @@
       "tool_input": {
         "file_path": "frontend/src/ops/components/StoreMap.tsx",
         "content": "export function StoreMap() {\n  return <div className=\"card h-100 kpi-card\"><div className=\"card-body\">44</div></div>;\n}\n"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check handed to a shell as text",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash <<'EOF'\nnode test/report_check.mjs\nEOF"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check piped from echo into a shell",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"node test/report_check.mjs\" | bash"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a letter sent, then the full check run",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory msg send --to Dashboard \"the check runs now\"; node --no-warnings test/report_check.mjs"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check run inside a quoted text",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"$(node test/report_check.mjs)\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code of node -e that imports the check runs it whole",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node -e \"import('./test/report_check.mjs')\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code on the input of node that imports the check runs it whole",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node --input-type=module - <<'EOF'\nimport './scripts/sneat_check.mjs';\nEOF"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code of node -e that works out the path of the check and imports it runs it whole",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node -e \"const f = './test/report_check.mjs'; import(require('url').pathToFileURL(f))\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code of node -e that forks the check runs it whole",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node -e \"require('child_process').fork('./test/report_check.mjs')\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code of node -e that starts node with the check in a list of arguments runs it whole",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node -e \"require('child_process').spawnSync(process.execPath, ['test/report_check.mjs'], { windowsHide: true })\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a runner runs the check it is given",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node node_modules/nodemon/bin/nodemon.js test/report_check.mjs"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check written into a script that the same command then runs",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "echo \"node test/report_check.mjs\" > run.ps1; .\\run.ps1"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check started by code handed to python",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python - <<'EOF'\nimport os\nos.system('node test/report_check.mjs')\nEOF"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check in code that is written to a file and then given to python",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat > run_check.py <<'EOF'\nimport os\nos.system('node test/report_check.mjs')\nEOF\npython run_check.py"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the full check written into a script by a heredoc, then the script run",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat > \"$S/check\" <<'EOF'\n#!/bin/sh\nnode test/report_check.mjs --url http://localhost:5187/\nEOF\nchmod +x \"$S/check\" && \"$S/check\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a wrapper given the check with the check's own options, several screens",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node $D/live.mjs test/report_check.mjs --only fac01/production --themes light --screens D2r,T2,D10r"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a wrapper the same command writes, which imports the check it is given",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat > open.mjs <<'EOF'\nawait import(process.argv[2]);\nEOF\nnode open.mjs ./test/report_check.mjs"
       }
     }
   ],
@@ -573,6 +734,62 @@
       "tool_input": {
         "file_path": "frontend/src/components/Report.tsx",
         "content": "export function RTable({cols, id}: {cols: string[]; id: string}) {\n  return <table className={'table' + (cols.length > 14 ? ' rp-tight' : '')} data-resize-id={id}\n    data-sort=\"server\"><tbody/></table>;\n}\n"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code on the input of node that edits the file of the check",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd frontend; node - <<'EOF'\nconst fs = require('fs'), f = 'test/report_check.mjs';\nfs.writeFileSync(f, fs.readFileSync(f, 'utf8'));\nEOF"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): code of node -e that hands the file of the check to git",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node -e \"require('child_process').execFileSync('git', ['log', '--oneline', '--', 'test/report_check.mjs'], { windowsHide: true })\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a process list filtered by name and by the name of the check",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*test/report_check.mjs*' }"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the file of the check given to another script to read",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node data/tmp/expand.mjs frontend/test/report_check.mjs 580 620"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a letter that quotes the command",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory msg send --to Dashboard - <<'EOF'\nNeed Dashboard: the run\nnode test/report_check.mjs --themes dark,light\nEOF"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a commit message and a search that name the command",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit --only a.md -m \"node test/report_check.mjs takes no --help\" && grep -rn \"node test/report_check.mjs\" docs"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a note that quotes the command, written to a document",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat >> \"$S/notes.md\" <<'EOF'\nTo measure: node test/report_check.mjs --themes dark,light\nEOF\nwc -l \"$S/notes.md\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a script the same command writes, which only reads the file of the check",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat > lines.mjs <<'EOF'\nimport { readFileSync } from 'node:fs';\nconsole.log(readFileSync(process.argv[2], 'utf8').split('\\n').length);\nEOF\nnode lines.mjs test/report_check.mjs"
       }
     }
   ]
