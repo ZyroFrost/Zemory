@@ -1,7 +1,7 @@
 ---
 id: Rule_101
 name: small-code-no-repeat
-version: 8
+version: 9
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]
@@ -25,7 +25,7 @@ stops a long file or a copied block, so this is a law of its own.
 ## Do
 1. One file, one thing. A file near 300 lines is cut before it passes: a screen or page per file, the parts it reuses in
    components, state and effects in hooks, data and device calls in service classes, pure helpers in util.
-2. The same 8 or more lines of code in two places ⇒ one function, component, hook or method, called from both.
+2. The same 8 or more meaningful lines of code in two places, when the agent writes any of those lines ⇒ one function, component, hook or method, called from both.
 3. Data and outside calls (device, server, database, file) sit in service classes: state kept inside, reached through methods.
    A UI framework that prefers functions (React) keeps its screens as small function components and hooks; the services stay
    classes.

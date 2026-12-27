@@ -1,7 +1,7 @@
 ---
 id: Rule_84
 name: pbip-open-check
-version: 13
+version: 14
 kind: action
 code: 05_Domain
 ---
@@ -16,7 +16,8 @@ of the repo.
 - A command opens a `.pbix` or `.pbip` file or a report's `definition.pbir` (`Start-Process` · `Invoke-Item` · `start` · `& "…"`).
 
 ## Do
-1. Run `scripts/pbi_gate.py <report> --open-check` before opening, with the Python the repo declares in `config/runtime.json`
+1. Before opening a `.pbip` or a `definition.pbir` (the gate cannot read a `.pbix`), run
+   `scripts/pbi_gate.py <report> --open-check` with the Python the repo declares in `config/runtime.json`
    (`<data root>\Software\Dev\Python\<version>\App\python.exe`, slot `Software_149_Program`) — never a bare `python` from PATH.
 2. Errors that break the file (the gate prints them as `  X …` lines) ⇒ do not open; fix them all, then open again.
 3. Design errors and DW (data warehouse) errors do not block the opening: they are printed as to-check, and the full gate runs again once the file

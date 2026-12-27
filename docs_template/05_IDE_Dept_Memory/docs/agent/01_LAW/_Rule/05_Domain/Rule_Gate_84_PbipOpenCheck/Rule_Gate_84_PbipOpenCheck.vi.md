@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_84_PbipOpenCheck — Mở report ngay trong thư mục của nó, và chỉ mở .pbip khi không có gì trong đó làm hỏng file
@@ -12,7 +12,8 @@ việc mở tới khi sửa xong. File report (`.pbix` · `.pbip`) chỉ đượ
 - Một lệnh mở file `.pbix` hay `.pbip`, hoặc `definition.pbir` của một report (`Start-Process` · `Invoke-Item` · `start` · `& "…"`).
 
 ## Phải làm gì
-1. Chạy `scripts/pbi_gate.py <report> --open-check` trước khi mở, bằng Python mà repo khai trong `config/runtime.json`
+1. Trước khi mở một `.pbip` hay `definition.pbir` (cổng không đọc được `.pbix`), chạy
+   `scripts/pbi_gate.py <report> --open-check` bằng Python mà repo khai trong `config/runtime.json`
    (`<gốc dữ liệu>\Software\Dev\Python\<bản>\App\python.exe`, slot `Software_149_Program`) — không bao giờ dùng `python` trơn từ PATH.
 2. Có lỗi làm hỏng file (cổng in chúng thành các dòng `  X …`) ⇒ không mở; sửa hết rồi mở lại.
 3. Lỗi thiết kế và lỗi DW (kho dữ liệu) không chặn việc mở: chúng được in là cần kiểm, và cổng đầy đủ chạy lại khi file đã mở.

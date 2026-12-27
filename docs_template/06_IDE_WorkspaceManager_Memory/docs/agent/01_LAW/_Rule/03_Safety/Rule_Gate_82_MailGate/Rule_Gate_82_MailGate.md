@@ -1,10 +1,10 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 19
+version: 20
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v19 #9cec667ff2b1
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v20 #efe0da027687
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 
@@ -20,9 +20,10 @@ another one quoted verbatim (`Rule_Gate_61_HookSafetyNet` Do 6), to send this ma
 1. Never send mail on your own: not to ask someone a question, not to "check", not as a test to a colleague.
 2. Need information from a person ⇒ ask the session of the repo that owns the work, or tell the requester in one line.
 3. Send only when the requester says clearly, here or in another session quoted verbatim (`Rule_Gate_61_HookSafetyNet` Do 6): send this mail to this person. Then create the flag `.allow-mail`; the
-   flag serves exactly one command.
+   flag serves exactly one command. A command the guard blocks by mistake gets the flag the same way, on the requester's word. A
+   second mail to the same person, a corrected one included, needs their word again.
 4. Scheduled jobs that run on a server by timetable do not go through here; this law guards the agent's commands.
-5. An approved send, or a change of access to a shared file or link, is tried first with the very command that will run, on the machine where it runs; the access of every recipient of a link is checked, not only the owner's (an admin's test opens everything).
+5. An approved send, or a change of access to a shared file or link, is tried first with the very command that will run, on the machine where it runs; the trial of a send goes to the operator only; the access of every recipient of a link is checked, not only the owner's (an admin's test opens everything).
 
 ## Example
 - Situation: the agent needs a number from another department to continue a report.

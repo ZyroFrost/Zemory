@@ -1,5 +1,5 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
@@ -16,7 +16,9 @@ chỉ được đọc, không bao giờ bị đổi.
 - Bỏ một luật.
 
 ## Phải làm gì
-1. Ghi đè cũng là xoá: thêm tính năng ⇒ mở rộng cái cũ, không thay nó; chỉ thay khi yêu cầu nói vậy.
+1. Ghi đè cũng là xoá. Ghi đè = ghi lên cả một file đang có, hoặc đặt hàm · lệnh · tính năng · nội dung docs mới vào chỗ cái đang
+   có; sửa dòng bên trong thứ được yêu cầu sửa không phải ghi đè. Thêm tính năng ⇒ mở rộng cái cũ, không thay nó; chỉ thay khi
+   yêu cầu nói vậy.
 2. Trước khi xoá hay ghi đè ⇒ nêu đích và lý do, chờ duyệt, rồi mới làm; không bao giờ làm rồi mới báo.
 3. Thứ không dùng hay thừa ⇒ đề xuất; không bao giờ tự xoá. Thêm · mở rộng không cần duyệt; xoá · thu hẹp luôn cần. File agent tự
    tạo để làm việc (nháp, `Rule_Gate_04_ScratchFiles`) không thuộc diện này: agent tự xoá, không cần hỏi.

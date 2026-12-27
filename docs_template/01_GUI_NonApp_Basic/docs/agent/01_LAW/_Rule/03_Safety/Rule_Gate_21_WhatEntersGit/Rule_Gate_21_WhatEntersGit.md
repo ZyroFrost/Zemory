@@ -2,11 +2,11 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 22
+version: 23
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v22 #e0271e970005
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v23 #fa65361af699
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
@@ -26,10 +26,12 @@ that repo's `.env` — the repo's ONE private home.
 2. A tracked file (`config/` · `*.example.*` · `.env.example`) names only where the value is read from (an environment variable such
    as `password_env`, or a login's key in the vault such as `DB_MAIN_LOGCENTRAL_READER_PASS` in `_ConfigVault/sql/credentials/logins.env`), never the value.
 3. One home per secret, by whose it is:
-   a. A login to a system that a program or an agent uses — a database login, an ssh key, an API account, a VPN profile — lives in
+   a. A login to a system that a program or an agent uses, also when one repo alone uses it — a database login, an ssh key, an
+      API account with its API key or token, a VPN profile — lives in
       `_ConfigVault/<tool>/credentials/` (`ConfigVault_151_ConfigVault`), one copy for the whole machine, shared by every repo that
       uses that login. Scripts read it at run time and never print it or copy it into a repo.
-   b. A text secret that belongs to one repo alone (the password of one department's workbook, a key only its product uses) lives
+   b. A text secret that belongs to one repo alone (the password of one department's workbook, a key only its product uses; never a login
+      to a system, which is 3a) lives
       in that repo's `.env` at the root, blocked by `.gitignore` — the ONE private home of a repo; code reads it by name
       (`vault_conn.private(<NAME>)`).
    c. A secret that is a FILE (a certificate, a `.pvk` / `.pem` key, a token file) lives in the machine vault, shared ones in

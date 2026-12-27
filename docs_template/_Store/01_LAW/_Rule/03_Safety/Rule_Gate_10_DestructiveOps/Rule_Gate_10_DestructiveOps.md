@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 25
+version: 26
 kind: action
 code: 03_Safety
 ---
@@ -20,7 +20,9 @@ approval before doing it. Original inputs received from outside are only read, n
 - Retiring a law.
 
 ## Do
-1. Overwriting is deleting too: adding a feature ⇒ extend the old one, do not replace it; replace only when the request says so.
+1. Overwriting is deleting too. Overwriting = writing over a whole existing file, or putting a new function · command · feature ·
+   docs content in the place of an existing one; changing lines inside what the request asked to change is not overwriting.
+   Adding a feature ⇒ extend the old one, do not replace it; replace only when the request says so.
 2. Before deleting or overwriting ⇒ name the target and the reason, wait for approval, then do it; never do it and report after.
 3. Something unused or redundant ⇒ propose it; never delete it on your own. Adding · extending needs no approval; deleting ·
    narrowing always does. Files the agent made to work (scratch, `Rule_Gate_04_ScratchFiles`) are not that: the agent deletes them itself, without asking.

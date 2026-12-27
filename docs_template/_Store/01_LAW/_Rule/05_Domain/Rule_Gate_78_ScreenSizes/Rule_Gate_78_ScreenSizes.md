@@ -1,7 +1,7 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 17
+version: 18
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
@@ -22,7 +22,7 @@ side and upright, 16 screens - and may add the others. A check never measures a 
 
 ## Do
 1. Take the sizes from the list: `import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'`, each screen's page area as the page
-   size, `mobile` for a phone. A check with time to spare takes all of `SCREENS`.
+   size, `mobile` for a phone. A check with time to spare may take all of `SCREENS`.
 2. A size the list lacks ⇒ add it to the list on HS (the harness store, changed as `Rule_Gate_83_HarnessFromStore` says; skill app-screens, version + 1), so every app takes it - as an optional
    screen unless every app must be measured on it; the required screens change only by a decision for every app.
 3. Lay a page out by the rule of its kind (the Sneat frame: `layoutOf`, skill app-sneat §7) and hold skill app-screens §3 on every screen: nothing cut, nothing

@@ -1,11 +1,11 @@
 ---
 id: Rule_98
 name: figure-card-tone
-version: 8
+version: 9
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v8 #2dd7c4236c26
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v9 #ae7152391ea9
 ---
 # Rule_Gate_98_FigureCardTone — A figure card wears the frame's plain card fill; its tone lives on its icon
 
@@ -18,11 +18,12 @@ colour; the change line takes the colour of what the change means (good, bad, fl
 ## When
 - Writing or editing a style rule (`.css` · `.scss` · `.less`) whose selector ends on a figure card (`.kpi-card`, a
   `[data-tone]` card) in a repo whose `frontend/config/ui.json` declares a Sneat, Glass or SneatGlass style.
-- Adding a figure card to a report page.
+- Adding a figure card to a report page of such a repo.
 
 ## Do
 1. The card carries no `data-tone`; the tone goes on the icon: `<span class="avatar-initial bg-label-<slot>">`.
-2. No style of the app sets the card's background, nor a coloured border, outline or inset edge on it.
+2. No style of the app sets the card's background, nor a coloured border, outline or inset edge on it. A coloured edge already
+   there comes off.
 3. The figure keeps the text colour; colour on the card is the icon's, and the change line's by its meaning.
 
 ## Example

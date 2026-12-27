@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_21_WhatEntersGit — Những thứ không bao giờ vào git
@@ -20,10 +20,12 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
 2. File git theo dõi (`config/` · `*.example.*` · `.env.example`) chỉ ghi chỗ đọc giá trị (biến môi trường như `password_env`, hay
    khoá của một login trong két như `DB_MAIN_LOGCENTRAL_READER_PASS` trong `_ConfigVault/sql/credentials/logins.env`), không ghi giá trị.
 3. Mỗi bí mật một nhà, theo chủ của nó:
-   a. Thông tin đăng nhập vào một hệ thống mà chương trình hay agent dùng — login cơ sở dữ liệu, khoá ssh, tài khoản API, hồ sơ VPN —
+   a. Thông tin đăng nhập vào một hệ thống mà chương trình hay agent dùng, kể cả khi chỉ một repo dùng — login cơ sở dữ liệu, khoá
+      ssh, tài khoản API kèm API key hay token, hồ sơ VPN —
       nằm ở `_ConfigVault/<tool>/credentials/` (`ConfigVault_151_ConfigVault`), một bản cho cả máy, mọi repo dùng login đó dùng
       chung. Script đọc lúc chạy, không in ra, không chép vào repo.
-   b. Bí mật dạng chữ chỉ của riêng một repo (mật khẩu file của một phòng, khoá chỉ sản phẩm của nó dùng) nằm ở `.env` ở gốc repo
+   b. Bí mật dạng chữ chỉ của riêng một repo (mật khẩu file của một phòng, khoá chỉ sản phẩm của nó dùng; không bao giờ là đăng nhập
+      vào một hệ thống, thứ đó thuộc 3a) nằm ở `.env` ở gốc repo
       đó, có `.gitignore` chặn — chỗ riêng DUY NHẤT của repo; code đọc theo tên (`vault_conn.private(<TÊN>)`).
    c. Bí mật dạng FILE (chứng chỉ, khoá `.pvk` / `.pem`, file token) nằm trong két của máy: dùng chung ở `_ConfigVault/tls/`, riêng
       một repo ở `_ConfigVault/certs/<repo>/`; `.env` không giữ gì về nó. File đó chỉ được chuyển nguyên file (`cp` · `scp` ·

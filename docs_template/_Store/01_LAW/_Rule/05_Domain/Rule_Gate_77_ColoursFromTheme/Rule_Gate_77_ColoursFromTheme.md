@@ -1,7 +1,7 @@
 ---
 id: Rule_77
 name: colours-from-theme
-version: 5
+version: 6
 kind: content
 code: 05_Domain
 checked: [Skill_App_Glass, Skill_App_SneatGlass, Skill_App_Shell, Rule_Gate_76_DeployChecksFrame]
@@ -23,7 +23,8 @@ writes no colour literal: it takes the frame's tokens.
    shadow), `rgba(var(--g-light-rgb), .5)` (a highlight), the status pairs `--g-good` · `--g-warn` · `--g-danger`.
 2. A token the frame lacks ⇒ ask the system manager to add it to the frame; never a literal in the app.
 3. A colour that must not follow the tone - a brand logo, the official colours of a sign-in button, a page that keeps one fixed
-   look - carries a comment on its line: `/* theme-fixed: <why> */`.
+   look - carries a comment on its line: `/* theme-fixed: <why> */`. A colour the person asks for, or a token the frame lacks,
+   does not make a colour one of these.
 4. A token's own definition (`--x: #…`), the frame's wallpaper swatches (`.sw[data-w]`), the value of a mask property (`mask`, `mask-image`) and a `url(#id)` are not
    colours of the page and pass.
 

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_98_FigureCardTone — Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng
@@ -13,11 +13,12 @@ lệch (tốt, xấu, đứng yên).
 ## Khi nào áp
 - Viết hay sửa một luật style (`.css` · `.scss` · `.less`) có selector kết thúc ở thẻ chỉ số (`.kpi-card`, thẻ có
   `[data-tone]`) trong repo mà `frontend/config/ui.json` khai kiểu Sneat, Glass hay SneatGlass.
-- Thêm một thẻ chỉ số vào trang báo cáo.
+- Thêm một thẻ chỉ số vào trang báo cáo của repo như vậy.
 
 ## Phải làm gì
 1. Thẻ không mang `data-tone`; tông đặt ở biểu tượng: `<span class="avatar-initial bg-label-<ô>">`.
-2. Không style nào của app đặt nền cho thẻ, cũng không đặt viền màu, outline hay cạnh bóng trong lên nó.
+2. Không style nào của app đặt nền cho thẻ, cũng không đặt viền màu, outline hay cạnh bóng trong lên nó. Viền màu có sẵn thì
+   phải gỡ.
 3. Con số giữ màu chữ; màu trên thẻ chỉ là của biểu tượng, và của dòng chênh lệch theo nghĩa của nó.
 
 ## Ví dụ

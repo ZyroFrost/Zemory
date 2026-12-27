@@ -1,7 +1,7 @@
 ---
 id: Rule_97
 name: bar-one-size
-version: 7
+version: 8
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
@@ -23,7 +23,7 @@ of its own.
 1. A control of the bar takes `height: var(--tool-h)`; an icon-only button also `width: var(--tool-h)`. Never write this height or this width as a number
    (`34px`, `2.5rem`).
 2. To change the size of the bar, change `--tool-h` on `.page-toolbar` - every control follows.
-3. A field keeps its own width (the filter box, a pinned filter shrinking with the others); only its height is the bar's.
+3. This law sets no width for a field (the filter box, a pinned filter shrinking with the others); only its height is the bar's.
 
 ## Example
 - Situation: the pinned filters of the bar are given a smaller height so they look lighter.
@@ -38,7 +38,8 @@ of its own.
 - What the hook cannot see (an inline style, a size from a script, a rule of the kit) the shared rule `bar-one-size` of
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) catches on the drawn page: it runs on every page in the repo's browser
   test and in the live check, and fails a control drawn more than 1 px off `--tool-h` or an icon-only button that is not square.
-- Do 2, 3; judgment: where the bar's size is changed, and which field keeps its own width, are read from the stylesheet; the hook of Do 1 blocks a control given a number.
+- Do 2; judgment: where the bar's size is changed is read from the stylesheet; the hook of Do 1 blocks a control given a number.
+- Do 3; no duty: it says the law sets no width for a field.
 - Do 3; no duty: it says which size the law leaves to the field.
 
 ## Links

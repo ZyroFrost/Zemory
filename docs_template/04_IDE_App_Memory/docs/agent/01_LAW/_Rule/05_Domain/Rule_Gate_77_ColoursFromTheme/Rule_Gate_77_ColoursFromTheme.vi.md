@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_77_ColoursFromTheme — Mọi màu của app lấy từ token của theme
@@ -19,7 +19,7 @@ của khung.
    `rgba(var(--g-light-rgb), .5)` (ánh sáng), cặp màu trạng thái `--g-good` · `--g-warn` · `--g-danger`.
 2. Khung thiếu token cần dùng ⇒ nhờ repo quản hệ thêm vào khung; không bao giờ viết màu cứng trong app.
 3. Màu không được theo tông - logo thương hiệu, màu chính thức của nút đăng nhập, trang giữ một kiểu cố định - ghi chú ngay trên
-   dòng đó: `/* theme-fixed: <lý do> */`.
+   dòng đó: `/* theme-fixed: <lý do> */`. Người dùng yêu cầu một màu, hay khung thiếu token, không biến màu đó thành loại này.
 4. Dòng khai token (`--x: #…`), ô xem trước ảnh nền của khung (`.sw[data-w]`), giá trị của thuộc tính mask (`mask`, `mask-image`) và `url(#id)` không phải màu của trang,
    cho qua.
 

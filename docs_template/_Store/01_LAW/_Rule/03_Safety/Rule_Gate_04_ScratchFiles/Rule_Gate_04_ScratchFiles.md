@@ -2,7 +2,7 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 20
+version: 21
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
@@ -19,7 +19,7 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 - Writing code (test · script · tool) that creates a temporary folder.
 
 ## Do
-1. Put the file in the session's scratch folder, outside the repo.
+1. Put the file in the session's scratch folder (the folder the host names for the session), outside the repo.
 2. A tool forces it inside the repo (it insists on a path · the script needs that working folder) ⇒ name it `_scratch_*` and delete
    it in the same turn; deleting a `_scratch_*` path needs no flag (`Rule_Gate_10_DestructiveOps`).
 3. A tool that breaks on long paths (the Windows path-length limit cuts files silently) ⇒ the copy may sit in a short folder at

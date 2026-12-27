@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_82_MailGate — Agent không bao giờ tự gửi mail
@@ -16,9 +16,9 @@ nguyên văn (`Rule_Gate_61_HookSafetyNet` Do 6), gửi mail này cho người n
 1. Không tự gửi mail: không để hỏi ai một câu, không để "kiểm tra", không gửi thử tới đồng nghiệp.
 2. Cần thông tin từ một người ⇒ hỏi phiên của repo sở hữu việc đó, hoặc nói với người dùng một dòng.
 3. Chỉ gửi khi người dùng nói rõ, ở đây hoặc ở phiên khác được trích nguyên văn (`Rule_Gate_61_HookSafetyNet` Do 6): gửi mail này cho người này. Khi đó tạo cờ `.allow-mail`; cờ dùng cho đúng một
-   lệnh.
+   lệnh. Lệnh bị chặn nhầm cũng cần lời người dùng mới tạo cờ. Mail thứ hai cho cùng người, kể cả bản sửa, cần lời người dùng lần nữa.
 4. Tác vụ định kỳ chạy trên máy chủ theo lịch không đi qua đây; luật này gác lệnh của agent.
-5. Lần gửi đã duyệt, hay việc đổi quyền một file hoặc link dùng chung, được thử trước bằng đúng lệnh sẽ chạy, trên đúng máy sẽ chạy; quyền của từng người nhận link phải kiểm, không chỉ của chủ (admin thử thì mở được hết).
+5. Lần gửi đã duyệt, hay việc đổi quyền một file hoặc link dùng chung, được thử trước bằng đúng lệnh sẽ chạy, trên đúng máy sẽ chạy; lượt gửi thử chỉ tới người vận hành; quyền của từng người nhận link phải kiểm, không chỉ của chủ (admin thử thì mở được hết).
 
 ## Ví dụ
 - Tình huống: agent cần biết một con số từ phòng khác để làm tiếp báo cáo.
