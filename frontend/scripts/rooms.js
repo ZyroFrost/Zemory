@@ -116,6 +116,17 @@ var zRooms = (function () {
     var mine = zSend.mine(function (sid) { return Object.keys(cache).filter(function (m) { return session(m) && session(m).sessionId === sid; })[0]; });
     zThread.draw(r, cache, mine, nameOf, t(got < r.members.length ? 'chat.loading' : 'rm.empty'), r.members.some(function (m) { return !tails[m] && session(m) && session(m).messages > TAIL; }));
   }
+  /** The repos another machine worked on in the last two weeks, one desk each: known from the shared memory, so only when, never what they
+   *  do right now. At the desk = active in the last quarter of an hour. The chats of the web come in under the host "web": no machine. */
+  function away() {
+    var cov = (window.Z && Z.mem && Z.mem.coverage) || {}, got = {}, now = Date.now();
+    (cov.projects || []).forEach(function (p) {
+      var name = String(p.path || '').split(/[\\/]/).filter(Boolean).pop(), at = Date.parse(p.last), id = low(p.host) + '/' + low(name);
+      if (!p.host || low(p.host) === 'web' || !cov.localHost || low(p.host) === low(cov.localHost) || !name || !(now - at < 14 * 864e5) || (got[id] && got[id].at >= at)) return;
+      got[id] = { id: id, name: name, far: p.host, at: at, st: now - at < 9e5 ? 'idle' : 'off', note: t('rm.farLast').replace('{h}', p.host).replace('{t}', new Date(at).toLocaleString()) };
+    });
+    return Object.keys(got).map(function (k) { return got[k]; });
+  }
   /** The company shows the repos and states of the panel, with the question of the one that asks. */
   function drawCompany() {
     if (!zRoomView.co() || !looked) return;
@@ -124,7 +135,7 @@ var zRooms = (function () {
       var r = p.id, q = mineOf(asked, r).filter(function (x) { return x.tool || x.summary || x.ask; })[0];
       if (p.a) return { id: r, name: nameOf(r), st: stateOf(r), note: r === REVIEWER ? zReviews.last() : agNow(p.n, p.a).word };
       return { id: r, name: nameOf(r), st: stateOf(r), q: q ? [q.tool, q.summary || q.ask].filter(Boolean).join(' · ') : '' };
-    }), STEWARD, reads());
+    }).concat(away()), STEWARD, reads());
   }
   /** What moves with every word of the talk on screen. */
   function drawLive() { var ms = room().members; drawNow(); drawTalk(); zSend.follow(ms.length === 1 && live(ms[0])); }

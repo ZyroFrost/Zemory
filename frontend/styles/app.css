@@ -28,7 +28,7 @@
   --scrim:rgba(0,0,0,.55);--logo-plate:#0d0d0d;
   --glow:0 0 24px rgba(255,209,102,.10);--shadow:0 10px 30px rgba(0,0,0,.45);
   /* the company of the Chat page (drawn by company.js): the ground, the corridor, the walls, the names on the floors, the glass, the floors of the rooms */
-  --co-slab:#30343F;--co-hall:#3A3F4B;--co-wall:#3A4152;--co-ink:rgba(255,255,255,.17);--co-glass:#BED2F0;--co-r1:#54402B;--co-r2:#2C3E57;--co-r3:#2C443D;--co-r4:#443757;
+  --co-sky:#0A1038;--co-night:#070B26;--co-glow:#22308A;--co-soft:#B9C2DD;
 }
 :root[data-theme="light"]{
   --qr-paper:#FFFFFF;
@@ -43,7 +43,7 @@
   --wash-ok:rgba(14,159,110,.10);--wash-warn:rgba(180,83,9,.10);--agent:#7C3AED;--wash-agent:rgba(124,58,237,.10);
   --scrim:rgba(20,22,28,.42);--logo-plate:#0d0d0d;
   --glow:0 0 0 transparent;--shadow:0 8px 24px rgba(20,22,28,.10);
-  --co-slab:#AEB8C8;--co-hall:#DDE2EA;--co-wall:#C6CFDD;--co-ink:rgba(30,40,60,.28);--co-glass:#6F8FC0;--co-r1:#F1DFC2;--co-r2:#CFE0F5;--co-r3:#CFEBDD;--co-r4:#E2D6F3;
+  --co-sky:#0A1038;--co-night:#070B26;--co-glow:#22308A;--co-soft:#B9C2DD;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -509,7 +509,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .rm-stage>canvas,.rm-stage>.seam,.rm-mid:not(.co) .rm-co,.rm-mid:not(.co) .rm-bar .x,.rm-mid.co:not(.open) .rm-chat{display:none}
 /* the company fills the card to its edges; the talk is a pane over its right side, as wide as it is dragged */
 .rm-mid.co{padding:0;overflow:hidden}.rm-mid.co>.card-h{padding:16px 16px 0}
-.rm-mid.co .rm-stage>canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}.rm-mid .rm-stage>canvas.on-man{cursor:pointer}
+.rm-mid.co .rm-stage{overflow:hidden;background:radial-gradient(ellipse at 45% 45%,var(--co-glow),var(--co-sky) 58%,var(--co-night))}.rm-mid.co .rm-stage>canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}.rm-mid .rm-stage>canvas.on-man{cursor:pointer}
 .rm-mid.co .rm-chat{position:absolute;top:0;bottom:12px;right:12px;width:calc(var(--rmchat,384px) - 12px);padding:12px;background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow)}
 .rm-mid.co.open .rm-stage>.seam{display:block;position:absolute;top:0;bottom:0;right:var(--rmchat,384px);width:8px}
 .rm-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}

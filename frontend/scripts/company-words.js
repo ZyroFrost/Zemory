@@ -35,6 +35,7 @@ var zCompanyWords = (function () {
     list.slice().sort(function (a, b) { return b.y - a.y; }).forEach(function (n) {
       g.font = (n.bold ? '600 ' : '') + c.font;
       n.w = Math.ceil(g.measureText(n.text).width) + (n.edge ? 24 : 0); n.h = HIGH; n.x -= Math.round(n.w / 2); n.y -= 10;
+      if (n.keep) n.x = Math.max(4, Math.min(n.x, n.keep - n.w - 4)); // whole on the screen, wherever its place is
       if (n.moves) return;
       for (var i = 0, o; i < 6 && (o = hit(n, placed, 1)); i++) n.y = o.y - HIGH - 2;
       placed.push(n);
@@ -42,7 +43,7 @@ var zCompanyWords = (function () {
     list.forEach(function (n) {
       g.font = (n.bold ? '600 ' : '') + c.font;
       if (n.edge) { g.globalAlpha = .92; A.pill(g, n.x, n.y, n.w, HIGH, 9.5, c.card, n.edge); g.globalAlpha = 1; A.oval(g, n.x + 10, n.y + 9.5, 3.5, 3.5, n.edge); }
-      else { g.strokeStyle = c.ground; g.lineWidth = 3; g.strokeText(n.text, n.x, n.y + 14); }
+      else { g.strokeStyle = c.night; g.lineWidth = 3; g.strokeText(n.text, n.x, n.y + 14); }
       g.fillStyle = n.ink; g.fillText(n.text, n.x + (n.edge ? 18 : 0), n.y + 14);
     });
   }

@@ -4666,6 +4666,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, syncJobStatus());
     }
     if (p.startsWith("/scripts/") && p.endsWith(".js")) return serveFrontend(res, "scripts", basename(p), "text/javascript; charset=utf-8");
+    if (p.startsWith("/public/") && p.endsWith(".js")) return serveFrontend(res, "public", basename(p), "text/javascript; charset=utf-8");
     if (p.startsWith("/styles/") && p.endsWith(".css")) return serveFrontend(res, "styles", basename(p), "text/css; charset=utf-8");
     if (p === "/favicon.ico") return serveBinary(res, "assets", "favicon.ico");
     if (p === "/manifest.webmanifest") return serveBinary(res, "assets", "manifest.webmanifest");
