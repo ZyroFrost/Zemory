@@ -1,5 +1,5 @@
 // Multi chat (plan/45): one page where the person talks to the agents of several repos. A room is a set of repos: the steward (Zemory), each repo with a
-// session open or used in the last 7 days, and the rooms the person makes (kept in this browser). Here: the rooms, their states, which talk is on screen
+// session open or used in the last 7 days, and the rooms the person makes (rooms-shared.js). Here: the rooms, their states, which talk is on screen
 // and what is read for it. The talk is drawn by rooms-thread.js, the questions by rooms-ask.js, a line goes out through rooms-send.js, and what the live
 // sessions show now comes from rooms-live.js. A member's talk is that of its open session (the one whose screen is read), else of its newest one. In a
 // room of several members only a named one (@repo, @all) is written to, so no agent is woken by accident; agents never forward to each other from here.
@@ -12,8 +12,6 @@ var zRooms = (function () {
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function low(s) { return String(s || '').toLowerCase(); }
-  function made() { try { var r = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
-  function keep(rs) { try { localStorage.setItem(KEY, JSON.stringify(rs)); } catch (e) {} }
   function mineOf(list, repo) { return list.filter(function (x) { return low(x.repo) === repo; }); }
   /** Who is on this page: the repos of the Projects page, each followed by the agents it declares there. This page shows them, it has no list of its own. */
   function people() {
@@ -44,7 +42,7 @@ var zRooms = (function () {
       var st = stateOf(r), first = st === 'waiting' || st === 'stuck';
       return { id: 'repo:' + r, name: nameOf(r), members: [r], grp: st === 'off' ? 'off' : 'repo', rank: st === 'off' ? 2 : first ? 0 : 1 };
     }).sort(function (a, b) { return a.rank - b.rank || (low(a.name) < low(b.name) ? -1 : 1); });
-    var shared = made().map(function (r) { return { id: r.id, name: r.name, members: r.members.filter(function (m) { return !looked || who(m); }), grp: 'made' }; });
+    var shared = zShared.list().map(function (r) { return { id: r.id, name: r.name, members: r.members.filter(function (m) { return !looked || who(m); }), grp: 'made' }; });
     return [{ id: 'steward', name: nameOf(STEWARD), members: [STEWARD], grp: 'top' }].concat(shared.filter(function (r) { return r.members.length; }), rs).reduce(function (l, r) {
       return l.concat(r, r.grp === 'made' ? [] : all.filter(function (p) { return p.a && low(p.n.name) === r.members[0]; }).map(function (p) { // the agents of a repo, right under it
         return { id: 'agent:' + p.id, name: p.a.name, members: [p.id], grp: r.grp, p: p, html: function () { return p.id === REVIEWER ? zReviews.html() : arOf(p.n, p.a); } };
@@ -201,7 +199,7 @@ var zRooms = (function () {
     var first = reads().filter(function (m) { return !cache[m]; });
     if (first.length) Promise.all(first.map(pull)).then(draw);
     Promise.all([
-      states, news(), reviews(),
+      states, news(), reviews(), zShared.read(),
       zGet('/approvals').then(function (d) { asks = (d && d.pending) || []; }).catch(function () {}),
     ]).then(function () { draw(); return Promise.all(reads().map(pull)); }).then(draw).finally(function () {
       loading = false;
@@ -220,8 +218,11 @@ var zRooms = (function () {
     var name = el('rmName').value.trim(), ms = [].map.call(el('rmPick').querySelectorAll('input:checked'), function (x) { return x.value; });
     if (!name || ms.length < 2) { zToast(t('rm.need2'), 'warn'); return; }
     var id = 'r' + Date.now();
-    keep(made().concat([{ id: id, name: name, members: ms }]));
-    form(false); pick(id);
+    el('rmSave').disabled = true;
+    zShared.add({ id: id, name: name, members: ms }).then(function (ok) {
+      el('rmSave').disabled = false;
+      if (ok) { form(false); pick(id); } else zToast(t('rm.notKept'), 'warn'); // the form stays, with what was typed
+    });
   }
   /** Narrow screens: the panel is a drawer over the thread. */
   function drawer(on) { document.querySelector('.rm-grid').classList.toggle('d-rooms', on); }
@@ -254,7 +255,7 @@ var zRooms = (function () {
     if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
     if (q('#rmSave')) return save();
     if (q('#rmDel')) { var r = room(); if (r.grp === 'made') zConfirm({ title: t('rm.del'), body: t('rm.delQ').replace('{n}', r.name), okLabel: t('rm.del'), danger: true,
-      onOk: function () { keep(made().filter(function (x) { return x.id !== r.id; })); pick('steward'); } }); }
+      onOk: function () { zShared.drop(zShared.list().filter(function (x) { return x.id === r.id; })[0] || r).then(function (ok) { if (ok) pick('steward'); else zToast(t('rm.notKept'), 'warn'); }); } }); }
   });
   // Esc closes the talk beside the company; asked first (capture), so a dialog or a popover above it still closes alone
   document.addEventListener('keydown', function (e) {
