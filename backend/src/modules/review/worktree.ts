@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { basename, dirname, join, resolve } from "node:path";
 import { STORE_DIR } from "../../docs/store.js";
 import { talkOf, transcriptOf, type Talk } from "../../docs/person-word.js";
+import { SESSION_NAME } from "../../docs/relayed-word.js";
 import { nodeExe } from "../../util/runtime.js";
 import { appendReview, newReviewId, reviewsOf, UNDER_WAY, type LawReview } from "./ledger.js";
 import { unreadLaws } from "./door.js";
@@ -109,6 +110,13 @@ export function groundOf(talk: Pick<Talk, "typed">[], quotes: string[], elsewher
   return { ...(also.length ? { also } : {}), ...(from.length ? { from } : {}) };
 }
 
+/** Does a hand-in quote words of the person that no earlier one of this same change (`before`) put forward? A longer or shorter cut of a quote is
+ *  the same words. (28/12: a change came back asking for their words from another session, and handing it in with them was refused as unchanged.) */
+export function newWords(ground: Pick<LawReview, "also" | "from">, before: Pick<LawReview, "also" | "from">[]): boolean {
+  const bare = (q: string): string => flat(q.replace(SESSION_NAME, "")), old = before.flatMap((r) => r.from ?? []).map(bare);
+  return (ground.also ?? []).some((i) => !before.some((r) => r.also?.includes(i))) || (ground.from ?? []).map(bare).some((q) => !old.some((w) => w.includes(q) || q.includes(w)));
+}
+
 /** Builds the sets again in the folder of a work, with the code built there, and commits the copies that came out different. Nothing built there
  *  yet, or a commit that does not go through: the copies stay as they are, the checks lay them down and the merge builds them anew. */
 export function rebuildSets(tree: string): void {
@@ -160,7 +168,10 @@ export function submitWork(root: string, work: string, o: { what: string; sessio
   if (last && UNDER_WAY.includes(last.status)) throw new Error(`${last.id} of this work is ${last.status} already`);
   const spoken = !last || last.session !== o.session || said > last.said;
   if (last?.status === "aside" && !spoken) throw new Error(`this work came back ${ROUNDS} times and is set aside: it waits for the person's word`);
-  if (last?.head === up.head && last.testsSha === up.testsSha && !spoken) throw new Error(`nothing has changed since ${last.id}: ${last.reason ?? last.status}`);
+  const same = (r: LawReview): boolean => r.head === up.head && r.testsSha === up.testsSha;
+  // words answer only a change that came back for want of them: never a red check, nor one a reader found unsafe or too wide
+  const answered = last?.status === "noword" && newWords(ground, reviewsOf(root, work).filter(same).map((r) => (r.session === o.session ? r : { from: r.from }))); // an index counts in its own session
+  if (last && same(last) && !spoken && !answered) throw new Error(`nothing has changed since ${last.id}: ${last.reason ?? last.status}`);
   const review: LawReview = {
     id: newReviewId(), work, root, repo: repoOfSession(file) || basename(root), ...up, what: o.what.trim(), session: o.session, said, ...ground, ...(o.undoes ? { undoes: o.undoes } : {}),
     parts: [...new Set(up.files.filter(inScope).map(partName))], round: last?.status === "returned" ? last.round + (last.free ? 0 : 1) : 1, // a round it lost to the main branch is not counted
