@@ -1,5 +1,5 @@
 ---
-version: 106
+version: 107
 lang: vi
 ---
 
@@ -129,7 +129,9 @@ lang: vi
 - **Nhãn trục không bao giờ đè nhau** (v28, 19/11, Dashboard Cons_Gate_102 §16), mọi biểu đồ. Thử theo thứ tự, cái đầu tiên
   vừa: ngang 1 dòng → xéo 45° → xuống hàng nằm ngang, tối đa 3 dòng → xuống hàng rồi xéo → biểu đồ nới rộng và cuộn ngang (độ
   rộng có trần, app-base). Đã cuộn thì tên dài cũng xéo; vẫn quá sát thì chỉ ghi cách quãng mỗi k tên, tên bị bỏ xem trong tooltip.
-  Tên không bao giờ làm cột rộng ra. [rp-axis-labels]
+  Tên không bao giờ làm cột rộng ra. Không tên nào vượt mép panel, kể cả tên xéo ở cuối trục: hết chỗ thì nằm ngang xuống
+  nhiều dòng, rồi cắt bằng "…" ngay tại mép, xem đủ trong tooltip (v107). Tên phải mang `data-rp-tick`: phép kiểm không đọc chữ
+  nào khác, nên biểu đồ thiếu nó thì không được kiểm. [rp-axis-labels]
 - **Cột không bao giờ dính sát nhau** (v28, §17): các cột trong một nhóm chiếm 70 % chỗ của nhóm; chật thì cột bóp nhỏ lại, không
   xích gần nhau. [rp-bar-gap]
 - **Số trên đầu cột không chồng lên nhau** (v28, §17): số nào sắp che số đã hiện thì ẩn, xem trong tooltip (nhãn bị ẩn không tính,
@@ -369,7 +371,7 @@ lang: vi
 | `data-rp-fixed` | mỗi hàng panel của trang có chiều cao cố định trong code: chiều cao (px) nó được cấp (v97) | [rp-heights-fixed] |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | mục · visual Top N · số mục có thật | [rp-topn] |
 | `data-rp-label` | nhãn số | [rp-label] [rp-bar-values-apart] |
-| `data-rp-tick` | mỗi nhãn trục (v29) | hình vẽ không chạm nhau [rp-axis-labels] |
+| `data-rp-tick` | mỗi nhãn trục (v29) | hình vẽ không chạm nhau, nằm trong panel [rp-axis-labels] |
 | `data-rp-pct` = `up` · `down` · `share` | mỗi % (dòng card, nhãn, ô) | [rp-pct-*] |
 | `data-rp-target` = số % (như 85) | một % so chỉ tiêu | màu theo dải [rp-target-graded] |
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | giá trị tô theo mức | mỗi mức một màu [rp-value-colour] |

@@ -17,7 +17,7 @@
 - `FOCUS_PROBE` (v29, async) is run by the same test on each report page at a desktop width: it presses every enlarge
   button in turn, runs [rp-focus-whole] on the visual in focus and, once its marks stand, [rp-focus-figures] (v80), and presses
   it again. The seven rules of v28 have their gates
-  since v29: [rp-cards] (a page of charts with no card row, a card of only "—"), [rp-axis-labels] (`data-rp-tick`),
+  since v29: [rp-cards] (a page of charts with no card row, a card of only "—"), [rp-axis-labels] (`data-rp-tick`; since v107 also a name past an edge of its panel),
   [rp-bar-gap], [rp-bar-values-apart], [rp-focus-whole], [rp-title-legend] (v30-32: the room is the head's line, short of the
   enlarge button's column on whatever line it stands and 8 px before it), [rp-abbr-caps] (the trade's codes, plus the terms of
   3 to 5 capitals in the page's glossary, checked on words that start with a capital); the shapes of slanted text are
