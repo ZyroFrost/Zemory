@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 107
+version: 108
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v107 #0c07a1482feb
+from: _Store/03_SKILLS/Skill_App_Report @v108 #e367c54af743
 ---
 
 # app-report — the report pages of an app
@@ -278,6 +278,11 @@ from: _Store/03_SKILLS/Skill_App_Report @v107 #0c07a1482feb
 - **No column chart leaves more than 30 % of its width empty** once full of data (its columns span 70 % of the plot; a ranked bar list is exempt); a view leaves no hole. Short of content ⇒ propose
   more blocks to the owner, never inflate a chart. [rp-fill]
 - **Top / Bottom N shows exactly N** (ties broken), as vertical columns. [rp-topn]
+- **A Top / Bottom N stands on the overview only** (v108): the board's overview page, where the list is one panel among many,
+  may show its first N; every other page or part shows the whole list in its own frame (rp-table-rows-cap) - no Top N title, no
+  see-all or top-only toggle. A part named after the list (Products, Staff) is no overview, whatever page it hangs under. The
+  overview is the page root marked `data-rp-overview`, or the page whose current crumb or chosen tab reads `Tổng quan` / `Overview`
+  alone. [rp-topn-overview-only]
 - **A chart with a figure below zero stands on an axis in its middle** (v95, replacing v94's rule that drew a loss as a positive
   figure): a negative bar or column grows from the axis to one side, a positive one to the other, on one scale; the axis line is
   drawn (`data-rp-zero`) and the sign stays in the label. A bar is never cut to nothing because its figure is negative. A % may be
@@ -337,6 +342,10 @@ from: _Store/03_SKILLS/Skill_App_Report @v107 #0c07a1482feb
   exists for one period only (an average by weekday, MTD, by hour) shows when that period is chosen. A page with content of its
   own is not merged. Boards with pages that only share a core are merged after the pages that are the same throughout.
   [rp-period-pages]
+- **One content, one home** (v108; app-base F6 with its gate): two pages or parts of one board never show the same table -
+  the same title, the same column heads and the same first rows. The table stays on the page that owns its topic (the reps of a
+  channel on that channel's page) and the other page drops it; an overview never repeats a channel page's table. A table
+  repeated on purpose is marked `data-rp-repeat="<why>"` on it or a box around it. [rp-one-home]
 - **Every visual has a title,** aligned left, one size on the page; legends at the top left (a donut's beside it).
   [rp-title]
 - **The title and the legend share the head by length** (v28, 19/11, Dashboard Cons_Gate_102 §7), never a fixed half: the
@@ -387,6 +396,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v107 #0c07a1482feb
 | `.rp-focus-btn` · `.bar-name` | a chart's enlarge button · a ranking bar's name | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole], its figures shown [rp-focus-figures] |
 | `data-rp-cards-own` | the page root (v29) | the owner settled the cards: no top-up to four [rp-cards] |
+| `data-rp-overview` | the page root (v108) | the board's overview: the one page a Top / Bottom N may stand on [rp-topn-overview-only] |
+| `data-rp-repeat` = why | a table or a box around it (v108) | a table shown on two pages of a board on purpose [rp-one-home] |
 | `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (on the visual or a parent) | the visual is one of the report it rebuilds: a table of few groups stays a table (v35) | [rp-table-few] |

@@ -940,6 +940,24 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (items !== Math.min(n, total)) return 'a Top ' + n + ' shows ' + items + ': ' + name(v);
     }
     return true;`),
+  // (v108) a Top / Bottom N is a panel of the overview only: a page or a part of its own (Products, Staff) shows the whole list.
+  // The overview is a root marked data-rp-overview, or the page whose current crumb or chosen tab reads `Tổng quan` or `Overview`
+  // alone (a part reads `Tổng quan · Staff`, so it is no overview). The words are written as escapes: no Vietnamese in the code.
+  rule('rp-topn-overview-only', 'a Top / Bottom N stands on the overview page only; every other page or part shows the whole list, with no Top N title and no see-all toggle (v108)', `
+    if (!vis().length) return true;
+    const OV = /^(t\\u1ed5ng quan|overview)$/i;
+    const current = [...document.querySelectorAll('[aria-current="page"], [role=tab][aria-selected="true"], .page-tabs-list > li.active')].map(txt);
+    if (document.querySelector('[data-rp-overview]') || current.some(s => OV.test(s))) return true;
+    const TOP = /^(top|bottom)\\s*\\d+(\\s|$)/i, ALL = /^(xem t\\u1ea5t c\\u1ea3|see all|ch\\u1ec9 top\\s*\\d*|top\\s*\\d+\\s*only)$/i;
+    for (const v of vis()) {
+      if (v.parentElement.closest('[data-rp-visual]')) continue;
+      const t = txt(v.querySelector('[data-rp-title]') || document.createElement('i'));
+      if (v.dataset.rpTopn) return 'a Top ' + v.dataset.rpTopn + ' on a page that is not the overview: ' + name(v) + ' - show the whole list';
+      if (TOP.test(t)) return 'a Top / Bottom N title on a page that is not the overview: ' + t.slice(0, 40) + ' - show the whole list';
+      const toggle = [...v.querySelectorAll('button, a')].find(b => ALL.test(txt(b)));
+      if (toggle) return 'a see-all toggle on a page that is not the overview: ' + name(v) + ' (' + txt(toggle) + ') - show the whole list';
+    }
+    return true;`),
   // (v95, Dashboard 24/12: ten suppliers' negative savings drawn as ten empty tracks) a negative figure grows from an axis in the
   // middle of its chart, never cut to nothing; the chart marks its axis line data-rp-zero
   rule('rp-negative-axis', 'a chart with a figure below zero stands on an axis in its middle: every negative bar or column is drawn, and its axis line is marked (data-rp-zero) (v95)', `
@@ -1124,6 +1142,28 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     }
     for (const [page, sig] of here) seen[page] = sig;
     try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch { /* storage off: only pages shown together are compared */ }
+    return true;`),
+  // (v108) one content, one home (app-base F6): a table - its title, column heads and first three rows - shown on two pages or
+  // parts of one board. Each table of a page root is kept per board for the run (sessionStorage, the board is the first two steps
+  // of the path), and roots shown together are compared too; a table marked data-rp-repeat (or inside such a box) is let be.
+  rule('rp-one-home', 'one content, one home: two pages or parts of one board never show the same table (same title, column heads and first rows); a table repeated on purpose is marked data-rp-repeat (v108)', `
+    const roots = [...document.querySelectorAll('[data-rp-page]')].filter(r => r.getClientRects().length && !r.querySelector('[data-rp-page]'));
+    if (!roots.length) return true;
+    const sigOf = v => { const heads = [...v.querySelectorAll('thead th')].map(txt).join('|'), rows = [...v.querySelectorAll('tbody tr')];
+      if (!heads || rows.length < 3) return '';
+      return txt(v.querySelector('[data-rp-title]') || document.createElement('i')) + ' :: ' + heads + ' :: ' + rows.slice(0, 3).map(r => txt(r).replace(/\\s+/g, ' ')).join(' / '); };
+    const key = 'rp-one-home:' + location.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
+    let seen = {}; try { seen = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { seen = {}; }
+    const here = [];
+    roots.forEach((r, i) => { for (const v of r.querySelectorAll('[data-rp-visual="table"]')) {
+      if (v.closest('[data-rp-page]') !== r || !v.getClientRects().length || v.closest('[data-rp-repeat]')) continue;
+      const s = sigOf(v); if (s) here.push([location.pathname + location.hash + '#' + (r.dataset.rpPage || i), s, name(v)]); } });
+    for (const [page, sig, n] of here) {
+      const twin = here.find(([p, s]) => p !== page && s === sig) || Object.entries(seen).map(([p, list]) => [p, list]).find(([p, list]) => p !== page && list.includes(sig));
+      if (twin) return 'the table ' + n + ' of ' + page + ' is shown again on ' + twin[0] + ': keep it on the page that owns its topic, or mark it data-rp-repeat';
+    }
+    for (const [page, sig] of here) seen[page] = [...new Set([...(seen[page] || []), sig])];
+    try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch { /* storage off: only roots shown together are compared */ }
     return true;`),
   rule('rp-title', 'every visual has a title, aligned left, all titles of a page the same size', `
     const sizes = new Set();
@@ -1722,6 +1762,9 @@ export const SELF_TEST = {
     `<table><thead><tr><th>a</th></tr></thead><tbody>${Array.from({length: 20}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div class="card" data-rp-visual="table" data-rp-detail style="width:400px"><h6>x</h6><table><thead><tr><th>b</th></tr></thead><tbody>${rowsOf(4).replace(/<tr>/g, '<tr style="background:#fff">')}` +
     `<tr data-rp-total><td>Tổng</td><td>1</td></tr></tbody></table></div></div>` +
+    // (v108) one table shown on two pages of one board [rp-one-home]
+    ['Staff A', 'Staff B'].map(p => `<div data-rp-page="${p}"><div class="row"><div class="card" data-rp-visual="table" style="flex:1"><h6 data-rp-title>Sales by rep</h6>` +
+      `<table><thead><tr><th>Rep</th><th>Sales</th></tr></thead><tbody><tr><td>Ann</td><td>30</td></tr><tr><td>Bob</td><td>20</td></tr><tr><td>Cy</td><td>10</td></tr></tbody></table></div></div></div>`).join('') +
     // (v75) two pages of one board apart only by their period (rp-period-pages)
     ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"${p === 'Theo tuần' ? ' style="min-height:2200px"' : ''}><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
       `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +

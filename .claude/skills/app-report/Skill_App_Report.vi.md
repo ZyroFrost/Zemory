@@ -1,5 +1,5 @@
 ---
-version: 107
+version: 108
 lang: vi
 ---
 
@@ -249,6 +249,11 @@ lang: vi
 - **Không chart cột nào trống quá 30 % chiều rộng** khi đã đủ dữ liệu (cột trải ít nhất 70 % vùng vẽ; danh sách thanh xếp hạng được miễn); màn không có lỗ. Thiếu nội dung ⇒ đề xuất thêm khối với
   chủ report, không phóng to chart. [rp-fill]
 - **Top / Bottom N hiện đúng N** (phá hoà), dạng cột đứng. [rp-topn]
+- **Top / Bottom N chỉ đứng ở trang tổng quan** (v108): trang tổng quan của board, nơi danh sách là một panel giữa nhiều panel,
+  được hiện N mục đầu; mọi trang hay phần khác hiện đủ danh sách trong khung của nó (rp-table-rows-cap) - không tiêu đề Top N, không
+  nút xem tất cả hay chỉ top. Phần mang tên của danh sách (Sản phẩm, Nhân viên) không phải trang tổng quan, dù nó nằm dưới trang nào.
+  Trang tổng quan là gốc trang có `data-rp-overview`, hoặc trang có mục breadcrumb hiện tại hay tab đang chọn ghi đúng Tổng quan /
+  Overview. [rp-topn-overview-only]
 - **Chart có số âm đứng trên trục 0 ở giữa** (v95, thay luật v94 vẽ số lỗ thành số dương): thanh hay cột âm mọc từ trục về một phía,
   dương về phía kia, cùng một thang; đường trục được vẽ (`data-rp-zero`), dấu giữ ở nhãn. Không bao giờ cắt một thanh về không vì số của
   nó âm. % được âm. [rp-negative-axis]
@@ -298,6 +303,10 @@ lang: vi
   tuần · ngày · giờ), là MỘT trang; kỳ được chọn bằng một công tắc trên thanh trang, và số, trục, phép so với kỳ trước đều đi theo kỳ
   đã chọn. Visual chỉ có ở một kỳ (trung bình theo thứ trong tuần, MTD, theo giờ) thì hiện khi chọn kỳ đó. Trang có nội dung riêng thì
   không gộp. Board có các trang chỉ chung một phần lõi thì gộp sau các trang giống hệt nhau. [rp-period-pages]
+- **Một nội dung một chỗ** (v108; F6 của app-base, có cổng): hai trang hay hai phần của một board không bao giờ hiện cùng một bảng -
+  cùng tiêu đề, cùng tiêu đề cột và cùng các dòng đầu. Bảng ở lại trang sở hữu chủ đề của nó (nhân viên của một kênh ở trang của kênh
+  đó), trang kia bỏ bảng đi; trang tổng quan không lặp bảng của trang kênh. Bảng cố ý lặp thì gắn `data-rp-repeat="<lý do>"` lên nó
+  hoặc lên khối bọc nó. [rp-one-home]
 - **Visual nào cũng có tiêu đề,** canh trái, một cỡ trên trang; chú giải ở trên bên trái (donut thì bên cạnh). [rp-title]
 - **Tiêu đề và chú giải chia dòng đầu theo độ dài** (v28, 19/11, Dashboard Cons_Gate_102 §7), không chia cố định một nửa: tiêu
   đề chiếm đúng độ rộng của nó trên một dòng, chú giải lấy phần còn lại. Chỉ khi không đứng chung một dòng được thì chú giải mới
@@ -378,6 +387,8 @@ lang: vi
 | `.rp-focus-btn` · `.bar-name` | nút phóng to của chart · tên của thanh xếp hạng | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole], hiện đủ số [rp-focus-figures] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
+| `data-rp-overview` | gốc trang (v108) | trang tổng quan của board: trang duy nhất được có Top / Bottom N [rp-topn-overview-only] |
+| `data-rp-repeat` = lý do | bảng hoặc khối bọc nó (v108) | bảng cố ý hiện ở hai trang của một board [rp-one-home] |
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (trên visual hoặc khung cha) | visual là của chính report đang dựng lại: bảng ít nhóm giữ là bảng (v35) | [rp-table-few] |
