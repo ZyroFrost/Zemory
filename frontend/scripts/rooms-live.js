@@ -8,7 +8,7 @@ var zLive = (function () {
   function seen() { return !document.hidden && !!document.querySelector('.screen.on[data-s="chat"]'); }
   function all() { return on ? Object.keys(views).map(function (s) { return views[s]; }) : []; } // a broken line: what was seen is no longer true
   /** What the lists of the page depend on: who is there, in which state, asking what. The seconds of a turn are not in it. */
-  function who() { return all().map(function (v) { return [v.session, v.state, v.own, v.shown, v.can, JSON.stringify(v.ask || v.raw || '')].join(); }).sort().join('|'); }
+  function who() { return all().map(function (v) { return [v.session, v.state, v.own, v.shown, v.can, v.mode, JSON.stringify(v.ask || v.raw || '')].join(); }).sort().join('|'); }
 
   /** One answer taken in; what moved: `who` = the sessions, `said` = somebody spoke. */
   function take(r) {

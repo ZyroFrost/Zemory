@@ -22,7 +22,7 @@ fn open(q: &Value) -> Result<(TcpListener, Arc<Talk>), String> {
     }
     let keep = Keep::open(Path::new(&db))?;
     let boot = format!("{:x}-{:x}", now_ms(), std::process::id());
-    Ok((door.map_err(|e| format!("port {port}: {e}"))?, Arc::new(Talk { home: PathBuf::from(word("home")?), claude: word("claude")?, eye: Eye::default(), hub: Hub::new(boot), keep, typing: Default::default() })))
+    Ok((door.map_err(|e| format!("port {port}: {e}"))?, Arc::new(Talk { home: PathBuf::from(word("home")?), claude: word("claude")?, eye: Eye::default(), hub: Hub::new(boot), keep, typing: Default::default(), tuning: Default::default() })))
 }
 
 fn main() {

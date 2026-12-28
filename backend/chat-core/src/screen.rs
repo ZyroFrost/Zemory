@@ -138,9 +138,19 @@ fn draft(p: &Pane) -> Option<(usize, String)> {
     None
 }
 
-/// { busy, work, ask, box, draft } and, for a screen that is neither at rest nor known, `raw`: its rows.
+/// What the session may do unasked, by the line under the box: "⏵⏵ auto mode on (shift+tab to cycle)" is "auto".
+fn mode(rows: &[String]) -> Option<String> {
+    rows.iter().find_map(|r| {
+        let t = r.trim_start().strip_prefix("⏵⏵").or_else(|| r.trim_start().strip_prefix('⏸'))?.trim_start();
+        let name = t.strip_suffix(" on").or_else(|| t.split_once(" on ").map(|x| x.0))?;
+        Some(name.trim_end_matches(" mode").to_string())
+    })
+}
+
+/// { busy, work, ask, box, draft, mode } and, for a screen that is neither at rest nor known, `raw`: its rows.
 pub fn read(p: &Pane) -> Value {
     let typed = draft(p);
+    let under = typed.as_ref().and_then(|(top, _)| mode(&p.rows[*top..]));
     let foot = p.rows.iter().rev().filter(|r| !r.trim().is_empty()).take(5).any(|r| r.contains("esc to interrupt"));
     let above = typed.as_ref().map_or(p.rows.len(), |(top, _)| *top);
     let line = p.rows[above.saturating_sub(24)..above].iter().rev().find_map(|r| work(r));
@@ -149,6 +159,6 @@ pub fn read(p: &Pane) -> Value {
     let lost = typed.is_none() && ask.is_none() && !busy;
     json!({
         "busy": busy, "work": if busy { line } else { None }, "ask": ask, "box": typed.is_some(), "draft": typed.map(|(_, t)| t).unwrap_or_default(),
-        "raw": if lost { json!(p.rows) } else { Value::Null },
+        "mode": under, "raw": if lost { json!(p.rows) } else { Value::Null },
     })
 }

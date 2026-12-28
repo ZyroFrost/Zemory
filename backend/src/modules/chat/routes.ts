@@ -7,11 +7,12 @@ import { readFileSync, statSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { hostname } from "node:os";
 import { basename } from "node:path";
-import { NOT_THE_PERSON, fromPerson } from "../../auth/person-door.js";
+import { NOT_THE_PERSON, PHONE_HEADER, fromPerson } from "../../auth/person-door.js";
 import { transcriptOf } from "../../docs/person-word.js";
 import { tailOf, workNotClosed } from "../../docs/session-closed.js";
 import { redact } from "../../memory/redact.js";
 import { askChat, views, type Answer } from "./core.js";
+import { sessionFacts } from "./facts.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
 
@@ -23,8 +24,15 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     const r = await askChat("/events", { boot: q.get("boot"), after: Number(q.get("after")) || 0, reads, wait }, (wait + 10) * 1000);
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
-  if (req.method !== "POST" || !/^\/chat\/(stop|window)$/.test(p)) return null;
+  if (p === "/chat/facts") return sessionFacts(session);
+  if (req.method !== "POST" || !/^\/chat\/(stop|window|set)$/.test(p)) return null;
   if (!fromPerson(req.headers)) return { ok: false, error: NOT_THE_PERSON };
+  if (p === "/chat/set") {
+    const what = q.get("what") ?? "", to = q.get("to");
+    // what a session may do unasked is loosened at the machine alone
+    if (what === "mode" && req.headers[PHONE_HEADER] !== undefined) return { ok: false, why: "phone" };
+    return (await askChat("/tune", { session, what, ...(to === null ? {} : { to }) }, 30_000)) ?? NO_LIVE;
+  }
   if (p === "/chat/stop") return (await askChat("/stop", { session })) ?? NO_LIVE;
   return (await askChat("/window", { session, show: q.get("on") === "1" })) ?? NO_LIVE;
 }

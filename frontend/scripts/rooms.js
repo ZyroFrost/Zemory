@@ -138,7 +138,7 @@ var zRooms = (function () {
     }).concat(away()), STEWARD, reads());
   }
   /** What moves with every word of the talk on screen. */
-  function drawLive() { var ms = room().members; drawNow(); drawTalk(); zSend.follow(ms.length === 1 && live(ms[0])); }
+  function drawLive() { var ms = room().members, v = ms.length === 1 && live(ms[0]); drawNow(); drawTalk(); zSend.follow(v); zInfo.show(v ? v.session : '', v); }
   function draw() {
     reads().forEach(sit);
     zLive.read(reads().map(session).filter(Boolean).map(function (s) { return s.sessionId; }));

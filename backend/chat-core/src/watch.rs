@@ -9,11 +9,12 @@ const BLIND: Duration = Duration::from_secs(30); // a console that cannot be rea
 struct Seat { live: Live, next: Instant, screen: Value, odd: Option<Instant>, asleep: bool }
 
 /// What the page gets of one session: the register's words and the screen's, in one piece.
-fn view(l: &Live, s: &Value, own: bool, typing: bool) -> Value {
-    let state = if !s["ask"].is_null() || !s["raw"].is_null() { "waiting" } else if s["busy"] == true || (s["box"].is_null() && l.status == "busy") { "working" } else { "idle" };
+fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: bool) -> Value {
+    let state = if tuning { "idle" } else if !s["ask"].is_null() || !s["raw"].is_null() { "waiting" } else if s["busy"] == true || (s["box"].is_null() && l.status == "busy") { "working" } else { "idle" };
     json!({
         "session": l.session, "pid": l.pid, "repo": l.repo(), "cwd": l.cwd, "name": l.name, "state": state, "can": !s["box"].is_null(), "own": own, "shown": s["shown"], "since": l.since,
-        "work": s["work"], "ask": s["ask"], "raw": s["raw"],
+        "work": s["work"], "mode": s["mode"],
+        "ask": if tuning { &Value::Null } else { &s["ask"] }, "raw": if tuning { &Value::Null } else { &s["raw"] }, // a table our own hand opened
         "draft": if typing { &Value::Null } else { &s["draft"] }, // our own hand is in the box
     })
 }
@@ -54,7 +55,8 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
             }
             seat.live = l.clone();
             let typing = t.typing.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
-            t.hub.view(&l.session, view(&l, &seat.screen, ours, typing));
+            let tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
+            t.hub.view(&l.session, view(&l, &seat.screen, ours, typing, tuning));
             next = next.min(seat.next).min(now + if read { Duration::from_millis(80) } else { Duration::from_secs(1) });
         }
         if page { t.hub.round(); }

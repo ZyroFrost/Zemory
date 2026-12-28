@@ -5,14 +5,14 @@ use crate::{eye::Eye, hub::Hub, keep::{Keep, Line, now_ms}, live::{Live, Registe
 use serde_json::{Value, json};
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::Mutex, thread::sleep, time::{Duration, Instant}};
 
-const ENTER: (u16, u16) = (13, 13);
-const ESC: (u16, u16) = (27, 27);
+pub(crate) const ENTER: (u16, u16) = (13, 13);
+pub(crate) const ESC: (u16, u16) = (27, 27);
 const SPACE: (u16, u16) = (32, 32);
 const RUB_OUT: (u16, u16) = (85, 21); // ctrl+u: the line before the cursor; ctrl+y gives it back
 const ROOM_MB: u64 = 1024; // what a session may take: with less free, its line waits
-pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>> }
+pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashSet<u32>> }
 
-fn no(why: &str) -> Value { json!({ "ok": false, "why": why }) }
+pub(crate) fn no(why: &str) -> Value { json!({ "ok": false, "why": why }) }
 /// A text by its letters and digits alone: a screen breaks lines and drops spaces where it likes.
 fn letters(s: &str) -> String { s.chars().filter(|c| c.is_alphanumeric()).collect() }
 /// Does the box hold this text? A long one scrolls inside the box and only its end is seen.
@@ -24,13 +24,13 @@ fn holds(draft: &str, text: &str) -> bool {
 }
 
 /// One process is typed into by one hand at a time.
-struct Hand<'a>(&'a Talk, u32);
+pub(crate) struct Hand<'a>(&'a Talk, u32);
 impl Drop for Hand<'_> { fn drop(&mut self) { self.0.typing.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.1); } }
 
 impl Talk {
-    fn find(&self, session: &str) -> Option<Live> { Register::find(&self.home, session) }
+    pub(crate) fn find(&self, session: &str) -> Option<Live> { Register::find(&self.home, session) }
     /// Looks until the screen is as wanted; None = it was not within `ms`.
-    fn until(&self, pid: u32, ms: u64, want: impl Fn(&Value) -> bool) -> Option<Value> {
+    pub(crate) fn until(&self, pid: u32, ms: u64, want: impl Fn(&Value) -> bool) -> Option<Value> {
         let end = Instant::now() + Duration::from_millis(ms);
         loop {
             if let Ok(v) = self.eye.look(pid) && want(&v) { return Some(v); }
@@ -38,15 +38,15 @@ impl Talk {
             sleep(Duration::from_millis(40));
         }
     }
-    fn key(&self, pid: u32, k: (u16, u16)) -> bool { self.eye.key(pid, k.0, k.1).is_ok() }
-    fn hand(&self, pid: u32) -> Option<Hand<'_>> {
+    pub(crate) fn key(&self, pid: u32, k: (u16, u16)) -> bool { self.eye.key(pid, k.0, k.1).is_ok() }
+    pub(crate) fn hand(&self, pid: u32) -> Option<Hand<'_>> {
         for _ in 0..200 {
             if self.typing.lock().unwrap_or_else(|e| e.into_inner()).insert(pid) { return Some(Hand(self, pid)); }
             sleep(Duration::from_millis(50));
         }
         None
     }
-    fn clear(&self, pid: u32) -> bool {
+    pub(crate) fn clear(&self, pid: u32) -> bool {
         for _ in 0..80 {
             if self.eye.look(pid).is_ok_and(|v| v["draft"] == "") { return true; }
             self.key(pid, RUB_OUT);
@@ -54,7 +54,7 @@ impl Talk {
         }
         false
     }
-    fn same(&self, l: &Live) -> bool { Register::now(&self.home, l.pid).is_some_and(|n| n.session == l.session) }
+    pub(crate) fn same(&self, l: &Live) -> bool { Register::now(&self.home, l.pid).is_some_and(|n| n.session == l.session) }
 
     /// Types one line and sends it. `seen` = the words of the box the page already took over. `typed` is told right before the keys go in.
     fn type_in(&self, l: &Live, text: &str, seen: &str, wait: u64, typed: impl Fn()) -> Result<(), Value> {

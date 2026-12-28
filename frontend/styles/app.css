@@ -533,6 +533,11 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .rm-steps{flex:none;font-size:11.5px;color:var(--text-dim)}.rm-steps summary{cursor:pointer}
 .rm-tog{display:none}.rm-more{align-self:center;flex:none}
 /* what the sessions of the talk do now, above the box: a row for each that works, with its stop */
+/* What the session on screen runs with: buttons that open a list upwards, then figures that are only read. */
+.rm-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex:none}.rm-info:empty{display:none}.rm-chat.ro>.rm-info{display:none}.ri-c{position:relative;display:inline-flex}
+.zpop.ri-pop{top:auto;bottom:calc(100% + 6px);min-width:220px;max-width:min(380px,80vw);max-height:50vh;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding:6px;display:flex;flex-direction:column;gap:2px}
+.ri-o{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:var(--ctl-h);text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;color:var(--text);font:inherit;cursor:pointer}.ri-o:hover,.ri-o:focus-visible,.ri-o[aria-selected="true"]{background:var(--surface-2)}
+.ri-t{font-size:var(--ctl-fs);color:var(--text-faint);font-variant-numeric:tabular-nums}.ri-t.warn{color:var(--warn)}
 .rm-now{display:flex;flex-direction:column;gap:6px;flex:none}.rm-now:empty{display:none}.rm-now>div{display:flex;align-items:center;gap:10px}.rm-now .chat-busy{flex:1;min-width:0;font-variant-numeric:tabular-nums}
 /* narrow: the thread alone; the panel is a drawer over it */
 @media (max-width:900px){.rm-grid{grid-template-columns:minmax(0,1fr) !important;position:relative}.rm-grid>.seam,.rm-grid>.card:not(.rm-mid){display:none}.rm-tog{display:inline-flex}.rm-mid .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
