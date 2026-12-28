@@ -899,6 +899,23 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (frame.clientHeight < Math.min(ten, room) - 2) return what + ': shows ' + Math.round((frame.clientHeight - head) / row) + ' rows of ' + rows.length + ', ten at least (or the room under the bar)';
     }
     return true;`),
+  // (v110) the floor under every fitting: a table of five rows or more shows five whole rows in its frame, a smaller one all of its
+  // rows - the one-screen fitting (v85) never squeezes a matrix to one or two rows. A row counts when most of its height is inside
+  // the frame the table scrolls in (the visual itself when nothing scrolls).
+  rule('rp-table-rows-floor', 'a table never shows fewer than five whole rows (all of them when it holds fewer); the one-screen fitting takes height from other panels, never under five rows (v110)', `
+    for (const table of document.querySelectorAll('[data-rp-page] [data-rp-visual] table')) {
+      if (!table.getClientRects().length || table.closest('[data-rp-visual="cards"]')) continue;
+      const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.getClientRects().length);
+      if (rows.length < 2) continue;
+      let frame = table.parentElement;
+      while (frame && !frame.matches('[data-rp-visual]') && !/(auto|scroll|hidden|clip)/.test(getComputedStyle(frame).overflowY)) frame = frame.parentElement;
+      if (!frame) continue;
+      const f = box(frame), head = table.tHead ? table.tHead.getBoundingClientRect().bottom : f.top;
+      const top = Math.max(f.top, head), shown = rows.filter(r => { const b = box(r), inside = Math.min(b.bottom, f.bottom) - Math.max(b.top, top); return b.height && inside >= b.height * 0.6; }).length;
+      const want = Math.min(5, rows.length);
+      if (shown < want) return name(table.closest('[data-rp-visual]') || table) + ': shows ' + shown + ' row' + (shown === 1 ? '' : 's') + ' of ' + rows.length + ', ' + want + ' at least - give it height from the panels beside it or split the line';
+    }
+    return true;`),
 
   // E. Layout (§5)
   rule('rp-same-row', 'visuals of the same kind and fields sit in one row, with the same height and an even split of the width (a phone stacks them)', `

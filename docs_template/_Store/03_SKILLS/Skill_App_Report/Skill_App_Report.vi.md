@@ -1,5 +1,5 @@
 ---
-version: 109
+version: 110
 lang: vi
 ---
 
@@ -176,6 +176,9 @@ lang: vi
   vùng đó (v44, Dashboard 30/11 ở D4: dòng hai hàng chữ, mười dòng cần 662 px, vùng chỉ 499). Điện thoại nhận theo độ rộng
   hoặc chiều cao từ 500 px trở xuống (v45, skill app-screens v2). Một màn hình đứng trước (§0): mười dòng làm trang vượt màn hình thì
   bảng chỉ hiện số dòng mà trang còn chỗ (v85); phép kiểm đo màn hình đó như rp-one-screen, trả lại phần zoom khi tỉ lệ của khung đang tắt (v101).
+- **Bảng không bao giờ hiện dưới năm dòng** (v110): bảng có từ năm dòng trở lên hiện ít nhất năm dòng trọn vẹn trong khung, dòng hai
+  hàng chữ tính là một dòng; bảng ít dòng hơn thì hiện đủ. Việc gói vừa một màn hình (§0, v85) dừng ở mức đó: bảng bị bóp dưới năm
+  dòng thì lấy chiều cao của các panel bên cạnh hoặc tách hàng (§0 bước 3-4), không cắt dòng. [rp-table-rows-floor]
 - **Cách cho bảng vừa panel** (v15, cách giữ rp-no-side-scroll): bảng rộng hơn panel ở lề của kit thì dùng lề ô hẹp; đo cả hàng
   một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì tách hàng thành ít dòng
   đều nhất mà panel nào cũng chứa trọn bảng của nó (năm panel: 3 + 2) - không bao giờ giữ tỉ lệ của report bằng cách cắt chữ;
