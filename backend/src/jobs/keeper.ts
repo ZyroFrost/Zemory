@@ -6,8 +6,9 @@
  *   3. what is left goes to the agent `harness-keeper` (its template on HS), hidden, one repo at a time, under a name of its own (keeperTitle);
  *   4. the script measures again: that number is the result, never the agent's word. What stays is told to the person.
  * The app runs this agent itself, like the reviewer of the laws: no node hands it down (Rule_Gate_105_HandoffDown), so nobody approves each
- * run. What bounds it: the tools named below (no commit, no push, no delete), the repo's own guard, the runs of one day. No
- * cap in dollars: a run cut half-way leaves a repo half repaired.
+ * run. What bounds it: the tools named below (no commit, no push, no delete), the repo's own guard, one run at a time, and marks a whole
+ * run left are not tried again. No cap in dollars (a run cut half-way leaves a repo half repaired) and none on the runs of a day: with one,
+ * the keeper stood still for the rest of the day while marks were waiting.
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -37,8 +38,6 @@ export const KEEPER = "harness-keeper";
 export const AGAIN_MS = 24 * 60 * 60_000;
 /** A session of the repo that did something this recently may be writing the same files. */
 export const QUIET_MS = 10 * 60_000;
-/** Agent runs of one day on this machine, over every repo. */
-export const RUNS_A_DAY = 12;
 /** A run with no beat this long after its start never opened. */
 const OPENING_MS = 5 * 60_000;
 /** Findings that wait for the person: the constitution of a repo is theirs to write. */
@@ -48,7 +47,7 @@ const MAX_LINES = 60;
 /** One finding: `kind` names the check, `text` where and what. */
 export interface Mark { kind: "path" | "conform" | "validate" | "todo"; text: string; theirs?: boolean }
 export interface KeeperNote { name: string; gap: string; at: number; label?: string; before: number; left?: number; costUsd?: number; end?: "clean" | "left" | "failed"; why?: string }
-interface KeeperState { off?: boolean; running?: string; runs: number[]; notes: Record<string, KeeperNote> }
+interface KeeperState { off?: boolean; running?: string; notes: Record<string, KeeperNote> }
 
 const dir = (): string => process.env.ZEMORY_KEEPER_STATE || join(currentMemoryDir(), "keeper");
 const stateFile = (): string => join(dir(), "state.json");
@@ -58,9 +57,9 @@ const keyOf = (root: string): string => resolve(root).replace(/\\/g, "/").toLowe
 export function readKeeper(): KeeperState {
   try {
     const j = JSON.parse(readFileSync(stateFile(), "utf8")) as KeeperState;
-    return { off: Boolean(j.off), running: j.running, runs: j.runs ?? [], notes: j.notes ?? {} };
+    return { off: Boolean(j.off), running: j.running, notes: j.notes ?? {} };
   } catch {
-    return { runs: [], notes: {} };
+    return { notes: {} };
   }
 }
 /** Changed on a fresh read: the daemon and a run both write it. */
@@ -94,13 +93,12 @@ export function repairByScript(root: string): number {
 /** What tells one set of marks from another: line numbers move with every edit above them, so they do not count. */
 export const gapOf = (marks: Mark[]): string => marks.filter((m) => !m.theirs).map((m) => `${m.kind}|${m.text.replace(/:\d+/g, "")}`).sort().join("\n");
 
-export interface Look { gap: string; note?: KeeperNote; busy: boolean; freeMb: number; runsToday: number }
+export interface Look { gap: string; note?: KeeperNote; busy: boolean; freeMb: number }
 /** Does the agent open for this repo now? Pure: the whole rule of step 3. */
 export function verdict(l: Look, now: number): { go: boolean; why: string } {
   if (!l.gap) return { go: false, why: "nothing an agent can settle" };
   if (l.note && l.note.gap === l.gap && (l.note.end === "left" || now - l.note.at < AGAIN_MS)) return { go: false, why: `tried already: ${l.note.why ?? l.note.end ?? "running"}` };
   if (l.busy) return { go: false, why: "a session of the repo is at work" };
-  if (l.runsToday >= RUNS_A_DAY) return { go: false, why: `${RUNS_A_DAY} runs today already` };
   if (l.freeMb < DEFAULT_NEED_MB) return { go: false, why: `${l.freeMb} MB of RAM free` };
   return { go: true, why: "marks left after the script" };
 }
@@ -151,11 +149,11 @@ export function keeperSweep(start = (root: string, label: string): void => void 
     if (fixed) said.push(`${p.name}: ${fixed} path(s) repaired by script`);
     const marks = marksOf(p.root), gap = gapOf(marks);
     if (!marks.length || fixed) storeRow(p.root, p.name);
-    const v = verdict({ gap, note: s.notes[key], busy, freeMb: freeMb(), runsToday: s.runs.filter((t) => now - t < AGAIN_MS).length }, now);
+    const v = verdict({ gap, note: s.notes[key], busy, freeMb: freeMb() }, now);
     if (!v.go || opened) continue;
     opened = true;
     const label = `keeper-${basename(p.root)}-${now.toString(36)}`;
-    changeKeeper((x) => { x.running = key; x.runs = [...x.runs.filter((t) => now - t < AGAIN_MS), now]; x.notes[key] = { name: p.name, gap, at: now, label, before: marks.length }; });
+    changeKeeper((x) => { x.running = key; x.notes[key] = { name: p.name, gap, at: now, label, before: marks.length }; });
     start(p.root, label);
     said.push(`${p.name}: ${marks.length} mark(s) left, the agent opens`);
   }
@@ -170,6 +168,9 @@ export function keeperPrompt(name: string, marks: Mark[]): string {
   const mine = marks.filter((m) => !m.theirs), shown = mine.slice(0, MAX_LINES);
   return [
     `The machine measured ${mine.length} mark(s) in ${name}. Settle each one in this repo's files, then stop.`, "",
+    "This is a hidden run: no person sits at it and nobody answers. A notice that the last session of this repo is not closed holds a session with a person,",
+    "not this run (Rule_Gate_106_ResumeUnclosed): the machine looked that no session is at work here. Go on with the marks.",
+    "Change files with the Edit tool only: a shell write into docs/agent is blocked, an Edit of the ledger 04_TODO.md is not.", "",
     ...shown.map((m, i) => `${i + 1}. ${m.kind}: ${m.text}`), ...(mine.length > shown.length ? [`… and ${mine.length - shown.length} more: the same check prints them.`] : []), "",
     "The machine measures again when you end: only its number counts. End with one line per mark you left, with the reason, then a section `Measured:`.",
   ].join("\n");
