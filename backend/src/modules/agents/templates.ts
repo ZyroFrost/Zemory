@@ -18,6 +18,7 @@ export interface AgentTemplate {
   model: string;
   tools: string[];
   write: WriteLevel;
+  /** 0 = no cap. */
   budgetUsd: number;
   /** the instructions below the front matter */
   body: string;

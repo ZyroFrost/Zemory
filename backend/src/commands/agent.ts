@@ -20,6 +20,8 @@ import { listTemplates, ownTemplate } from "../modules/agents/templates.js";
 import { buildTree, repoAgents, type TreeNode } from "../modules/agents/tree.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
+const capOf = (usd: number): string => (usd > 0 ? `$${usd}` : "no cap");
+
 const USAGE = [
   "usage: zemory agent tree | ls | show <agent>",
   '       zemory agent give --to <child|self> [--agent <name>] --goal "<>" --inputs "<>" --done "<>" --return "<>" --budget <usd> [--window] [--need-mb <n>]',
@@ -38,7 +40,7 @@ const here = (): string => {
 function printTree(n: TreeNode, depth = 0): void {
   const pad = "  ".repeat(depth);
   console.log(`${pad}${depth ? "└ " : ""}${n.name}${n.role ? `  (${n.role})` : ""}`);
-  for (const a of n.agents) console.log(`${pad}    ◆ ${a.name}  ${a.template} · ${a.model} · write ${a.write} · $${a.budgetUsd}`);
+  for (const a of n.agents) console.log(`${pad}    ◆ ${a.name}  ${a.template} · ${a.model} · write ${a.write} · ${capOf(a.budgetUsd)}`);
   for (const c of n.children) printTree(c, depth + 1);
 }
 
@@ -67,16 +69,16 @@ export async function cmdAgent(args: string[]): Promise<void> {
   if (verb === "tree") return printTree(buildTree());
   if (verb === "ls") {
     console.log(`templates on HS (${listTemplates().length}):`);
-    for (const t of listTemplates()) console.log(`  ${t.name.padEnd(16)} v${t.version}  ${t.model} · write ${t.write} · $${t.budgetUsd}  ${t.job}`);
+    for (const t of listTemplates()) console.log(`  ${t.name.padEnd(16)} v${t.version}  ${t.model} · write ${t.write} · ${capOf(t.budgetUsd)}  ${t.job}`);
     const mine = repoAgents(here());
     console.log(mine.length ? `this repo's agents (${mine.length}):` : "this repo declares no agent (add one on the Projects page, or `agents` in its marker)");
-    for (const a of mine) console.log(`  ${a.name.padEnd(16)} ${a.template} · ${a.model} · write ${a.write} · $${a.budgetUsd}  ${a.job}`);
+    for (const a of mine) console.log(`  ${a.name.padEnd(16)} ${a.template} · ${a.model} · write ${a.write} · ${capOf(a.budgetUsd)}  ${a.job}`);
     return;
   }
   if (verb === "show" && id) {
     const a = repoAgents(here()).find((x) => x.name === id);
     if (!a) throw new Error(`this repo declares no agent "${id}"`);
-    console.log(`agent ${a.name} - template ${a.template} · model ${a.model} · write ${a.write} · budget $${a.budgetUsd}${a.account ? ` · account ${a.account}` : ""}`);
+    console.log(`agent ${a.name} - template ${a.template} · model ${a.model} · write ${a.write} · budget ${capOf(a.budgetUsd)}${a.account ? ` · account ${a.account}` : ""}`);
     console.log(`  job: ${a.job}`);
     console.log(ownTemplate(a.template) ? "  run by the app itself: no instance file, no handoff" : `  instance: ${agentsDir(here())}\\${a.name}.md (built by zemory sync)`);
     return;

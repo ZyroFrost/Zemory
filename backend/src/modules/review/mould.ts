@@ -87,5 +87,5 @@ For each question \`quote\`, then \`why\` in at most 40 words, then \`answer\`.
  *  change of the marker changes nothing in how a law is judged. */
 export const LAW_REVIEWER: AgentTemplate = {
   name: "law-reviewer", title: "Law reviewer", version: 1, job: "Read every change of the laws before it takes effect: let it in, or give it back with the reason",
-  model: REVIEWER_MODEL, tools: ["Read", "Grep", "Glob"], write: "none", budgetUsd: 1, body: REVIEWER,
+  model: REVIEWER_MODEL, tools: ["Read", "Grep", "Glob"], write: "none", budgetUsd: 0, body: REVIEWER,
 };

@@ -19,7 +19,6 @@ export type Reader = (exchange: string) => Promise<Heard>;
 
 /** The newest messages shown when the exchange about it grew long. */
 const TURNS = 12;
-const BUDGET_USD = 0.5;
 
 const SCHEMA = {
   type: "object", additionalProperties: false, required: ["decision", "quote", "reason"],
@@ -82,7 +81,7 @@ export function heardFrom(stdout: string): Heard {
 
 export const hear: Reader = (exchange) => new Promise((done, fail) => {
   const child = spawn("claude", ["-p", "--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "dontAsk", "--tools", "", "--model", REVIEWER_MODEL,
-    "--max-budget-usd", String(BUDGET_USD), "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA), "--system-prompt", HEARER], { cwd: tmpdir(), windowsHide: true, stdio: ["pipe", "pipe", "pipe"], timeout: 180_000 });
+    "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA), "--system-prompt", HEARER], { cwd: tmpdir(), windowsHide: true, stdio: ["pipe", "pipe", "pipe"], timeout: 180_000 });
   let out = "", err = "";
   child.stdout.setEncoding("utf8").on("data", (d: string) => { out += d; });
   child.stderr.setEncoding("utf8").on("data", (d: string) => { err += d; });
