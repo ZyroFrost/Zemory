@@ -22,6 +22,10 @@
   enlarge button's column on whatever line it stands and 8 px before it), [rp-abbr-caps] (the trade's codes, plus the terms of
   3 to 5 capitals in the page's glossary, checked on words that start with a capital); the shapes of slanted text are
   compared as turned.
+- (v108) [rp-topn-overview-only] reads where the page stands - a root marked `data-rp-overview`, or the current crumb or chosen tab
+  reading `Tổng quan` / `Overview` alone - and fails a Top N visual, a Top / Bottom N title or a see-all toggle anywhere else.
+  [rp-one-home] keeps each table of every page root per board for the run (sessionStorage, as [rp-period-pages]), so the browser
+  test must open the pages and parts of one board in one tab, and fails a table met again on another page or part.
 - **Effects** (v50: every board carries the full effects of the original Glass kit, and a gate
   names every board that lacks one; every repo of the family): [fx-charts] every chart mark shown enters with the template
   effect - the frame's effects.css (shell 1.53.0) gives it to every mark the report kit draws (bars grow, a line draws itself,
