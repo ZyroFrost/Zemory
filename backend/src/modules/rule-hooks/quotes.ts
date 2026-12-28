@@ -60,6 +60,7 @@ export function quotedIn(text: string, prose: boolean): Array<{ said: string; no
   return out;
 }
 
+/* eslint-disable no-useless-assignment -- the text of this function is the hook of Rule_Gate_27_HarnessLanguage in every repo: it stays as it is */
 /** What the person typed or picked in the question box in one session, as plain words. */
 export function typedIn(transcript: string): string {
   let text = "", said = "";
@@ -70,6 +71,7 @@ export function typedIn(transcript: string): string {
   }
   return plain(said.replace(/<pasted_content\b[\s\S]*?<\/pasted_content\b[^>]*>/g, " "));
 }
+/* eslint-enable no-useless-assignment */
 
 /** The words of a person a file would carry: `older` = what it held before, `typed` = what they typed in this session. */
 export function quotesOf(rel: string, text: string, older = "", typed: () => string = () => ""): string[] {

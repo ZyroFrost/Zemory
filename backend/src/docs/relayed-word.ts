@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { shownLetters } from "./person-letter.js";
-import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_BACK, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, SAID_YES, YES, YES_IN, clausesOf, decidedPart, isAbout, marksOf, namer, offerOf, partOf, scriptOf, spokenOf, subjectAsked, takesBack, talkOf, toThem, transcriptOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
+import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_BACK, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, SAID_YES, YES, YES_IN, clausesOf, decidedPart, isAbout, marksOf, namer, partOf, scriptOf, spokenOf, subjectAsked, takesBack, talkOf, toThem, transcriptOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
 
 /** A session title as zemory gives it: <Repo>_<Brand>_<d-m-yyyy>, with the day's counter. */
 export const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
