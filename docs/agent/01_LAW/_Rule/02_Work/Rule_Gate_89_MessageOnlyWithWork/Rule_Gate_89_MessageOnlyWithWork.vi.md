@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_89_MessageOnlyWithWork — Tin gửi phiên của repo khác phải mang việc cho nó, hoặc trả lời nó
@@ -11,11 +11,15 @@ không gửi. Các phiên nhắn nhau bằng thư, chỉ qua hộp thư zemory, 
 
 ## Khi nào áp
 - Gửi tin cho phiên của một repo khác, trên máy này hay máy khác.
+- Đã đọc thư của một phiên khác, và khi việc thư giao đã xong hoặc phải hoãn.
 
 ## Phải làm gì
 1. Bên nhận phải làm gì đó ⇒ dòng ĐẦU nêu việc: `Need <repo>: <task>`, chi tiết ở dưới.
 2. Bên nhận đã nhờ phiên này ⇒ trả lời đúng lá thư của nó (`zemory msg send --reply <id>`); chỉ nói điều nó cần: đã
-   xong, bị chặn và vì sao, hoặc nó phải làm gì tiếp.
+   xong, bị chặn và vì sao, hoặc nó phải làm gì tiếp. Lá thư nào giao việc hay hỏi điều gì cũng được trả lời; không để agent nào phải
+   chờ. Việc xong ⇒ gửi ngay thư chốt: kết quả, commit, số đo. Chưa làm xong được ⇒ trả lời
+   `Not done yet: <where it stands, when the answer comes>` và giữ mục đó, kèm 8 ký tự đầu của mã thư, trong `04_TODO.md`; vẫn còn nợ
+   thư chốt.
 3. Tin bên nhận không hỏi và chỉ liên quan gián tiếp tới nó (việc của repo khác, tiến độ của phiên này, một trạng thái nó không làm gì
    được) ⇒ không gửi; báo trong phiên này.
 4. Nhiều repo cùng dính ⇒ mỗi repo chỉ được nhắn về đúng phần của nó.
@@ -35,6 +39,10 @@ không gửi. Các phiên nhắn nhau bằng thư, chỉ qua hộp thư zemory, 
   `SendMessage` tới phiên khác, dù gọi bằng tên, tiêu đề, mã phiên hay địa chỉ `uds:`, và nêu lệnh gửi thư (Do 6).
 - `zemory msg send` từ chối thư tới một repo trên máy này, trừ khi có một trong các điều sau: trả lời một lá thư (`--reply <id>`) · dòng đầu khớp
   `Need <repo>: <task>` · một phiên của repo đó đã từng viết cho phiên này, nên máy coi thư là lời trả lời repo đó (Do 1, 2).
+- `zemory next` không cho chuyển phiên khi còn lá thư đã đọc mà chưa có thư chốt, và nêu từng lá. Một lá được tính khi dòng đầu là
+  `Need <repo>:` hoặc có dòng tự nó đặt câu hỏi; thư tự nói không cần đáp, thư của người dùng và của bên chấm luật không tính. Câu trả lời mở đầu bằng
+  `Not done yet` chỉ cho chuyển phiên khi mã thư có trong `04_TODO.md` (Do 2).
+- Hook Stop giữ cuối lượt một lần cho mỗi lá như vậy và nêu tên nó (Do 2).
 - Do 3, 4, 5; judgment: tin có liên quan tới bên nhận không, phần nào của ai, và lúc nào tới điểm bàn giao, đọc từ việc đã làm.
 
 ## Liên kết
