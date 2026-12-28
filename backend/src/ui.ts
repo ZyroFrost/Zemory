@@ -2771,6 +2771,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       if (!repo) return json(res, { sessions: [] });
       const { busyRepos, busySessions } = await import("./memory/session-live.js");
       const { listInbox, listOutbox, repoKey } = await import("./memory/mail.js");
+      const { ranAlone } = await import("./modules/chat/sessions.js");
       const busy = busySessions();
       // a letter woke this repo (no prompt hook for that turn): the repo's newest session HERE is the one working
       const repoBusy = busyRepos().get(repo) ?? null;
@@ -2786,7 +2787,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const sessions = found.map((s) => {
         const sid = String(s.sessionId);
         const since = busy.get(sid) ?? (repoBusy && sid === newestHere ? repoBusy : null);
-        return { ...s, busy: Boolean(since), busySince: since };
+        return { ...s, busy: Boolean(since), busySince: since, run: String(s.host ?? "").toLowerCase() === me && s.source === "claude-code" && ranAlone(sid) };
       });
       // what the person wrote to this repo lately: the chat places each letter in the thread at its time (a letter is not a
       // prompt, so the session's record never holds it as one), and marks the ones newer than the last message as waiting

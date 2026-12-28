@@ -6,7 +6,7 @@
 // The same states feed the company view (company.js). The room of the reviewer of the laws holds no talk but its reviews (zReviews, plan/46 §7).
 var zRooms = (function () {
   var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000;
-  var treeAt = 0, tails = {}; // when the Projects tree was read · repo -> how many messages are read
+  var treeAt = 0, tails = {}, chosen = {}; // when the Projects tree was read · repo -> how many messages are read · repo -> the session the person picked to read
   var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
@@ -64,7 +64,7 @@ var zRooms = (function () {
   /** A live session on screen, by its own record at once; what the memory holds of it comes after. */
   function seat(repo, id, title) { cache[repo] = { session: { sessionId: id, host: zLive.host(), title: title, messages: 0, endedAt: '' }, thread: {}, mail: (cache[repo] || {}).mail }; }
   /** A repo with an open session shows that one, and stays with it while it is open. */
-  function sit(repo) { var v = zLive.of(repo)[0]; if (v && !live(repo)) seat(repo, v.session, v.name); }
+  function sit(repo) { var v = zLive.of(repo)[0]; if (v && !live(repo) && !chosen[repo]) seat(repo, v.session, v.name); }
   function word(st) { return st === 'unknown' ? '…' : t(st === 'off' ? 'rm.off' : 'ag.ss_' + st); }
 
   /** One row of the panel: a dot, a name, the state in words (left out where the group's title says it). */
@@ -91,6 +91,7 @@ var zRooms = (function () {
     var r = room(), one = r.members[0], v = r.members.length === 1 && live(one);
     el('rmTitle').textContent = r.name;
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
+    el('rmPast').style.display = r.members.length === 1 && !r.p && one ? '' : 'none';
     el('rmEdits').style.display = r.members.length === 1 && session(one) ? '' : 'none';
     el('rmFiles').style.display = v ? '' : 'none';
     el('rmTerm').style.display = v && v.own && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
@@ -163,10 +164,10 @@ var zRooms = (function () {
     // what a live session says comes from its record at once: the memory is read again now and then only
     if (live(repo) && old.tail === tail && !zSend.owes(repo) && Date.now() - old.read < REREAD) return mail.then(function (l) { old.mail = l; });
     return zGet('/chat/sessions?repo=' + encodeURIComponent(repo)).then(function (r) {
-      var here = (r.sessions || []).filter(function (s) { return low(s.host) === low(r.host); }), names = mineOf(open, repo).map(function (x) { return x.name; });
+      var here = (r.sessions || []).filter(function (s) { return low(s.host) === low(r.host) && !s.run; }), names = mineOf(open, repo).map(function (x) { return x.name; });
       var find = function (f) { return here.filter(f)[0]; };
       if (cache[repo] !== was) return; // a session came to be shown meanwhile: the next look is its own
-      var s = live(repo) ? find(function (x) { return x.sessionId === old.session.sessionId; }) || old.session : find(function (x) { return names.indexOf(x.title) >= 0; }) || here[0] || (r.sessions || [])[0];
+      var s = (r.sessions || []).filter(function (x) { return x.sessionId === chosen[repo]; })[0] || (live(repo) ? find(function (x) { return x.sessionId === old.session.sessionId; }) || old.session : find(function (x) { return names.indexOf(x.title) >= 0; }) || here[0] || (r.sessions || []).filter(function (x) { return !x.run; })[0]);
       if (!s) { cache[repo] = { none: true }; return; }
       var sig = [s.messages, s.endedAt].join('|'), same = old.session && old.session.sessionId === s.sessionId;
       if (same && old.tail === tail && !zSend.owes(repo) && old.sig === sig) return mail.then(function (l) { old.mail = l; old.session = s; old.read = Date.now(); });
@@ -249,10 +250,17 @@ var zRooms = (function () {
   zAsk.start(refresh);
   zBox.start({ view: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); } });
   zFiles.start(function () { var ms = room().members, s = ms.length === 1 && session(ms[0]); return s ? s.sessionId : ''; });
+  /** Another session of the repo takes the place on screen: one just opened, or the one the person picked. */
+  function took(repo, id) { delete chosen[repo]; delete tails[repo]; seat(repo, id, ''); draw(); refresh(); }
+  zPast.start({
+    repo: function () { var r = room(); return r.members.length === 1 && !r.p ? r.members[0] : ''; }, nameOf: nameOf, opened: took,
+    now: function (repo) { var s = session(repo); return s && s.sessionId; },
+    pick: function (repo, s) { chosen[repo] = s.sessionId; delete tails[repo]; cache[repo] = { session: s, thread: {}, mail: (cache[repo] || {}).mail }; draw(); refresh(); },
+  });
   zSend.start({
     members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
     /** A line opened a new session: its talk takes the place of the closed one's. */
-    moved: function (repo, id) { seat(repo, id, ''); },
+    moved: took,
   });
   return {
     people: people,

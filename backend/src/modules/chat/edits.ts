@@ -66,6 +66,7 @@ async function repoOf(session: string): Promise<Repo | null> {
   }
   return { ...known.get(session)!, record };
 }
+export const rootOf = async (session: string): Promise<string> => (await repoOf(session))?.root ?? "";
 const names = async (root: string, ...args: string[]): Promise<string[]> => ((await git(root, "ls-files", "-z", ...args)) ?? "").split("\0").filter(Boolean);
 
 export async function edits(session: string): Promise<Answer> {
