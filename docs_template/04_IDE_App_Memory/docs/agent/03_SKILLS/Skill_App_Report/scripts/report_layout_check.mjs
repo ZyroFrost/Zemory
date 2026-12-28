@@ -501,13 +501,44 @@ export const RULES = [
       if (!lead || box(lead).height < gap - 8) return 'a label moved ' + Math.round(gap) + ' px from its point has no leader to it (' + txt(l) + ')';
     }
     return true;`),
-  rule('rp-axis-labels', 'the names of an axis (data-rp-tick) never cover each other, on every chart: flat, slanted, wrapped, or the chart scrolls; still too close, only every k-th name is written (v29 gate of v28 §16, Dashboard Cons_Gate_102 §16)', `
+  rule('rp-axis-labels', 'the names of an axis (data-rp-tick) never cover each other, on every chart: flat, slanted, wrapped, or the chart scrolls; still too close, only every k-th name is written (v29 gate of v28 §16, Dashboard Cons_Gate_102 §16); and no name runs past an edge of its panel (v107)', `
+    // (v107) how far a name is drawn past its panel. What is drawn is the part its words and its own box share (a name cut with
+    // "…" ends at its box). A box that scrolls holds what it scrolls through, a box that cuts holds what it shows.
+    const past = (t, v) => {
+      const g = document.createRange(); g.selectNodeContents(t);
+      const w = g.getBoundingClientRect(), o = box(t), p = box(v);
+      const b = {left: Math.max(o.left, w.left), right: Math.min(o.right, w.right), top: Math.max(o.top, w.top), bottom: Math.min(o.bottom, w.bottom)};
+      let left = p.left, right = p.right, rolls = false, across = false;
+      for (let s = t.parentElement; s; s = s.parentElement) {
+        const st = getComputedStyle(s), q = box(s), z = q.width / (s.offsetWidth || q.width) || 1, a = q.left + (s.clientLeft || 0) * z;
+        if (/auto|scroll/.test(st.overflowY) && s.scrollHeight > s.clientHeight + 1) rolls = true;
+        if (!across && /auto|scroll/.test(st.overflowX) && s.scrollWidth > s.clientWidth + 1) {
+          const from = a - s.scrollLeft * z; across = true;
+          if (s === v) { left = from; right = from + s.scrollWidth * z; } else { left = Math.max(left === p.left ? from : left, from); right = Math.min(right === p.right ? from + s.scrollWidth * z : right, from + s.scrollWidth * z); }
+        } else if (!across && s !== v && st.overflowX !== 'visible' && s.clientWidth) {
+          if (s.clientWidth <= 1) return null;   // words for a screen reader only
+          if (st.textOverflow === 'ellipsis') { b.left = Math.max(b.left, a); b.right = Math.min(b.right, a + s.clientWidth * z); }
+          else { left = Math.max(left, a); right = Math.min(right, a + s.clientWidth * z); }
+        }
+        if (s === v) break;
+      }
+      return Object.entries({left: left - b.left, right: b.right - right, top: rolls ? 0 : p.top - b.top, bottom: rolls ? 0 : b.bottom - p.bottom}).find(([, px]) => px > .5) || null;
+    };
+    const out = [];
+    for (const v of vis()) {
+      if (v.parentElement.closest('[data-rp-visual]')) continue;
+      for (const t of v.querySelectorAll('[data-rp-tick]')) {
+        const far = drawn(t) && txt(t) && past(t, v);
+        if (far) { out.push('the axis name "' + txt(t).slice(0, 20) + '" runs ' + far[1].toFixed(1) + ' px past the ' + far[0] + ' edge: ' + name(v)); break; }
+      }
+      if (out.length) break;
+    }
     for (const v of vis()) {
       const ts = [...v.querySelectorAll('[data-rp-tick]')].filter(t => drawn(t) && txt(t)).map(t => [t, shape(t)]);
       for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++)
-        if (meet(ts[i][1], ts[j][1])) return 'two names of an axis cover each other (' + txt(ts[i][0]).slice(0, 20) + ' · ' + txt(ts[j][0]).slice(0, 20) + '): ' + name(v);
+        if (meet(ts[i][1], ts[j][1])) return ['two names of an axis cover each other (' + txt(ts[i][0]).slice(0, 20) + ' · ' + txt(ts[j][0]).slice(0, 20) + '): ' + name(v), ...out].join(' | ');
     }
-    return true;`),
+    return out[0] || true;`),
   rule('rp-bar-gap', 'the columns of a column chart never touch: a tight chart makes its columns thinner, never closer (v29 gate of v28 §17)', `
     for (const v of vis().filter(v => v.dataset.rpAxis === 'column' || v.querySelector('[data-rp-axis=column]'))) {
       const ms = [...v.querySelectorAll('[data-rp-mark]')].filter(m => drawn(m) && box(m).width >= 1 && !m.closest('.bar-row')).map(m => box(m)).sort((a, b) => a.left - b.left);
@@ -1744,7 +1775,9 @@ export const SELF_TEST = {
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="column" style="width:300px"><h6 data-rp-title>Cột sát</h6><div class="bars" data-rp-body style="gap:0">` +
     [1, 2, 3].map(n => `<i data-rp-mark data-tip="Tuần: W${n}\\nBill: ${n}" style="height:${n * 20}px;background:rgb(61, 126, 191)"></i>`).join('') + `</div>` +
     `<div style="position:relative;height:24px">${[10, 16].map(x => `<span data-rp-label style="position:absolute;top:4px;left:${x}px;font-size:10px;transform:rotate(-45deg)">1.2${x}</span>`).join('')}</div>` +
-    `<div style="position:relative;height:30px"><span data-rp-tick style="position:absolute;left:10px;font-size:10px">Tuần một dài</span><span data-rp-tick style="position:absolute;left:40px;font-size:10px">Tuần hai dài</span></div></div>` +
+    `<div style="position:relative;height:30px"><span data-rp-tick style="position:absolute;left:10px;font-size:10px">Tuần một dài</span><span data-rp-tick style="position:absolute;left:40px;font-size:10px">Tuần hai dài</span>` +
+    // (v107) an axis name drawn past the right edge of its panel
+    `<span data-rp-tick style="position:absolute;left:280px;font-size:10px;white-space:nowrap">Outside every group</span></div></div>` +
     `<div class="card" data-rp-visual="chart" style="width:300px;height:200px"><h6 data-rp-title>Phóng to</h6><button class="rp-focus-btn" aria-pressed="true">-</button>` +
     `<div data-rp-body style="display:none">${bars(3, 'rgb(46, 156, 122)')}</div></div></div>` +
     // (v97) a line fixed at 40 px stands at 90 [rp-heights-fixed]

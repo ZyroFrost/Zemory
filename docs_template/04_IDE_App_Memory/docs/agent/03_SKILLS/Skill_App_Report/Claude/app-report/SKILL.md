@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 106
+version: 107
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v106 #4db6a61dc14d
+from: _Store/03_SKILLS/Skill_App_Report @v107 #0c07a1482feb
 ---
 
 # app-report — the report pages of an app
@@ -147,7 +147,10 @@ from: _Store/03_SKILLS/Skill_App_Report @v106 #4db6a61dc14d
 - **The names of an axis never cover each other** (v28, 19/11, Dashboard Cons_Gate_102 §16), on every chart. The ladder,
   the first that fits: one line across → slanted 45° → wrapped across, three lines at most → wrapped and slanted → the chart
   grows wider and scrolls sideways (its width capped, app-base). Once it scrolls a long name slants too; still too close,
-  only every k-th name is written and the ones left out are in the tip. A name never makes its column wider. [rp-axis-labels]
+  only every k-th name is written and the ones left out are in the tip. A name never makes its column wider.
+  No name runs past an edge of its panel, a slanted one at the end of the axis included: with no room left it goes flat on
+  several lines, then is cut with "…" at the edge, whole in the tip (v107). Names carry `data-rp-tick`: the check reads no
+  other text, so a chart without it is not judged. [rp-axis-labels]
 - **Columns never touch** (v28, §17): the columns of one group take 70 % of the group's room; a tight chart makes its
   columns thinner, never closer. [rp-bar-gap]
 - **The figures over the columns never stack** (v28, §17): a figure that would cover one already shown is hidden and stays
@@ -377,7 +380,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v106 #4db6a61dc14d
 | `data-rp-fixed` | each panel line of a page whose heights are fixed in code: the height in px it was given (v97) | [rp-heights-fixed] |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | items · a Top N visual · the count that exists | [rp-topn] |
 | `data-rp-label` | a data label | [rp-label] [rp-bar-values-apart] |
-| `data-rp-tick` | each name of an axis (v29) | drawn shapes apart [rp-axis-labels] |
+| `data-rp-tick` | each name of an axis (v29) | drawn shapes apart, inside the panel [rp-axis-labels] |
 | `data-rp-pct` = `up` · `down` · `share` | each % (card line, label, cell) | [rp-pct-*] |
 | `data-rp-target` = the % (as 85) | a % against a target | its band colour [rp-target-graded] |
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | a value coloured by its level | one colour per level [rp-value-colour] |
