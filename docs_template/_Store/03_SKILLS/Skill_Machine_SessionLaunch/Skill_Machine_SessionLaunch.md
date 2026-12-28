@@ -1,16 +1,16 @@
 ---
 id: Skill_Machine_SessionLaunch
 name: session-launch
-version: 5
+version: 6
 type: process
 machine: true
-description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open a terminal on the repo's newest session with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".
+description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open the repo's newest session, in a terminal or hidden on zemory's Chat page as the setting says, with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".
 ---
 
 # session-launch — open a session in another repo, hand it the task
 
 A request that belongs to another repo (Rule_Gate_44: a session works only in its own repo) is not done from here: it is
-handed to a session OF that repo. This skill opens that session in a terminal and gives it the task as its first message,
+handed to a session OF that repo. This skill opens that session, in a terminal or hidden on zemory's Chat page, and gives it the task as its first message,
 so the person does not have to open it and type the task.
 
 ## Rules that never bend
@@ -178,6 +178,22 @@ for `Repo_Check`, `DB-ERP_Claude_…` for `_DB_ERP`; the folder keeps its name. 
 after the task (`Live_check.mjs cổng 5191 Harvest`, 24/11) - that name is its address in `ListAgents` and its window title,
 and `zemory peers --fix` later fixes only the stored title, not the live name.
 
+**Terminal or Zemory** (the person 28/12): the setting "Agents open sessions in" of zemory's System page says where an opened session
+shows. One command reads it, runs the checks of steps 2 and 3 with the guard's own judge, names the session and opens it:
+
+`zemory agent open --to <Repo or its path> --say "<first message>"`   (`--dry` = say what would open, open nothing)
+- The person said where for this one ("mở bằng terminal", "mở bằng zemory") ⇒ add `--by terminal` or `--by zemory`: their word wins
+  over the setting, for that one launch. Nobody said ⇒ no `--by`.
+- **Zemory** = a hidden session: no window, read and written to on the Chat page. The command prints its session id and pid.
+  Chat off or failing ⇒ it opens in a terminal and says why: pass that line on to the person.
+- It refuses (exit 1, the reason printed) ⇒ do what the reason says: a live session gets the task by letter; a session that is spent and not
+  closed is opened with `--to-close`, its message only to write the task into `04_TODO.md`, run harness-session-close, then `zemory next`.
+  Never go round a refusal with the block below.
+- A hidden session at rest for 15 minutes ends by itself. It asked something and ended before the answer ⇒ the same command again with the
+  answer as `--say`: it resumes that session.
+- The block below is for a machine whose zemory has no `agent open`, and for several sessions at once on the person's word (the guard's
+  flag speaks for that block only).
+
 ```powershell
 $repo = 'D:\Workspace\...\<Repo>'
 $name = ((Split-Path $repo -Leaf) -replace '^_+', '' -replace '_', '-') + '_Claude_' + (Get-Date -Format 'd-M-yyyy')
@@ -243,6 +259,8 @@ Start-Process $wt -ArgumentList "-w new new-tab --title $name -d `"$repo`" claud
     and keeps waiting.
 
 ## Step 6 — Prove it arrived
+- A hidden session (Zemory) has no window: the proof is its transcript below and its first letter; what it shows is read on the Chat page. The lines
+  on titles, spinners and windows are for a terminal.
 - Proof = the window's task title with a spinner (below), then its first letter (a question or the result). Its name in `ListAgents` is the `--name` given at launch
   (without one, the task title: `Deploy_linux.ps1 theo Rule_Gate_76 v3`, CRM 24/11), and it may be missing from `ListAgents` for a long time
   (CRM: absent at 14:40, its full report arrived after its ~24 min deploy) - absence is not failure while the window works.
@@ -274,6 +292,8 @@ Start-Process $wt -ArgumentList "-w new new-tab --title $name -d `"$repo`" claud
 - Then the next repo of the list, if any - only after step 8 closed this one (one opened session alive at a time, unless the person allowed more).
 
 ## Step 8 — Close it only after its books are written
+- A hidden session (Zemory) has no window and no place: books written and the session idle, measured the same way ⇒ stop its claude process by
+  the pid the command printed, or let it end by itself after 15 minutes at rest. No `place.ps1`, no window check.
 - You close only a session YOU opened (Rule 4): its work is done and measured (step 7), or the person says to close it.
   A session the person opened, or another session opened, is never closed by you - tell the person, they decide.
   'khoan' / 'wait' stops a close at once.
