@@ -174,7 +174,7 @@ export function keeperPrompt(name: string, marks: Mark[]): string {
     "This is a hidden run: no person sits at it and nobody answers. A notice that the last session of this repo is not closed holds a session with a person,",
     "not this run (Rule_Gate_106_ResumeUnclosed): the machine looked that no session is at work here. Go on with the marks.",
     "Change files with the Edit tool only: a shell write into docs/agent is blocked, an Edit of the ledger, of a plan or of a Cons.md is not.", "",
-    "A dead path whose file now lies in attic/ or docs/archive/: read the sentence first. It tells of the past ⇒ point it at the retired file. It says what runs or",
+    "A dead path whose file was deleted, or lies in attic/ or docs/archive/ now: read the sentence first. It tells of the past ⇒ point it at the retired file, or say in which commit it went. It says what runs or",
     "holds now ⇒ find the code that took the job over (git log of the old file, a search for its table, route or setting) and name that file, with the words around",
     "it brought in line. Never call a retired file the running one; no successor found ⇒ leave the mark and say so.", "",
     ...shown.map((m, i) => `${i + 1}. ${m.kind}: ${m.text}`), ...(mine.length > shown.length ? [`… and ${mine.length - shown.length} more: the same check prints them.`] : []), "",
