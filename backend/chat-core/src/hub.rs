@@ -69,10 +69,11 @@ impl Hub {
     /// Is this talk on somebody's screen now?
     pub fn is_read(&self, session: &str) -> bool { self.lock().read.get(session).is_some_and(|t| t.elapsed() < OPEN) }
     /// The watch sleeps here: a page that opens a talk ends the sleep at once, also when it asked while the watch was still on its round.
-    pub fn rest(&self, t: Duration) {
+    /// Tells whether something stirred it.
+    pub fn rest(&self, t: Duration) -> bool {
         let mut s = self.lock();
         if !s.stirred { s = self.stir.wait_timeout(s, t).unwrap_or_else(|e| e.into_inner()).0; }
-        s.stirred = false;
+        std::mem::take(&mut s.stirred)
     }
     pub fn wake(&self) { self.lock().stirred = true; self.stir.notify_all(); }
     /// Every session was looked at once more.

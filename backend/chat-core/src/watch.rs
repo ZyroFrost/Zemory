@@ -6,6 +6,9 @@ use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, Orde
 
 const STAND: Duration = Duration::from_millis(700);
 const BLIND: Duration = Duration::from_secs(30); // a console that cannot be reached (another user, a window of VS Code) is tried again this often
+/// The register, the hidden sessions and the lines on their way are asked for this often, and at once when something stirs. Asked on every round
+/// of a talk on screen they were most of what this program cost.
+const LISTS: Duration = Duration::from_millis(500);
 struct Seat { live: Live, next: Instant, screen: Value, odd: Option<Instant>, asleep: bool }
 
 /// What the page gets of one session: the register's words and the screen's, in one piece.
@@ -26,15 +29,20 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
     t.hub.waits(t.keep.waits());
     let mut land = Land::start(&t.keep, &t.hub);
     let mut tails = HashMap::<String, Tail>::new(); // kept when a session ends: one that wakes goes on in the same record
+    let (mut lives, mut own, mut listed, mut stirred) = (vec![], vec![], Instant::now(), true);
     loop {
-        let (page, own) = (t.hub.open_page(), t.keep.own());
-        let lives = if page || !own.is_empty() { register.list() } else { vec![] };
+        let (page, due) = (t.hub.open_page(), stirred || listed.elapsed() >= LISTS);
+        if due {
+            listed = Instant::now();
+            own = t.keep.own();
+            lives = if page || !own.is_empty() { register.list() } else { vec![] };
+        }
         let gone: Vec<String> = seats.iter().filter(|(k, s)| !lives.iter().any(|l| l.session == **k && l.pid == s.live.pid)).map(|(k, _)| k.clone()).collect();
         for k in gone { seats.remove(&k); t.hub.end(&k); }
-        land.round(&t.home, &t.keep, &t.hub); // before the messages go out: a page that gets one knows where it was typed
+        if due || land.waits() { land.round(&t.home, &t.keep, &t.hub); } // before the messages go out: a page that gets one knows where it was typed
         let now = Instant::now();
         let mut next = now + Duration::from_secs(if page { 1 } else { 5 });
-        for l in lives.into_iter().filter(|l| l.cli) {
+        for l in lives.iter().filter(|l| l.cli) {
             let (ours, read) = (own.iter().any(|(p, _)| *p == l.pid), t.hub.is_read(&l.session));
             if !page && !ours { continue; }
             let seat = seats.entry(l.session.clone()).or_insert_with(|| Seat { live: l.clone(), next: now, screen: Value::Null, odd: None, asleep: false });
@@ -43,7 +51,7 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
                 if let Some(x) = tails.get_mut(&l.session) { t.hub.messages(&l.session, x.read()); }
             }
             // a talk that comes on screen is looked at now, whatever its beat was
-            let pace = Duration::from_millis(match (read, seat.screen["busy"] == true) { (true, true) => 80, (true, false) => 150, _ if page => 1000, _ => 5000 });
+            let pace = Duration::from_millis(match (read, seat.screen["busy"] == true) { (true, true) => 80, (true, false) => 200, _ if page => 1000, _ => 5000 });
             if seat.next <= now || (read && seat.next > now + pace) {
                 match t.eye.ask(json!({ "op": "look", "pid": l.pid, "again": stale.remove(&l.pid) })) {
                     Ok(v) if v["same"] == true && !seat.screen.is_null() => seat.next = now + pace,
@@ -58,8 +66,8 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
             seat.live = l.clone();
             let typing = t.typing.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
             let tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
-            t.hub.view(&l.session, view(&l, &seat.screen, ours, typing, tuning));
-            next = next.min(seat.next).min(now + if read { Duration::from_millis(80) } else { Duration::from_secs(1) });
+            t.hub.view(&l.session, view(l, &seat.screen, ours, typing, tuning));
+            next = next.min(seat.next).min(now + if read { pace } else { Duration::from_secs(1) });
         }
         if page { t.hub.round(); }
         if sleepers.elapsed() > Duration::from_secs(5) {
@@ -75,6 +83,6 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
                 }
             }
         }
-        t.hub.rest(next.saturating_duration_since(Instant::now()).max(Duration::from_millis(20)));
+        stirred = t.hub.rest(next.saturating_duration_since(Instant::now()).max(Duration::from_millis(20)));
     }
 }

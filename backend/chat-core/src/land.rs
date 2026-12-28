@@ -44,6 +44,8 @@ impl Land {
         for l in keep.landed() { hub.landed(told(&l, &l.uuid)); }
         Land::default()
     }
+    /// Is a line still looked for? Then every round looks.
+    pub fn waits(&self) -> bool { !self.tails.is_empty() }
     pub fn round(&mut self, home: &Path, keep: &Keep, hub: &Hub) {
         let want = keep.missing();
         self.tails.retain(|s, _| want.iter().any(|l| l.session == *s));
