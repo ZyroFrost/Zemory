@@ -2,11 +2,11 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 25
+version: 26
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v25 #21507eae5135
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v26 #442e5fe9c43c
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -47,7 +47,8 @@ command. History is never rewritten or destroyed without asking first.
   assembling writes them through a shell, so the transcript never names them.
 - Reply door: a line of the agent's own text that asks whether to commit (a question naming a commit, with no push, no
   delete and no commit hash on the line) is blocked at the next tool call, and at the end of the turn by the Stop hook, with
-  this law. A line asking about a push or a delete passes: those do ask (Do 1).
+  this law, also when another law already blocked the end of that turn once. A line asking about a push or a delete passes:
+  those do ask (Do 1).
 - Guard hook `hook.cjs`: a `git commit` with `-a` (alone or bundled, `-am`) or `--all`, in this repo or another, is blocked:
   it sweeps in what another session is editing; `git commit --only <paths>` passes (Do 5). The guard's block of `git add -A`
   with no path named, of `git add .` and of a commit in another repo without `.allow-outside` holds the same step from the other side.

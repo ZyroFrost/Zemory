@@ -1,5 +1,5 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -39,8 +39,8 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
   của HS mà phiên đã ghi kéo theo các bản sao của nó trong mọi bộ (`docs/agent/…` · `.claude/skills/<name>` · `installs` của
   nó): việc dựng bộ ghi chúng qua shell, nên transcript không bao giờ nêu tên chúng.
 - Cửa trả lời: một dòng agent tự viết hỏi có nên commit không (câu hỏi nêu commit, không có push, không có xoá và không có mã
-  commit trên dòng) bị chặn ở lệnh công cụ kế tiếp, và ở cuối lượt bởi hook Stop, kèm luật này. Dòng hỏi về push hay xoá thì
-  qua: những việc đó phải hỏi (Do 1).
+  commit trên dòng) bị chặn ở lệnh công cụ kế tiếp, và ở cuối lượt bởi hook Stop, kèm luật này, kể cả khi cuối lượt đó đã bị một luật
+  khác chặn một lần. Dòng hỏi về push hay xoá thì qua: những việc đó phải hỏi (Do 1).
 - Hook của guard `hook.cjs`: `git commit` có `-a` (đứng riêng hay gộp, `-am`) hoặc `--all`, ở repo này hay repo khác, bị chặn:
   nó gom cả việc phiên khác đang sửa; `git commit --only <đường>` thì qua (Do 5). Guard chặn lệnh thêm cả cây vào git (`git add -A` không ghi đường dẫn, `git add .`) và chặn
   commit vào repo khác khi chưa có `.allow-outside`, giữ cùng bước đó từ phía kia.

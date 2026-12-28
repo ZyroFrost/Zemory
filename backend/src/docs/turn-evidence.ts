@@ -257,13 +257,22 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
   }
 }
 
-/** The Stop hook's answer: a block decision once per turn, nothing otherwise (fail-open on any error). */
+/** Asks a law has already answered. A block for another law leaves `stop_hook_active` on for the whole rest of the chain, however much
+ *  work follows it (28/12: a block for a missing check, 53 minutes of work, then a reply that asked whether to commit went out unjudged):
+ *  these are judged in the chain too, each once - `mark` opens its reason, and stands in the turn's own records once it was given. */
+const ANSWERED: Array<{ on: "commitask"; mark: string; judge: (reply: string) => string | null }> = [
+  { on: "commitask", mark: "Rule_Gate_50_Git: this reply asks whether to commit", judge: replyCommitAsk },
+];
+
+/** The Stop hook's answer: a block decision once per turn, and once for each ask of ANSWERED in what follows it; nothing otherwise
+ *  (fail-open on any error). */
 export function stopDecision(
   payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown; last_assistant_message?: unknown; session_id?: unknown },
   ownGates: string[] = [],
   checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; claimed?: boolean; quiet?: boolean; doors?: (reply: string) => string | null } = { evidence: true },
 ): string {
-  if (payload.stop_hook_active === true) return "";
+  const held = payload.stop_hook_active === true;
+  if (held && !ANSWERED.some((a) => checks[a.on])) return "";
   const p = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
   if (!p) return "";
   try {
@@ -275,7 +284,7 @@ export function stopDecision(
     const onDisk = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback || checks.commitask ? replyThisTurn(text) : "";
     const reply = handed && !onDisk.includes(handed.trim()) ? (onDisk ? onDisk + "\n" : "") + handed : onDisk;
     const last = handed || (root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply);
-    const why = [
+    const why = held ? ANSWERED.map((a) => (checks[a.on] && !text.includes(a.mark) ? a.judge(last) : null)).filter((x): x is string => Boolean(x)) : [
       checks.evidence ? turnEvidence(text, ownGates, root, last) : null,
       checks.vocab ? replyVocab(last) : null,
       checks.defer ? replyDeferral(last, typedThisTurn(text) + (/"skill"\s*:\s*"(?:harness-)?session-close"|<command-name>\/?(?:harness-)?session-close</.test(text) ? "\nsession-close" : "")) : null,
