@@ -149,13 +149,19 @@ function resumeId(cmd) {
 }
 // A new launch while the repo's newest session is not spent ⇒ that session (resume it). A resume into a spent session ⇒ that
 // session with the reason, so the launch is refused. Only transcripts count: a folder with no transcript has no context to read.
+// A run nobody sat at (claude -p: the harness keeper, a handed-down agent) is kept for its history and is never the session of the
+// repo: 28/12 a department resumed the keeper's run as "the newest session" and the warehouse stood still for 80 minutes on that run's
+// budget line. A person who went on in it makes it theirs. A transcript that names no entrypoint is a person's.
+function nobodySat(file) {
+  try { const t = fs.readFileSync(file, "utf8"); return /"entrypoint":"sdk-/.test(t) && !/"entrypoint":"(?!sdk-)/.test(t); } catch { return false; }
+}
 function resumable(cmd, repo, pdir, now) {
   if (!pdir || !repo) return null;
   const resuming = isResume(cmd);
   const want = resuming ? resumeId(cmd) : null;
   // the project folder is the repo path with every character outside [A-Za-z0-9] turned into '-'; its tail is the repo
   const tail = ("-" + repo.replace(/[^A-Za-z0-9]/g, "-")).toLowerCase();
-  let best = null;
+  let best = null, run = null;
   let dirs = [];
   try { dirs = fs.readdirSync(pdir).filter((d) => d.toLowerCase().endsWith(tail)); } catch { return null; }
   for (const d of dirs) {
@@ -170,10 +176,13 @@ function resumable(cmd, repo, pdir, now) {
         const full = path.join(pdir, d, f);
         const said = lastAnswerAt(st.size, (n) => { const fd = fs.openSync(full, "r"), b = Buffer.alloc(n); try { fs.readSync(fd, b, 0, n, st.size - n); } finally { fs.closeSync(fd); } return b.toString("utf8"); });
         if (!said && !want) continue; // no answer in it: nothing to go back to
-        if (!best || said > best.mtime) best = { file: full, id, mtime: said || st.mtimeMs, size: st.size };
+        if (best && said <= best.mtime) continue;
+        if (nobodySat(full)) { if (!run || said > run.mtime) run = { id, mtime: said }; continue; }
+        best = { file: full, id, mtime: said || st.mtimeMs, size: st.size };
       } catch { /* gone meanwhile */ }
     }
   }
+  if (resuming && run && (!best || run.mtime > best.mtime)) return { id: run.id, title: "", mb: 0, at: new Date(run.mtime), run: true, person: resumable("claude", repo, pdir, now) };
   if (!best) return null;
   const mb = best.size / 1048576;
   const spent = spentOf(best.file);
@@ -225,7 +234,10 @@ function judge(cmd, pr, sdir, pdir, now) {
   if (!opened.length && !inRepo.length && !prior && !fault) return null;
   const why = [];
   if (fault) why.push("  - " + fault + ".");
-  if (prior && prior.resuming) {
+  if (prior && prior.run) {
+    why.push("  - this resumes " + launch.repo + " session " + prior.id + ", a hidden run nobody sat at (the harness keeper or another agent), kept only for its history => " +
+      (prior.person ? "resume the session of the person: claude --resume " + prior.person.id : "open a new session (no --resume / --continue)") + ". There is no flag for this block.");
+  } else if (prior && prior.resuming) {
     why.push("  - this resumes " + launch.repo + " session " + prior.id + ", and that session is spent: " + prior.spent +
       ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. There is no flag for this block.");
   } else if (prior) {
