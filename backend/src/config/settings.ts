@@ -74,6 +74,8 @@ interface ZConfig {
   pathsWatch?: boolean;
   /** plan/45 §10 - the Chat page writes straight into the live sessions (default). Off ⇒ by letters, as before. */
   chatLive?: boolean;
+  /** plan/45 §6f - where a session opens that an agent opens in another repo: a terminal window (default) or hidden, on the Chat page. */
+  agentOpens?: AgentOpens;
   /** Whether the person was ASKED about the shortcuts (Start Menu + Desktop) at install. It only means "asked", NOT
    *  "created" - asked and answered NO is still never asked again. This flag is the only thing that keeps
    *  the install offer from turning into a nagging reminder. */
@@ -202,6 +204,7 @@ function write(c: ZConfig): void {
   writeJsonAtomic(path, c);
 }
 
+export type AgentOpens = "terminal" | "zemory";
 /** An on/off setting: what it is when nobody ever set it, and how it is saved. */
 type Flag = "syncAttachments" | "repoStdCheck" | "pathsWatch" | "shortcutPrompted" | "chatLive" | "autostart" | "autoRepoUpdate" | "autosync" | "realtime" | "scheduler";
 const flag = (key: Flag, first: boolean): boolean => read()[key] ?? first;
@@ -579,6 +582,12 @@ export function getChatLive(): boolean {
 }
 export function setChatLive(on: boolean): void {
   setFlag("chatLive", on);
+}
+
+/** Where an agent opens a session of another repo (plan/45 §6f). A value nobody knows counts as the default. */
+export const getAgentOpens = (): AgentOpens => (read().agentOpens === "zemory" ? "zemory" : "terminal");
+export function setAgentOpens(to: AgentOpens): void {
+  write({ ...read(), agentOpens: to });
 }
 
 /** Whether the shortcuts were asked about at install (see `shortcutPrompted`). Default NOT YET. */

@@ -1,6 +1,6 @@
 //! The door of zemory-chat: a few JSON calls on 127.0.0.1, answered only to the daemon that holds the key. One thread a call, for a page may
 //! hold `events` open for 20 seconds; nothing else ever connects.
-use chat_core::talk::Talk;
+use chat_core::{start::Start, talk::Talk};
 use serde_json::{Value, json};
 use std::{io::{Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, thread, time::Duration};
 
@@ -60,7 +60,7 @@ fn call(path: &str, q: &Value, t: &Talk) -> Option<Value> {
         "/answer" => t.answer(q),
         "/tune" => t.tune(q),
         "/window" => t.window(session, q["show"] == true),
-        "/open" => match t.open(q["cwd"].as_str().unwrap_or(""), q["resume"].as_str()) { Ok(l) => { t.hub.wake(); json!({ "ok": true, "session": l.session, "pid": l.pid }) } Err(e) => e },
+        "/open" => match t.open(q["cwd"].as_str().unwrap_or(""), q["resume"].as_str(), &Start { name: q["name"].as_str().unwrap_or(""), say: q["say"].as_str().unwrap_or(""), bypass: q["bypass"] == true }) { Ok(l) => { t.hub.wake(); json!({ "ok": true, "session": l.session, "pid": l.pid }) } Err(e) => e },
         _ => return None,
     })
 }

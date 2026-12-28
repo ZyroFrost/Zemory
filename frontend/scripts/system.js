@@ -31,7 +31,9 @@
     {k:'procs',grp:'f.grpSync',n:'f.procs',kind:'check',feat:'procs',act:'sweep',doc:'f.doc.procs'},
     // Background runs (Rule_Gate_102 v9): what the daemon watches now; a stalled run colours the row.
     {k:'runs',grp:'f.grpSync',n:'f.runs',kind:'check',feat:'runs',doc:'f.doc.runs'},
-    {k:'chatLive',grp:'f.grpSync',n:'f.chatLive',kind:'toggle',to:'chat',ep:'/set-chat-live',get:function(m){return !!m.chatLive;},doc:'f.doc.chatLive'}
+    {k:'chatLive',grp:'f.grpSync',n:'f.chatLive',kind:'toggle',to:'chat',ep:'/set-chat-live',get:function(m){return !!m.chatLive;},doc:'f.doc.chatLive'},
+    // plan/45 §6f: one of two, never on or off. Zemory chosen while Chat is off ⇒ a warning: sessions open in a terminal then.
+    {k:'agentOpens',grp:'f.grpSync',n:'f.agentOpens',kind:'pick',ep:'/set-agent-opens',picks:['terminal','zemory'],doc:'f.doc.agentOpens'}
   ];
   /** The word on the badge — ONE vocabulary: switch/automatic ⇒ On/Off · the rest ⇒ Healthy/Warning/Off (pillTxt in core). */
   function badgeWord(state,f){
@@ -42,6 +44,7 @@
   function sysStatus(f){
     var m=Z.mem||{},a=Z.auto||{},vec=m.vectors||{},drive=m.drive||{},st=m.storage||{},s=Z.status||{};
     if(f.kind==='toggle')return {on:f.get(m)?'on':'dim',txt:f.get(m)?t('sys.on'):t('sys.off')};
+    if(f.kind==='pick')return {on:m[f.k]==='zemory'&&m.chatLive===false?'warn':'on',txt:''};
     if(f.kind==='auto')return {on:a[f.auto]?'on':'dim',txt:a[f.auto]?t('sys.on'):t('sys.off')};
     if(f.kind==='check'){if(f.watch&&m[f.watch.key]===false)return {on:'dim',txt:t('sys.off')};var c=(Z.checks||{})[f.feat];return c?{on:c.state,txt:pillTxt(c.state)}:{on:'dim',txt:'…'};}
     // Vector HEALTH = "is anything embedding the backlog", NOT "backlog = 0" (user 2026-08-29: the store takes
@@ -69,7 +72,7 @@
       return '<button class="btn '+(has?'sm':'primary sm')+'" data-sys-digest="1">'+(has?'↻ '+t('sys.buildMissing'):'⚙ '+t('sys.buildNow'))+'</button>';}
     // The switch is NO longer here (2026-09-10: the switches stand at the right edge of the list panel and replace the button in the detail panel) —
     // see `sysSwitch()`. Two places controlling one state are two places to drift.
-    if(f.kind==='toggle'||f.kind==='auto')return '';
+    if(f.kind==='toggle'||f.kind==='auto'||f.kind==='pick')return '';
     if(f.kind==='check'){var w=f.watch?((Z.mem||{})[f.watch.key]!==false):null;
       if(w===false)return '';
       var re='<button class="btn sm" data-sys-check="'+f.feat+'">↻ '+t('sys.recheck')+'</button>';
@@ -87,6 +90,8 @@
    *  Carries exactly the data-attrs the old handler understands (`data-sys-toggle`/`data-sys-auto` + `data-on` = the TARGET state). */
   function sysSwitch(f){
     var on,attr;
+    if(f.kind==='pick'){var now=(Z.mem||{})[f.k]||f.picks[0];
+      return '<span class="seg sys-sw" role="group" aria-label="'+stdEsc(t(f.n))+'">'+f.picks.map(function(x){return '<button type="button" class="'+(x===now?'on':'')+'" aria-pressed="'+(x===now)+'" data-sys-pick="'+f.k+'" data-to="'+x+'">'+stdEsc(t(f.n+'.'+x))+'</button>';}).join('')+'</span>';}
     if(f.kind==='toggle'){on=!!f.get(Z.mem||{});attr='data-sys-toggle="'+f.ep+'"';}
     else if(f.kind==='auto'){on=!!(Z.auto||{})[f.auto];attr='data-sys-auto="'+f.auto+'"';}
     else if(f.kind==='check'&&f.watch){on=(Z.mem||{})[f.watch.key]!==false;attr='data-sys-toggle="'+f.watch.ep+'"';}
@@ -143,6 +148,10 @@
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.sys-sw'))return;var li=e.target.closest?e.target.closest('#sysList [data-sysfeat]'):null;if(li){sysSel=li.dataset.sysfeat;renderSystem();}});
   document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('[data-sys-digest]'):null;if(!b)return;var o=b.textContent;b.textContent=t('st.buildingDigest');b.disabled=true;
     zPost('/memory-digest').then(function(r){return zGet('/memory-status?fresh=1').then(function(m){renderMem(m);renderSystem();});}).catch(function(){b.textContent=o;b.disabled=false;});});
+  document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('[data-sys-pick]'):null;if(!b)return;
+    var f=FEATURES.filter(function(x){return x.k===b.dataset.sysPick;})[0],prev=(Z.mem=Z.mem||{})[f.k];Z.flagsAt=Z.flagsAt||{};
+    Z.mem[f.k]=b.dataset.to;Z.flagsAt[f.k]=Date.now();renderSystem();
+    zSave(f.ep+'?to='+b.dataset.to,function(){Z.mem[f.k]=prev;delete Z.flagsAt[f.k];renderSystem();});});
   // 🧹 Clean up spare processes (2026-09-12). The click = permission to CLOSE; the machine decides "busy, then leave it" itself
   // (see `/sweep-procs`), the surface must NOT pass `busy` down — letting the surface decide opens the way for a
   // click to cut into a running web scan. The result is said RIGHT on the button: how many closed, or why not.

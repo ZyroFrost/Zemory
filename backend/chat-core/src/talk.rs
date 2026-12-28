@@ -1,7 +1,7 @@
 //! What the person does to a session from the page, done to its console the way they would do it at the terminal: write a line, stop the
 //! turn, answer a question, show the window. Every one looks at the screen first, and reads the register right before the keys go in, so
 //! nothing is typed into another session, into a question, or on top of words left in the box.
-use crate::{eye::Eye, hub::Hub, keep::{Keep, Line, now_ms}, land::{is_line, letters}, live::{Live, Register}, record, win};
+use crate::{eye::Eye, hub::Hub, keep::{Keep, Line, now_ms}, land::{is_line, letters}, live::{Live, Register}, record, start::Start, win};
 use serde_json::{Value, json};
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::Mutex, thread::sleep, time::{Duration, Instant}};
 
@@ -115,7 +115,7 @@ impl Talk {
             None if win::free_mb() < ROOM_MB => return json!({ "ok": true, "wait": "ram" }),
             None => {
                 let Some(cwd) = record::file_of(&self.home, "", &l.session).and_then(|f| record::cwd_of(&f)) else { return no("folder") };
-                (self.open(&cwd, (l.open == "resume").then_some(l.session.as_str())), 25_000)
+                (self.open(&cwd, (l.open == "resume").then_some(l.session.as_str()), &Start::default()), 25_000)
             }
         };
         if let Ok(x) = &live && x.session != l.session { self.keep.moved(&l.client, &x.session); }
@@ -152,12 +152,12 @@ impl Talk {
     }
 
     /// Opens a session in a hidden console, the old one again or a new one, and waits until the register names it.
-    pub fn open(&self, cwd: &str, resume: Option<&str>) -> Result<Live, Value> {
-        if let Some(l) = resume.and_then(|r| self.find(r)) { return Ok(l); } // somebody opened it meanwhile
+    pub fn open(&self, cwd: &str, resume: Option<&str>, start: &Start) -> Result<Live, Value> {
+        if let Some(l) = resume.and_then(|r| self.find(r)) { return if start.say.is_empty() { Ok(l) } else { Err(no("live")) }; } // somebody opened it meanwhile: it never got the first message
         if !Path::new(cwd).is_dir() { return Err(no("folder")); }
         let id = resume.filter(|r| r.len() == 36 && r.chars().all(|c| c.is_ascii_hexdigit() || c == '-'));
         if resume.is_some() != id.is_some() { return Err(no("session")); }
-        let line = format!("\"{}\"{}", self.claude, id.map(|i| format!(" --resume {i}")).unwrap_or_default());
+        let line = format!("\"{}\"{}{}", self.claude, id.map(|i| format!(" --resume {i}")).unwrap_or_default(), start.words());
         // what one session tells the programs it starts would make the new one its child
         let of_session = |k: &str| {
             let k = k.to_uppercase();
@@ -250,7 +250,7 @@ impl Talk {
                 sleep(Duration::from_millis(100));
             }
         }
-        let done = self.open(&l.cwd, Some(&l.session));
+        let done = self.open(&l.cwd, Some(&l.session), &Start::default());
         self.hub.wake();
         match done { Ok(n) => json!({ "ok": true, "shown": false, "session": n.session, "pid": n.pid }), Err(why) => why }
     }

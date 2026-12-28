@@ -9,6 +9,8 @@
 //   runs [--all] [--last <n>] · run <id>          the run ledger (this repo's runs, or every run)
 //   accept <id> · return <id> --why "<>"          the upper node measured the result again (Do 4)
 //   stop <id>                                     stop a run
+//   open --to <repo> --say "<first message>"     a session in another repo, in a terminal or on the Chat page as the setting says (plan/45 §6f)
+//        [--by terminal|zemory] [--to-close] [--dry]
 //   exec <id>                                     (internal) the hidden run itself, started by the runner
 import { findProjectRoot } from "../core/config.js";
 import { approve, give, reject, verdict } from "../modules/agents/handoff.js";
@@ -18,6 +20,7 @@ import { execRun, stopRun } from "../modules/agents/runner.js";
 import { getRun, listRuns, type Run } from "../modules/agents/runs.js";
 import { listTemplates, ownTemplate } from "../modules/agents/templates.js";
 import { buildTree, repoAgents, type TreeNode } from "../modules/agents/tree.js";
+import { launch, machine, plan } from "../modules/chat/launch.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
 const capOf = (usd: number): string => (usd > 0 ? `$${usd}` : "no cap");
@@ -26,10 +29,11 @@ const USAGE = [
   "usage: zemory agent tree | ls | show <agent>",
   '       zemory agent give --to <child|self> [--agent <name>] --goal "<>" --inputs "<>" --done "<>" --return "<>" --budget <usd> [--window] [--need-mb <n>]',
   '       zemory agent approve <id> | reject <id> [--why "<>"]',
+  '       zemory agent open --to <repo> --say "<first message>" [--by terminal|zemory] [--to-close] [--dry]',
   "       zemory agent runs [--all] [--last <n>] | run <id>",
   '       zemory agent accept <id> | return <id> --why "<>" | stop <id>',
 ];
-const VALUE_FLAGS = new Set(["--to", "--agent", "--goal", "--inputs", "--done", "--return", "--budget", "--need-mb", "--why", "--last"]);
+const VALUE_FLAGS = new Set(["--to", "--agent", "--goal", "--inputs", "--done", "--return", "--budget", "--need-mb", "--why", "--last", "--say", "--by"]);
 
 const here = (): string => {
   const root = findProjectRoot(process.cwd());
@@ -95,6 +99,15 @@ export async function cmdAgent(args: string[]): Promise<void> {
     });
     console.log(`zemory agent give - run ${run.id}: ${run.from} → ${run.to}${run.agent ? `/${run.agent}` : ""}, waiting for the person's approval`);
     console.log("  The person approves it on the Projects page, or says so and the session runs `zemory agent approve " + run.id + "`.");
+    return;
+  }
+  if (verb === "open") {
+    const w = machine(), l = plan({ to: flagValue(rest, "--to") ?? "", say: flagValue(rest, "--say") ?? "", by: flagValue(rest, "--by"), toClose: rest.includes("--to-close") }, w);
+    const what = `${l.name} in ${l.root} (${l.resume ? `resumes ${l.resume}` : "a new session"})`;
+    if (rest.includes("--dry")) return void console.log(`zemory agent open - would open ${what} by ${l.by}; nothing was opened`);
+    const r = await launch(l, w);
+    if (r.note) console.log(`zemory agent open - ${r.note}`);
+    console.log(`zemory agent open - ${what} opened ${r.by === "zemory" ? `on the Chat page, hidden: session ${r.session}, pid ${r.pid}` : "in a terminal window of its own"}`);
     return;
   }
   if (verb === "approve" && id) {

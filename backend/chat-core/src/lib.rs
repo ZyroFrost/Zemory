@@ -8,6 +8,7 @@ pub mod land;
 pub mod live;
 pub mod record;
 pub mod screen;
+pub mod start;
 pub mod talk;
 pub mod tune;
 pub mod watch;

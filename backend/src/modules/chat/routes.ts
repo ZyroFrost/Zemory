@@ -18,7 +18,7 @@ import { askChat, views, type Answer } from "./core.js";
 import { edits, fileOf } from "./edits.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
-import { openNew } from "./sessions.js";
+import { openFor, openNew } from "./sessions.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
 
@@ -52,6 +52,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     const cwd = (await views()).find((v) => v.session === session)?.cwd;
     return typeof cwd === "string" ? words(cwd) : { ok: false, why: "closed" };
   }
+  if (p === "/chat/launch") return req.method !== "POST" || req.headers[PHONE_HEADER] !== undefined ? { ok: false, why: "phone" } : (await openFor(req)) ?? NO_LIVE;
   if (req.method !== "POST" || !/^\/chat\/(stop|window|set|attach|new)$/.test(p)) return null;
   if (!fromPerson(req.headers)) return { ok: false, error: NOT_THE_PERSON };
   if (p === "/chat/new") return (await openNew(session)) ?? NO_LIVE;

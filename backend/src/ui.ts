@@ -280,7 +280,7 @@ import {
   getP2pEnabled as getP2pEnabledSync,
 } from "./config/settings.js";
 import { slotOfIdentity } from "./memory/webslots.js";
-import { getChatLive, getPathsWatch, setChatLive, setPathsWatch } from "./config/settings.js";
+import { getAgentOpens, getChatLive, getPathsWatch, setAgentOpens, setChatLive, setPathsWatch } from "./config/settings.js";
 import { getShortcutPrompted, setShortcutPrompted } from "./config/settings.js";
 import { type ScopeLane, markConnectionsStale, scopeTree, toggleLane } from "./memory/scope.js";
 import { hooksInstalled, installHooks, readContextState, uninstallHooks } from "./memory/capture-hook.js";
@@ -1457,6 +1457,7 @@ function liveFlags(): Record<string, unknown> {
     rerank: getRerankSetting(),
     pathsWatch: getPathsWatch(),
     chatLive: getChatLive(),
+    agentOpens: getAgentOpens(),
     scope: getScopeSetting(),
     lang: getLang(),
   };
@@ -4125,6 +4126,12 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     if (p === "/set-chat-live") { // plan/45 §10: off ⇒ the Chat page goes by letters
       setChatLive(u.searchParams.get("on") === "1");
       return json(res, { ok: true, chatLive: getChatLive() });
+    }
+    if (p === "/set-agent-opens") { // plan/45 §6f: where a session an agent opens in another repo stands
+      const to = u.searchParams.get("to");
+      if (to !== "terminal" && to !== "zemory") return json(res, { ok: false, error: "to=terminal|zemory" });
+      setAgentOpens(to);
+      return json(res, { ok: true, agentOpens: getAgentOpens() });
     }
     if (p === "/channel-status") {
       // Machine-to-machine channel (plan/24 §5). READ only — opens no socket, probes nothing.
