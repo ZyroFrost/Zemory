@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_Reset
 name: machine-reset
-version: 4
+version: 5
 type: process
 machine: true
 description: Restart the machine without losing the open Claude Code sessions - save every live session and the place of its Windows Terminal window, have every session pause at a safe point WITHOUT closing, reboot, then resume each session (same conversation) in its own window at the place it had. Machine-level skill, owned by no repo; the session the person talks to runs it. Use when the person wants to reboot or reset the machine while sessions are open. Vietnamese triggers - "reset máy", "khởi động lại máy", "restart máy", "reset máy rồi mở lại", "lưu các phiên rồi mở lại".
@@ -10,7 +10,7 @@ description: Restart the machine without losing the open Claude Code sessions - 
 # machine-reset — reboot without losing the open sessions
 
 A reboot kills every claude.exe. This skill keeps each session's conversation and window: before the reboot it saves them and
-pauses every session; after it, it resumes each one where it stood. The person decided (17/12/2026): every session opens
+pauses every session; after it, it resumes each one where it stood. Every session opens
 again exactly as it was when it stopped, since the next request may come at any time; it is closed only when the person says
 so.
 

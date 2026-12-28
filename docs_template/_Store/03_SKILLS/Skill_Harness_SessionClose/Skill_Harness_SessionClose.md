@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 44
+version: 45
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -276,9 +276,10 @@ the handover.
   together with `flow.json`: a `zemory` command the text names that the flow neither runs nor leaves to the agent, or a step
   the text does not name, makes `zemory next` refuse with the difference.
 - Past its close point — the threshold setting's share of where its model compacts, keeping 80k tokens for the close — the
-  Stop hook tells the session to close: finish the work in hand, run this skill, then `zemory next`. It says so once per stop
-  chain and again after 20 minutes while the close is owed (also when a compaction came first), never to a turn that ends with
-  a question to the person; the person's word stops it.
+  machine tells the session to close: finish the work in hand, run this skill, then `zemory next`. It says so at three doors:
+  the end of a turn (once per stop chain, again after 20 minutes while the close is owed, never to a turn that ends with a
+  question to the person) · right after a compaction that came before the close · the next message the person types (not a
+  notice of the host, not a letter). A `/clear` already waiting for this session ⇒ no door speaks. The person's word stops it.
 - Never cutting work: the work in hand is carried to its end and measured before the books, and no new work is opened beside
   it; a run of its own still alive is waited for. Only work that waits on something outside the session (the person, another
   repo, a scheduled run) is written as `[~]` with what it waits for and the next step. `zemory next` refuses while a wrapped
