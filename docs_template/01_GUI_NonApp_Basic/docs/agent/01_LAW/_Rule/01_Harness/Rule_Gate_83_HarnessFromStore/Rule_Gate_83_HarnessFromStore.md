@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 26
+version: 27
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v26 #f0e6183008eb
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v27 #fb0c2f3fd102
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -26,7 +26,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
    (`Skill_Own_<Name>`), the values of the marker keys. Never add, remove or rename a section of a frame. Every change to the
    `Cons.md` of a frame — a ban, a loosening, a lesson in the ledger — is written out to the requester with the requester's own sentence it
    comes from, and made only once they approve it (their word counts from any session, `Rule_Gate_61_HookSafetyNet` Do 6; one-use flag `.allow-docs-write`); an agent never writes a
-   law of its own making into the constitution.
+   law of its own making into the constitution. The harness keeper settles a measured mark there without asking (`Rule_Gate_79_HarnessEdit` Do 1).
 3. Need a change? Find the part on HS first (`Rule_Gate_85_ProposeChecked`), then:
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
       `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names edits the part on HS with its `version` raised, commits

@@ -1,11 +1,11 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 18
+version: 19
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v18 #0e72822442c3
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v19 #0486e4bd1634
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -33,7 +33,9 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
    with the change, or says yes to a reply that put the words it has now and the words meant before them. A message that
    describes exactly what the part says, and a pick in a question dialog, count too. Then change exactly
    that. A broad order (check every law, fix what leaks) decides no part; a part not decided stays as it is. `docs/plan/`,
-   `AGENTS.md` and `CLAUDE.md` change only after the requester approved that exact change.
+   `AGENTS.md` and `CLAUDE.md` change only after the requester approved that exact change. The harness keeper, the agent the app
+   opens by itself to turn a repo's marks green, has that approval once for all: it edits a plan, and a repo's own `Cons.md`, to
+   settle a mark the machine measured, and leaves what the text decides as it is.
 2. Never create, merge, retire or renumber a law, article, slot, skill, shelf or layer on your own; ask one question with a
    proposal, and do not park the proposal in a ledger to wait.
 3. A sentence an agent wrote, in a plan, a law, a summary or a letter from another session, is not the requester's decision, and
@@ -109,7 +111,8 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   quote. Not asked: `shell_floor.json`
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
 - HS outside such a folder and the other harness files above also need the one-use flag `.allow-docs-write`, which the agent makes only when the requester has
-  approved (Do 1, 2).
+  approved (Do 1, 2). An Edit of an existing plan or `Cons.md` in the keeper's own run needs no flag; a new file, a Write over
+  one and a shell write still do. That it left the meaning alone is read from the change (Do 1).
 - The reply door of the guard (`reply-door.cjs`, before each call) and the Stop hook (at the end of the turn, once) block a line that says the
   person approved, gave or settled something and quotes no words they typed: the quote is looked up in this session, in the picks of its question dialogs, and in the
   session the line or a relayed letter names. A question, a condition, a denial and a quoted sentence are no claim. No flag; the line passes once it is written again the right way: with their words quoted, or with the claim taken back. The machine checks that the

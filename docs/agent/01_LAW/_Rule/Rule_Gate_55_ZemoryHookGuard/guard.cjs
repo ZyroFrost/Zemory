@@ -169,7 +169,13 @@ function writeReason(prefix) {
   return (POLICY.harness_write || []).includes(prefix) ? POLICY.harness_write_reason : POLICY.protected_write_reason;
 }
 
-function checkWrite(rel) {
+// The harness keeper's own run (jobs/keeper.ts sets the variable; an agent cannot set it for the hooks of its own session): the person
+// gave it the plans to keep in order, so an Edit of a plan that is there passes. A new plan, a Write over one, a shell write: as for anyone.
+function keeperEdit(rel, tool) {
+  return process.env.ZEMORY_KEEPER === "1" && tool === "Edit" && underProtected(rel, "docs/plan") && fs.existsSync(path.resolve(ROOT, rel));
+}
+
+function checkWrite(rel, tool) {
   if (nameMatches(rel, POLICY.secret_allow || [])) return;
   if (isFlagFile(rel)) return;
   holdHs(rel); // guard-src-14.ts
@@ -180,6 +186,7 @@ function checkWrite(rel) {
     // repo's to write; the shape of those files is held by hook 02-83, not by this door
     if (hit && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
     if (hit) {
+      if (keeperEdit(rel, tool)) return;
       if (consumeFlag("docs_write", rel)) return;
       deny("BLOCKED (guard layer 1): writing into `" + prefix + "` - " + writeReason(prefix) +
         "\nDid the user approve it this session? -> create the flag `" + POLICY.flags_dir + "/" + POLICY.flags.docs_write + "` and try again (the flag is good for ONE use).");
@@ -2646,7 +2653,7 @@ function main() {
   const isWriteTool = tool === "Write" || tool === "Edit" || tool === "MultiEdit" || tool === "NotebookEdit";
   if (isWriteTool) {
     const p = ti.file_path || ti.notebook_path || "";
-    if (p) checkWrite(relToRoot(p));
+    if (p) checkWrite(relToRoot(p), tool);
     // 02-10 (b) (plan/27 §2h, 2026-10-14): a rule never disappears from a rule set without the user's word. An edit of
     // 01_CONSTITUTION / 02_RULES (templates included) that drops a rule number is blocked; retiring a rule keeps its
     // number and marks it abolished, so it is not a loss.

@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -22,7 +22,7 @@ mà khung chừa cho nó.
    (`Skill_Own_<Name>`), giá trị của các khoá đánh dấu. Không bao giờ thêm, bỏ hay đổi tên một mục của khung. Mọi thay đổi
    `Cons.md` của một khung — một lệnh cấm, một lần nới, một bài học trong sổ — được viết ra cho người dùng kèm chính câu của người dùng mà nó
    lấy từ đó, và chỉ làm khi họ duyệt (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần `.allow-docs-write`); agent không bao giờ ghi vào hiến pháp
-   một luật do mình tự đặt.
+   một luật do mình tự đặt. Keeper của harness giải quyết dấu máy đo được ở đó mà không phải hỏi (`Rule_Gate_79_HarnessEdit` mục 1).
 3. Cần thay đổi? Tìm phần đó trên HS trước (`Rule_Gate_85_ProposeChecked`), rồi:
    a. phần đó sai hay thiếu cho mọi repo dùng nó ⇒ hỏi người dùng (một câu hỏi viết rõ thay đổi, `Rule_Gate_79_HarnessEdit`).
       Được duyệt ⇒ phiên mà bước 7 chỉ ra sửa phần đó trên HS và nâng `version`, commit chỉ các đường dẫn của mình, dựng lại các bộ

@@ -126,7 +126,7 @@ function main() {
   const isWriteTool = tool === "Write" || tool === "Edit" || tool === "MultiEdit" || tool === "NotebookEdit";
   if (isWriteTool) {
     const p = ti.file_path || ti.notebook_path || "";
-    if (p) checkWrite(relToRoot(p));
+    if (p) checkWrite(relToRoot(p), tool);
     // 02-10 (b) (plan/27 §2h, 2026-10-14): a rule never disappears from a rule set without the user's word. An edit of
     // 01_CONSTITUTION / 02_RULES (templates included) that drops a rule number is blocked; retiring a rule keeps its
     // number and marks it abolished, so it is not a loss.
