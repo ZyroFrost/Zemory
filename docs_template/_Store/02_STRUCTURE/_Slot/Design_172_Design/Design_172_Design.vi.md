@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Design_172_Design design — giao diện dùng chung của tổ chức
@@ -30,7 +30,7 @@ _Design\
     ├── Image\
     ├── Font\
     ├── Color\         tệp màu (.json)
-    └── Effect\        clip mẫu hiệu ứng giao diện, để xem (`README.md`: mỗi clip một dòng)
+    └── Effect\        mẫu hiệu ứng giao diện: clip để xem, trang lưu về có code (`README.md`: mỗi mẫu một dòng)
 ```
 
 ## Quy tắc
@@ -43,8 +43,11 @@ _Design\
 - Bản chép được lấy và kiểm bằng skill `Skill_App_AssetsPull`: một tệp trong `frontend/assets/<loại>/` trùng tên với một tệp trong
   `_Design\Assets\<Loại>\` là bản chép (Logo → `logo/` · Icon → `icons/` · Background → `backgrounds/` · Image → `images/` ·
   Font → `fonts/` · Color → `color/`); không giữ danh sách bản chép nào bên cạnh.
-- `Effect\` giữ mẫu để xem, không phải tài nguyên để chép: app tự viết lại hiệu ứng bằng mã của mình, không lấy clip.
+- Clip trong `Effect\` là mẫu để xem, không phải tài nguyên để chép: app tự viết lại hiệu ứng bằng mã của mình, không lấy clip.
   `README.md` của nó ghi cho từng clip: hiệu ứng gì, làm bằng gì, tên gốc và code nằm ở đâu (trong video hay tệp để cạnh).
+  Một TRANG mẫu lưu về có kèm code là một thư mục riêng, `Effect\<tên>\`: `index.html` mở được không cần mạng, tệp license nằm
+  trong đó. Dòng của nó trong `README.md` ghi: có gì, code ở đâu, license, link và ngày lưu. App được chép code từ đó vào slot
+  của mình trong phạm vi license cho phép.
 - Thư mục ĐỒNG BỘ bằng Syncthing, KHÔNG phải repo git: không `git init`, không push. Mỗi tổ chức một thư mục.
 - Không nằm ở đây: báo cáo đã điền số (thuộc repo phòng ban) · giấy tờ của chủ máy với tổ chức (`_Profile\`, Profile_170).
 
