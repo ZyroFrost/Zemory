@@ -63,7 +63,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return (await askChat("/tune", { session, what, ...(to === null ? {} : { to }) }, 30_000)) ?? NO_LIVE;
   }
   if (p === "/chat/stop") return (await askChat("/stop", { session })) ?? NO_LIVE;
-  return (await askChat("/window", { session, show: q.get("on") === "1" })) ?? NO_LIVE;
+  return (await askChat("/window", { session, show: q.get("on") === "1" }, 45_000)) ?? NO_LIVE;
 }
 
 /** Was this session closed out, with nothing done after it? The one judge of a close (docs/session-closed.ts) is asked with one more change put

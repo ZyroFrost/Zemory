@@ -220,14 +220,39 @@ impl Talk {
         json!({ "ok": true })
     }
 
-    /// Shows or hides the window of a session this program opened. A terminal the person opened is theirs to show and hide.
+    /// Shows or hides the window of a session this program opened. One that stands in a terminal of the person moves out of it (`tuck`).
     pub fn window(&self, session: &str, show: bool) -> Value {
         let Some(l) = self.find(session) else { return no("closed") };
-        if !self.keep.own().iter().any(|(p, _)| *p == l.pid) { return no("not ours"); }
+        if !self.keep.own().iter().any(|(p, _)| *p == l.pid) { return if show { no("not ours") } else { self.tuck(&l) }; }
         match self.eye.ask(json!({ "op": "window", "pid": l.pid, "show": show })) {
             Ok(v) => { self.hub.wake(); json!({ "ok": true, "shown": v["shown"] }) }
             Err(e) => json!({ "ok": false, "why": "screen", "error": e }),
         }
+    }
+    /// Moves a session at rest from the person's terminal to a hidden window: it is left as they would leave it, then opened again with its talk.
+    /// Never by force: a session that works, asks, holds words in its box or does not want to end stays where it is.
+    fn tuck(&self, l: &Live) -> Value {
+        if !l.cli { return no("screen"); }
+        {
+            let Some(_hand) = self.hand(l.pid) else { return no("busy") };
+            let Ok(v) = self.eye.look(l.pid) else { return no("screen") };
+            if v["draft"].as_str().is_some_and(|d| !d.is_empty()) { return no("draft"); }
+            let idle = Register::now(&self.home, l.pid).is_some_and(|n| n.session == l.session && n.status == "idle");
+            if !idle || v["box"] != true || v["busy"] != false || !v["ask"].is_null() { return no("busy"); }
+            let _ = self.eye.text(l.pid, "/exit");
+            if self.until(l.pid, 1500, |v| v["draft"] == "/exit").is_none() || !self.same(l) { self.clear(l.pid); return no("lost"); }
+            self.key(l.pid, ENTER);
+            let end = Instant::now() + Duration::from_secs(12);
+            while win::started(l.pid).is_some() {
+                let asks = self.eye.look(l.pid).is_ok_and(|v| !v["ask"].is_null()); // work of its own still runs behind it
+                if asks { self.key(l.pid, ESC); }
+                if asks || Instant::now() > end { return no("busy"); }
+                sleep(Duration::from_millis(100));
+            }
+        }
+        let done = self.open(&l.cwd, Some(&l.session));
+        self.hub.wake();
+        match done { Ok(n) => json!({ "ok": true, "shown": false, "session": n.session, "pid": n.pid }), Err(why) => why }
     }
     /// Closes a hidden session the way a person does; its window is asked to close when that did not end it.
     pub fn leave(&self, l: &Live) -> bool {

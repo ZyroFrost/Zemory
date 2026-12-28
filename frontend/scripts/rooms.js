@@ -7,7 +7,7 @@
 var zRooms = (function () {
   var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000;
   var treeAt = 0, tails = {}, chosen = {}; // when the Projects tree was read · repo -> how many messages are read · repo -> the session the person picked to read
-  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '';
+  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '', tucking = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
@@ -94,8 +94,10 @@ var zRooms = (function () {
     el('rmPast').style.display = r.members.length === 1 && !r.p && one ? '' : 'none';
     el('rmEdits').style.display = r.members.length === 1 && session(one) ? '' : 'none';
     el('rmFiles').style.display = v ? '' : 'none';
-    el('rmTerm').style.display = v && v.own && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
-    el('rmTerm').textContent = t(v && v.shown ? 'rm.termOff' : 'rm.term');
+    el('rmTerm').style.display = v && (v.own || v.can) && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
+    el('rmTerm').textContent = t(v && !v.own ? 'rm.tuck' : v && v.shown ? 'rm.termOff' : 'rm.term');
+    el('rmTerm').disabled = !!v && !v.own && (v.state !== 'idle' || tucking === v.session); // one in a terminal of the person moves out of it at rest only
+    el('rmTerm').title = v && !v.own ? t('rm.tuckTip') : '';
     el('rmPane').classList.toggle('ro', !!r.p); // nobody writes to an agent here: it takes its work by a handoff, and the reviewer of the laws takes no orders
     el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
   }
@@ -228,6 +230,16 @@ var zRooms = (function () {
   function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); draw(); refresh(); }
   function tell(path) { zSay(path, '').catch(function () { return { ok: false }; }).then(function (r) { if (!r.ok && r.why !== 'idle') zToast(t('rm.noAns'), 'warn'); }); }
 
+  /** The session leaves its terminal and goes on, the same talk, in a hidden window. */
+  function tuck(v) {
+    zConfirm({ title: t('rm.tuck'), body: t('rm.tuckQ').replace('{n}', v.name || v.repo), okLabel: t('rm.tuck'), onOk: function () {
+      tucking = v.session; drawHead();
+      zSay('/chat/window?session=' + encodeURIComponent(v.session) + '&on=0', '').catch(function () { return { ok: false }; }).then(function (r) {
+        tucking = ''; zToast(t(r.ok ? 'rm.tuckOk' : r.why === 'busy' || r.why === 'draft' ? 'rm.tuckBusy' : 'rm.tuckNo'), r.ok ? '' : 'warn'); refresh();
+      });
+    } });
+  }
+
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.screen[data-s="chat"]')) return;
     var q = function (s) { return e.target.closest(s); }, b;
@@ -238,7 +250,7 @@ var zRooms = (function () {
     if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); zThread.older(); q('[data-more]').disabled = true; return refresh(); }
     if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) zSend.to(b.dataset.at); el('rmIn').focus(); return; }
     if ((b = q('[data-stop]'))) return tell('/chat/stop?session=' + encodeURIComponent(b.dataset.stop));
-    if (q('#rmTerm')) { var v = live(room().members[0]); return v && tell('/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); }
+    if (q('#rmTerm')) { var v = live(room().members[0]); return v && !v.own ? tuck(v) : v && tell('/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); }
     if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
     if (q('#rmSave')) return save();
     if (q('#rmDel')) { var r = room(); if (r.grp === 'made') zConfirm({ title: t('rm.del'), body: t('rm.delQ').replace('{n}', r.name), okLabel: t('rm.del'), danger: true,

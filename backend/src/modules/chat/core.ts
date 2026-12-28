@@ -42,7 +42,8 @@ function program(): string | null {
 const claudeExe = (): string =>
   [...(process.env.PATH ?? "").split(delimiter), join(homedir(), ".local", "bin")].map((d) => join(d, "claude.exe")).find((f) => existsSync(f)) ?? "";
 
-async function start(): Promise<Link | null> {
+/** `ended` = this very program is gone; another may have taken its place by then. */
+async function start(ended: () => void): Promise<Link | null> {
   const exe = process.platform === "win32" ? program() : null;
   if (!exe) return null;
   const key = randomBytes(24).toString("hex"), child = spawn(exe, [], { detached: true, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
@@ -62,7 +63,7 @@ async function start(): Promise<Link | null> {
     return null;
   }
   child.once("exit", (code) => {
-    link = null;
+    ended();
     if (code) { daemonLog(`zemory-chat ended with code ${code}: started again`); setTimeout(() => void connect(), 1000).unref(); } // 0 = it had nothing left to do
   });
   for (const x of [child, child.stdin, child.stdout] as unknown as { unref?: () => void }[]) x.unref?.();
@@ -73,7 +74,7 @@ async function start(): Promise<Link | null> {
 export function connect(): Promise<Link | null> {
   if (link) return link;
   if (Date.now() < notBefore) return Promise.resolve(null);
-  const mine: Promise<Link | null> = start().catch(() => null).then((l) => { if (!l) { notBefore = Date.now() + 60_000; if (link === mine) link = null; } return l; });
+  const mine: Promise<Link | null> = start(() => { if (link === mine) link = null; }).catch(() => null).then((l) => { if (!l) { notBefore = Date.now() + 60_000; if (link === mine) link = null; } return l; });
   return (link = mine);
 }
 
@@ -93,11 +94,11 @@ function post(l: Link, path: string, body: Answer, ms: number): Promise<Answer |
 export async function askChat(path: string, body: Answer = {}, ms = 8000): Promise<Answer | null> {
   if (!getChatLive()) return null;
   for (let turn = 0; turn < 2; turn++) {
-    const l = await connect();
+    const at = connect(), l = await at;
     if (!l) return turn ? { ok: false, why: "gone" } : null;
     const a = await post(l, path, body, ms);
     if (a !== "gone") return a ?? { ok: false, why: "late" };
-    link = null;
+    if (link === at) link = null; // several pages ask at once: only the first of them drops it, the others would end the new one
     if (!/^\/(events|send)$/.test(path)) break;
   }
   return { ok: false, why: "gone" };
