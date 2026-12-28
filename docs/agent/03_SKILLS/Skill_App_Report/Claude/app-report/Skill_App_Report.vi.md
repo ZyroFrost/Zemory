@@ -1,5 +1,5 @@
 ---
-version: 108
+version: 110
 lang: vi
 ---
 
@@ -176,6 +176,9 @@ lang: vi
   vùng đó (v44, Dashboard 30/11 ở D4: dòng hai hàng chữ, mười dòng cần 662 px, vùng chỉ 499). Điện thoại nhận theo độ rộng
   hoặc chiều cao từ 500 px trở xuống (v45, skill app-screens v2). Một màn hình đứng trước (§0): mười dòng làm trang vượt màn hình thì
   bảng chỉ hiện số dòng mà trang còn chỗ (v85); phép kiểm đo màn hình đó như rp-one-screen, trả lại phần zoom khi tỉ lệ của khung đang tắt (v101).
+- **Bảng không bao giờ hiện dưới năm dòng** (v110): bảng có từ năm dòng trở lên hiện ít nhất năm dòng trọn vẹn trong khung, dòng hai
+  hàng chữ tính là một dòng; bảng ít dòng hơn thì hiện đủ. Việc gói vừa một màn hình (§0, v85) dừng ở mức đó: bảng bị bóp dưới năm
+  dòng thì lấy chiều cao của các panel bên cạnh hoặc tách hàng (§0 bước 3-4), không cắt dòng. [rp-table-rows-floor]
 - **Cách cho bảng vừa panel** (v15, cách giữ rp-no-side-scroll): bảng rộng hơn panel ở lề của kit thì dùng lề ô hẹp; đo cả hàng
   một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì tách hàng thành ít dòng
   đều nhất mà panel nào cũng chứa trọn bảng của nó (năm panel: 3 + 2) - không bao giờ giữ tỉ lệ của report bằng cách cắt chữ;
@@ -248,12 +251,13 @@ lang: vi
   chia đều), tên xuống hai dòng, legend xuống dòng, không cắt. [rp-few-points]
 - **Không chart cột nào trống quá 30 % chiều rộng** khi đã đủ dữ liệu (cột trải ít nhất 70 % vùng vẽ; danh sách thanh xếp hạng được miễn); màn không có lỗ. Thiếu nội dung ⇒ đề xuất thêm khối với
   chủ report, không phóng to chart. [rp-fill]
-- **Top / Bottom N hiện đúng N** (phá hoà), dạng cột đứng. [rp-topn]
+- **Top / Bottom N hiện đúng N** (phá hoà), dạng cột đứng, khi chưa phóng to. [rp-topn]
 - **Top / Bottom N chỉ đứng ở trang tổng quan** (v108): trang tổng quan của board, nơi danh sách là một panel giữa nhiều panel,
   được hiện N mục đầu; mọi trang hay phần khác hiện đủ danh sách trong khung của nó (rp-table-rows-cap) - không tiêu đề Top N, không
   nút xem tất cả hay chỉ top. Phần mang tên của danh sách (Sản phẩm, Nhân viên) không phải trang tổng quan, dù nó nằm dưới trang nào.
   Trang tổng quan là gốc trang có `data-rp-overview`, hoặc trang có mục breadcrumb hiện tại hay tab đang chọn ghi đúng Tổng quan /
-  Overview. [rp-topn-overview-only]
+  Overview. Ở trang tổng quan, Top N có nút phóng to (rp-focus) và khi phóng to thì hiện đủ danh sách - mọi mục dữ liệu có
+  (`data-rp-rows`), không cắt lại N mục đầu (v109). [rp-topn-overview-only]
 - **Chart có số âm đứng trên trục 0 ở giữa** (v95, thay luật v94 vẽ số lỗ thành số dương): thanh hay cột âm mọc từ trục về một phía,
   dương về phía kia, cùng một thang; đường trục được vẽ (`data-rp-zero`), dấu giữ ở nhãn. Không bao giờ cắt một thanh về không vì số của
   nó âm. % được âm. [rp-negative-axis]

@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 108
+version: 110
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v108 #e367c54af743
+from: _Store/03_SKILLS/Skill_App_Report @v110 #499137002b28
 ---
 
 # app-report — the report pages of an app
@@ -202,6 +202,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v108 #e367c54af743
   rows as that room holds (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px, the room is 499). A phone is
   told by its width or a height of 500 px or less (v45, skill app-screens v2). One screen comes first (§0): where ten rows would push the
   page past the screen, the table shows as many as the page has room for (v85); the check reads that screen as rp-one-screen does, the zoom given back when the frame's scale is off (v101).
+- **A table never shows fewer than five rows** (v110): a table of five rows or more shows at least five whole rows in its frame,
+  a row of two lines counting as one; a table of fewer rows shows them all. The one-screen fitting (§0, v85) stops there: a table
+  squeezed under five rows takes the height from the panels beside it or the line splits (§0 steps 3-4), never the rows. [rp-table-rows-floor]
 - **How a table fits its panel** (v15, the means of rp-no-side-scroll): tight cell padding for a table wider than its panel at
   the kit's; the row measured once, its tables given the width they need only while every panel of the row still fits it (a
   donut or chart keeps 15rem), else the line splits into the fewest even lines in which every panel holds its table whole (five
@@ -277,12 +280,13 @@ from: _Store/03_SKILLS/Skill_App_Report @v108 #e367c54af743
   fourth panel there, the line split evenly), its title on two lines and its legend wrapped, never cut. [rp-few-points]
 - **No column chart leaves more than 30 % of its width empty** once full of data (its columns span 70 % of the plot; a ranked bar list is exempt); a view leaves no hole. Short of content ⇒ propose
   more blocks to the owner, never inflate a chart. [rp-fill]
-- **Top / Bottom N shows exactly N** (ties broken), as vertical columns. [rp-topn]
+- **Top / Bottom N shows exactly N** (ties broken), as vertical columns, while it is not enlarged. [rp-topn]
 - **A Top / Bottom N stands on the overview only** (v108): the board's overview page, where the list is one panel among many,
   may show its first N; every other page or part shows the whole list in its own frame (rp-table-rows-cap) - no Top N title, no
   see-all or top-only toggle. A part named after the list (Products, Staff) is no overview, whatever page it hangs under. The
   overview is the page root marked `data-rp-overview`, or the page whose current crumb or chosen tab reads `Tổng quan` / `Overview`
-  alone. [rp-topn-overview-only]
+  alone. On the overview the Top N carries its enlarge button (rp-focus) and, enlarged, shows the whole list - every item the data
+  holds (`data-rp-rows`), never the first N again (v109). [rp-topn-overview-only]
 - **A chart with a figure below zero stands on an axis in its middle** (v95, replacing v94's rule that drew a loss as a positive
   figure): a negative bar or column grows from the axis to one side, a positive one to the other, on one scale; the axis line is
   drawn (`data-rp-zero`) and the sign stays in the label. A bar is never cut to nothing because its figure is negative. A % may be
