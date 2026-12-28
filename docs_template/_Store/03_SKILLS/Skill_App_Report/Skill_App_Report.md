@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 108
+version: 109
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -276,12 +276,13 @@ description: The report pages of an app - what a page of figures, charts and tab
   fourth panel there, the line split evenly), its title on two lines and its legend wrapped, never cut. [rp-few-points]
 - **No column chart leaves more than 30 % of its width empty** once full of data (its columns span 70 % of the plot; a ranked bar list is exempt); a view leaves no hole. Short of content ⇒ propose
   more blocks to the owner, never inflate a chart. [rp-fill]
-- **Top / Bottom N shows exactly N** (ties broken), as vertical columns. [rp-topn]
+- **Top / Bottom N shows exactly N** (ties broken), as vertical columns, while it is not enlarged. [rp-topn]
 - **A Top / Bottom N stands on the overview only** (v108): the board's overview page, where the list is one panel among many,
   may show its first N; every other page or part shows the whole list in its own frame (rp-table-rows-cap) - no Top N title, no
   see-all or top-only toggle. A part named after the list (Products, Staff) is no overview, whatever page it hangs under. The
   overview is the page root marked `data-rp-overview`, or the page whose current crumb or chosen tab reads `Tổng quan` / `Overview`
-  alone. [rp-topn-overview-only]
+  alone. On the overview the Top N carries its enlarge button (rp-focus) and, enlarged, shows the whole list - every item the data
+  holds (`data-rp-rows`), never the first N again (v109). [rp-topn-overview-only]
 - **A chart with a figure below zero stands on an axis in its middle** (v95, replacing v94's rule that drew a loss as a positive
   figure): a negative bar or column grows from the axis to one side, a positive one to the other, on one scale; the axis line is
   drawn (`data-rp-zero`) and the sign stays in the label. A bar is never cut to nothing because its figure is negative. A % may be

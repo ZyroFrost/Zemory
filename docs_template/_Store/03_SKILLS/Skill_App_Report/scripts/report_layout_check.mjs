@@ -935,7 +935,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     }
     return true;`),
   rule('rp-topn', 'a Top / Bottom N visual shows exactly N items (or every item when fewer exist)', `
-    for (const v of vis().filter(v => v.dataset.rpTopn)) {
+    // (v109) an enlarged Top N shows the whole list (rp-topn-overview-only): N is counted only while it is not enlarged
+    for (const v of vis().filter(v => v.dataset.rpTopn && !v.matches('[data-rp-focused]') && !v.querySelector('.rp-focus-btn[aria-pressed="true"]'))) {
       const n = Number(v.dataset.rpTopn), items = v.querySelectorAll('[data-rp-item]').length, total = Number(v.dataset.rpRows || n);
       if (items !== Math.min(n, total)) return 'a Top ' + n + ' shows ' + items + ': ' + name(v);
     }
@@ -943,11 +944,20 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
   // (v108) a Top / Bottom N is a panel of the overview only: a page or a part of its own (Products, Staff) shows the whole list.
   // The overview is a root marked data-rp-overview, or the page whose current crumb or chosen tab reads `Tổng quan` or `Overview`
   // alone (a part reads `Tổng quan · Staff`, so it is no overview). The words are written as escapes: no Vietnamese in the code.
-  rule('rp-topn-overview-only', 'a Top / Bottom N stands on the overview page only; every other page or part shows the whole list, with no Top N title and no see-all toggle (v108)', `
+  rule('rp-topn-overview-only', 'a Top / Bottom N stands on the overview page only, with its enlarge button, and shows the whole list once enlarged; every other page or part shows the whole list, with no Top N title and no see-all toggle (v108, v109)', `
     if (!vis().length) return true;
     const OV = /^(t\\u1ed5ng quan|overview)$/i;
     const current = [...document.querySelectorAll('[aria-current="page"], [role=tab][aria-selected="true"], .page-tabs-list > li.active')].map(txt);
-    if (document.querySelector('[data-rp-overview]') || current.some(s => OV.test(s))) return true;
+    if (document.querySelector('[data-rp-overview]') || current.some(s => OV.test(s))) {
+      // (v109) on the overview a Top N can be enlarged, and enlarged it shows every item the data holds
+      for (const v of vis().filter(v => v.dataset.rpTopn && !v.parentElement.closest('[data-rp-visual]'))) {
+        const btn = v.querySelector('.rp-focus-btn'), open = v.matches('[data-rp-focused]') || (btn && btn.getAttribute('aria-pressed') === 'true');
+        if (!btn && !open) return 'a Top ' + v.dataset.rpTopn + ' on the overview has no enlarge button: ' + name(v);
+        const items = v.querySelectorAll('[data-rp-item]').length, total = Number(v.dataset.rpRows || 0);
+        if (open && total && items < total) return 'an enlarged Top ' + v.dataset.rpTopn + ' shows ' + items + ' of ' + total + ': ' + name(v) + ' - enlarged, it shows the whole list';
+      }
+      return true;
+    }
     const TOP = /^(top|bottom)\\s*\\d+(\\s|$)/i, ALL = /^(xem t\\u1ea5t c\\u1ea3|see all|ch\\u1ec9 top\\s*\\d*|top\\s*\\d+\\s*only)$/i;
     for (const v of vis()) {
       if (v.parentElement.closest('[data-rp-visual]')) continue;
