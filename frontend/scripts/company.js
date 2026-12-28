@@ -106,7 +106,7 @@ var zCompany = (function () {
 
   /* ---------- names and speech: what is written, and over whom ---------- */
   /** The name over a person: on a plate with the colour of the state, the one talked to in the colour of the panel's row; an empty desk
-   *  has its name in plain dim letters. `mails` = the letters with the one talked to, `zoom` = pixels a metre. */
+   *  has its name in plain dim letters. `mails` = the letters with the one talked to: they keep the name in sight, their number is not written (it reads as unread), `zoom` = pixels a metre. */
   function tag(m, mails, zoom) {
     var here = m.on || m.out, d = m.desk, strong = m.id === picked || m === hot, tone = !here ? c.line : asks(m) ? c.warn : m.st === 'working' ? c.ok : c.dim;
     var p = m.out ? view.at(m.x, m.y, 1.95) : here ? view.at(d.sx, d.sy, 1.95) : view.at(d.sx, d.y + .2, 1.55), x, y;
@@ -117,7 +117,7 @@ var zCompany = (function () {
     if (zoom < 24 && !here && !strong && !mails) return null; // from far away an empty desk has no name
     g.font = (here ? '600 ' : '') + c.font;
     return { m: m, x: x, y: y, bold: here, moves: !!m.path, edge: here || strong || mails ? tone : '', ink: m.id === picked ? c.main : here || strong ? c.text : c.soft,
-      text: (strong ? m.name : words.cut(g, m.name, Math.max(70, Math.round(zoom * .28) * 10))) + (mails ? ' · ' + t(m === hot ? 'rm.nMailDay' : 'rm.nMail').replace('{n}', mails) : '') };
+      text: (strong ? m.name : words.cut(g, m.name, Math.max(70, Math.round(zoom * .28) * 10))) };
   }
   function speech(m, now) {
     if (!m.top) return;
