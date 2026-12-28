@@ -96,9 +96,12 @@ function zCompanyBuild(T, plan) {
     lamp(x + 1.3, z1 - .5, 1); lamp(x1 - 1.3, z1 - .5, -1);
     if (boss) roof(boss.x - .4, boss.x + boss.w + .4, z + .4, boss.sy + .5, r.far ? 2.7 : 3.1);
   }
-  function table(t) {
-    cyl(t.x, 0, t.y, .3, .7, '#5b4a44', 12); cyl(t.x, .7, t.y, t.r, .08, '#c99a70', 28); lamps.push([t.x, t.y, 9]);
-    for (var i = 0; i < 28; i++) { var a = i / 14 * Math.PI, b = (i + 1) / 14 * Math.PI; bar(V(t.x + Math.cos(a) * t.r, .79, t.y + Math.sin(a) * t.r), V(t.x + Math.cos(b) * t.r, .79, t.y + Math.sin(b) * t.r), .05, GOLD, hot); }
+  /** The round gate people come and go by: a dark hole in the floor with a rim of light. */
+  function gate(t) {
+    cyl(t.x, .02, t.y, t.r, .03, '#140b3a', 36); lamps.push([t.x, t.y, 9]);
+    [[1, .07, GOLD], [.72, .035, '#8f7bff'], [.42, .03, '#5fd4ff']].forEach(function (o) {
+      for (var i = 0; i < 28; i++) { var a = i / 14 * Math.PI, b = (i + 1) / 14 * Math.PI, r = t.r * o[0]; bar(V(t.x + Math.cos(a) * r, .07, t.y + Math.sin(a) * r), V(t.x + Math.cos(b) * r, .07, t.y + Math.sin(b) * r), o[1], o[2], hot); }
+    });
   }
 
   /** The light that falls on every corner: the sky, the moon, the lamps near it, the shade under a desk. */
@@ -120,7 +123,7 @@ function zCompanyBuild(T, plan) {
   function light(low, sky, moon, warm, h, s, f) { return ((low + (sky - low) * h) * 1.15 + moon * s + warm * f) / Math.PI; }
 
   plan.rooms.forEach(function (r) { island(r); furnish(r); });
-  plan.bridges.forEach(bridge); table(plan.table);
+  plan.bridges.forEach(bridge); gate(plan.gate);
   Object.keys(plan.desks).forEach(function (k) { desk(plan.desks[k]); });
   var seen = {}, group = new T.Group();
   plan.net.lines.forEach(function (l) { var k = l.join(); if (!seen[k]) bar(V(l[0], .055, l[1]), V(l[2], .055, l[3]), .075, WAY, hot); seen[k] = 1; }); // the ways, just as they are walked

@@ -1,6 +1,6 @@
 // The company view of the Chat page (plan/45 §3a): who sits in which room, and the ground that follows from it. Pure, it draws nothing.
-// One unit is a metre of the picture; x runs to the right, y to the front. The room of the steward lies in the middle with the meeting
-// table; every team has an island of its own beside it, joined to the middle by a bridge; another machine is a cluster further back.
+// One unit is a metre of the picture; x runs to the right, y to the front. The room of the steward lies in the middle with the round
+// gate people come and go by; every team has an island of its own beside it, joined to the middle by a bridge; another machine is a cluster further back.
 // The agents a repo declares sit beside it (the ids with a "#"); the one who reads the changes of the laws is REVIEWER (plan/46 §7).
 var zCompanyPlan = (function () {
   'use strict';
@@ -46,6 +46,7 @@ var zCompanyPlan = (function () {
 
   /* ---------- the ground: islands joined by bridges ---------- */
   var HUB = { w: 12, d: 10 }, FAR = { w: 7, d: 6.4 }, BRIDGE = 2.8, WIDE = 1.2, SEAT = 2.7, ROW = 3, SIDE = 1.5, GAP = 1.6, RING = 2.4;
+  var GATE = { x: 0, y: 1.4, r: 1.15 }; // the round gate in the floor of the middle room
   function r2(v) { return Math.round(v * 100) / 100; }
 
   /** The lines people walk on: segments along x or y, cut wherever two of them meet or somebody turns. path(a, b) = the shortest way. */
@@ -73,12 +74,6 @@ var zCompanyPlan = (function () {
       return out.filter(function (p, k) { var q = out[k - 1], r = out[k + 1]; return !q || !r || !(q[0] === p[0] && p[0] === r[0] || q[1] === p[1] && p[1] === r[1]); }); // only the turns
     } };
   }
-  /** The places around the meeting table: where one stands, facing which way, and where it leaves the ring. */
-  function spots(t) {
-    var a = t.r + .75, b = .75, s = [[-a, -b, '+x'], [a, -b, '-x'], [-b, a, '-y'], [b, a, '-y'], [-a, b, '+x'], [a, b, '-x'], [0, -a, '+y']];
-    return s.map(function (p) { var side = Math.abs(p[0]) === a; return { at: [t.x + p[0], t.y + p[1]], dir: p[2], via: [t.x + (side ? Math.sign(p[0]) * RING : p[0]), t.y + (side ? p[1] : p[1] > 0 ? 2.8 : -3)] }; });
-  }
-
   /** One machine: the first room in the middle, the others in two columns beside it, each with a bridge of its own to the middle - straight
    *  into it where the room lies beside it, else over the walk that goes on from it. `far` = another machine: a smaller middle, no table. */
   function cluster(list, x0, y0, far, out) {
@@ -115,13 +110,13 @@ var zCompanyPlan = (function () {
     });
     if (ends[0]) { line(ring, aisle, ring, ends[0]); bridge(ring - WIDE / 2, ends[0] - WIDE / 2, ring + WIDE / 2, top); }
     if (ends[1]) { line(0, low, 0, ends[1]); bridge(-WIDE / 2, hd, WIDE / 2, ends[1] + WIDE / 2); }
-    line(0, low, 0, hd - .3);
+    if (!far) line(0, GATE.y, 0, low);
     return { name: '', x: x0, y: y0 + (aisle + low) / 2, top: y0 - hd };
   }
 
   /** The whole ground from the rooms of this machine and, for each other machine, { host, teams }: islands, bridges, desks, the ways. */
   function plan(teamList, others) {
-    var out = { rooms: [], bridges: [], desks: {}, lines: [], table: { x: 0, y: 1.4, r: 1.15 } }, stops = [];
+    var out = { rooms: [], bridges: [], desks: {}, lines: [], gate: GATE }, stops = [];
     out.clusters = [cluster(teamList, 0, 0, false, out)];
     function top() { return Math.min.apply(null, out.rooms.map(function (r) { return r.y; })); }
     (others || []).forEach(function (o, i) {
@@ -130,9 +125,9 @@ var zCompanyPlan = (function () {
       var low = Math.max.apply(null, side.rooms.map(function (r) { return r.y + r.d; })), c = cluster(o.teams, x, r2(y - low), true, out);
       c.name = o.host; out.clusters.push(c);
     });
-    out.spots = spots(out.table); out.door = [0, HUB.d / 2 - .3];
+    out.door = [GATE.x, GATE.y];
     Object.keys(out.desks).forEach(function (id) { var d = out.desks[id]; stops.push([d.sx, d.aisle], [beside(d, 1)[0], d.aisle], [beside(d, 0)[0], d.aisle]); });
-    out.spots.forEach(function (s) { stops.push(s.via); });
+    stops.push(out.door);
     out.net = net(out.lines, stops);
     out.x0 = Math.min.apply(null, out.rooms.map(function (r) { return r.x; })); out.x1 = Math.max.apply(null, out.rooms.map(function (r) { return r.x + r.w; }));
     out.y0 = top(); out.y1 = Math.max.apply(null, out.rooms.map(function (r) { return r.y + r.d; }));
@@ -141,17 +136,17 @@ var zCompanyPlan = (function () {
 
   /** Where a visitor stands at a desk: at its left (1) or its right (0). */
   function beside(desk, left) { return left ? [r2(desk.sx - 1), r2(desk.sy + .42)] : [r2(desk.sx + 1.3), r2(desk.sy - .15)]; }
-  /** Where the place `at` leaves the ways: at a desk its aisle, at the table the ring (`via`). */
-  function gate(to, at, via) { return via || [at[0], to.aisle]; }
+  /** Where the place `at` at the desk `to` leaves the ways: its aisle. */
+  function gate(to, at) { return [at[0], to.aisle]; }
   /** From the seat at `desk` to the place `at` of `to`, over the bridges only. */
-  function way(p, desk, to, at, via) { return p.net.path([desk.sx, desk.aisle], gate(to, at, via)).concat([at]); }
+  function way(p, desk, to, at) { return p.net.path([desk.sx, desk.aisle], gate(to, at)).concat([at]); }
   /** The same way home, into the seat. */
-  function back(p, desk, to, at, via) { return p.net.path(gate(to, at, via), [desk.sx, desk.aisle]).concat([[desk.sx, desk.sy]]); }
-  /** Someone whose repo is closed comes in by the door at the front of the middle room, and leaves by it. */
+  function back(p, desk, to, at) { return p.net.path(gate(to, at), [desk.sx, desk.aisle]).concat([[desk.sx, desk.sy]]); }
+  /** Whoever comes in or leaves does it by the round gate: to the place `at` of the desk `to`, its own seat too. */
   function enter(p, to, at) { return p.net.path(p.door, gate(to, at)).concat([at]); }
   function leave(p, to, at) { return p.net.path(gate(to, at), p.door); }
   /** The lit way from the middle to a seat. */
-  function lit(p, desk) { return p.net.path([p.table.x + (desk.sx < 0 ? -RING : RING), p.table.y - .75], [desk.sx, desk.aisle]); }
+  function lit(p, desk) { return p.net.path([p.gate.x + (desk.sx < 0 ? -RING : RING), p.gate.y - .75], [desk.sx, desk.aisle]); }
 
   return { REVIEWER: REVIEWER, agent: agent, teams: teams, plan: plan, beside: beside, way: way, back: back, enter: enter, leave: leave, lit: lit };
 })();

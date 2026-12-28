@@ -3,7 +3,7 @@
 // instanced meshes, one per part of the body, so forty people cost as much as one. three.js is fetched the first time the view is shown.
 var zCompanyScene = (function () {
   'use strict';
-  var T = null, ren = null, scene = null, cam = null, ctl = null, ground = null, parts = {}, ring = null, drones = [], arcs = [], plan = null, W = 0, H = 0, side = 0, slid = 0, slide = 0, goal = null, stir = 0, last = 0;
+  var T = null, ren = null, scene = null, cam = null, ctl = null, ground = null, parts = {}, ring = null, beam = null, drones = [], arcs = [], plan = null, W = 0, H = 0, side = 0, slid = 0, slide = 0, goal = null, stir = 0, last = 0;
   var SHIRT = ['#2f62ff', '#e2705f', '#2fa27c', '#9a6be0', '#d98a3a', '#2f9fb5', '#d05a92', '#6f7fb5'], HAIR = ['#2b2745', '#4a2f22', '#1d2233', '#7a5230', '#b98a4c'], SKIN = ['#f2dfcf', '#edbb93', '#d79f75', '#b77b53'];
   var SCREEN = { working: '#5c8dff', idle: '#2c4483', waiting: '#e0a42b', stuck: '#e05340', off: '#10131f' }, FACE = { '-y': 0, '+y': Math.PI, '+x': -Math.PI / 2, '-x': Math.PI / 2 };
   var TALL = 1.12, NEAR = 26, VIEW = [.56, .62, .56], mats = null; // the size of a person · how close the camera comes to one · where it looks from
@@ -45,6 +45,7 @@ var zCompanyScene = (function () {
     many('paper', new T.BoxGeometry(.32, .22, .03), 160, mats.plain); many('strip', new T.BoxGeometry(1, 1, 1), 400, mats.plain);
     many('screen', new T.PlaneGeometry(.88, .5), 160, new T.MeshBasicMaterial({ map: code(), toneMapped: false }));
     ring = new T.Mesh(new T.RingGeometry(.42, .52, 28), new T.MeshBasicMaterial({ color: '#ffd166', toneMapped: false, transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+    beam = new T.Mesh(new T.CylinderGeometry(.75, 1, 4, 28, 1, true), new T.MeshBasicMaterial({ color: '#8fd8ff', toneMapped: false, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); beam.visible = false; scene.add(beam);
     sky();
     return true;
   }
@@ -143,7 +144,10 @@ var zCompanyScene = (function () {
     var l = m.look, sit = !m.out, typing = sit && m.st === 'working' && !m.front, step = m.path ? m.gait * 3.2 : 0, want = sit ? (m.front ? Math.PI * .8 : 0) : FACE[m.dir] || 0;
     var turn = m.turn === undefined ? want : m.turn, gap = Math.atan2(Math.sin(want - turn), Math.cos(want - turn));
     m.turn = turn += gap * Math.min(1, dt * 12);
-    var base = new T.Matrix4().makeRotationY(turn).scale(V(TALL, TALL, TALL)).setPosition(m.x, sit ? -.03 : Math.abs(Math.sin(step)) * .05, m.y);
+    // in the gate: thin and drawn out while it takes them, themselves again when they step out
+    var gone = m.warp ? Math.min(.98, Math.max(0, m.warp.away ? (now - m.warp.at) / m.warp.takes : 1 - (now - m.warp.at) / m.warp.takes)) : 0;
+    if (m.warp) { beam.visible = true; beam.position.set(m.x, 2, m.y); beam.material.opacity = Math.max(beam.material.opacity, .45 * Math.sin(Math.PI * gone)); }
+    var base = new T.Matrix4().makeRotationY(turn + gone * 9).scale(V(TALL * (1 - gone), TALL * (1 + gone), TALL * (1 - gone))).setPosition(m.x, sit ? -.03 : Math.abs(Math.sin(step)) * .05, m.y);
     part('body', base, 0, .82, 0, 0, l.shirt); part('head', base, 0, 1.28, 0, 0, l.skin); part('hair', base, 0, 1.31, .01, 0, l.hair);
     [-1, 1].forEach(function (s) {
       part('arm', base, s * .2, typing ? .9 + Math.sin(now * 13 + s + l.seed) * .035 : .92, -.2, m.carry || sit ? 0 : s * Math.sin(step) * .5, l.skin);
@@ -175,7 +179,7 @@ var zCompanyScene = (function () {
     var dt = Math.min(.1, Math.max(0, now - last)), over = 0;
     last = now; glide(dt || .03); ctl.update(); // the camera glides on while the clock of the people stands
     Object.keys(parts).forEach(function (k) { parts[k].count = 0; });
-    ring.visible = false;
+    ring.visible = beam.visible = false; beam.material.opacity = 0;
     men.forEach(function (m) {
       var d = m.desk, on = m.on || m.out, st = !m.on ? 'off' : m.st, lit = color(SCREEN[st] || SCREEN.idle);
       if (st === 'working') lit = lit.clone().multiplyScalar(.92 + Math.sin(now * 5 + m.look.seed) * .08);

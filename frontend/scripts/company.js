@@ -24,7 +24,6 @@ var zCompany = (function () {
     var moved = life.set(people, tree.tree, steward, { steward: t('rm.steward'), dept: t('ag.roleDept'), other: t('rm.other') }), now = talking.join('|'), turn = now !== talk;
     if (moved) { laid = false; ways = {}; }
     life.men.forEach(function (m) { m.look = m.look || view.look(m.id, m.id === steward || m.id === m.far + '/' + steward); });
-    life.meet(talking.length > 1 ? talking : []);
     picked = talking.length === 1 ? talking[0] : '';
     mails = partners();
     if (moved || turn) { talk = now; if (!moved) beside(); }
@@ -137,7 +136,7 @@ var zCompany = (function () {
     else if (now < m.got) words.mark(g, c, m.top, '✓', c.ok);
     else if (asks(m) && !m.out && m === hot && m.q) words.say(m.top, m.q, c.warn, c.ground);
     else if (m === hot && m.note && !m.out) words.say(m.top, m.note, c.card, c.text);
-    else if (asks(m) && !m.met) words.mark(g, c, [m.top[0], m.top[1] + Math.sin(now * 3 + m.look.seed) * 1.6], m.st === 'stuck' ? '!' : '?', c.warn);
+    else if (asks(m)) words.mark(g, c, [m.top[0], m.top[1] + Math.sin(now * 3 + m.look.seed) * 1.6], m.st === 'stuck' ? '!' : '?', c.warn);
   }
 
   function draw() {
