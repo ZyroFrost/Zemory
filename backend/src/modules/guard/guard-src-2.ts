@@ -46,11 +46,39 @@ function isScratchPath(p) {
   if (!SCRATCH_DIR.test(c)) return false;
   return [os.tmpdir(), process.env.TEMP, process.env.TMP].filter(Boolean).map(canonPath).some((r) => c.startsWith(r + "/"));
 }
+// A listing narrowed by Where-Object to scratch names (\`gci $env:TEMP | ? { $_.Name -like '_scratch_*' } | Remove-Item\`) deletes those items and
+// no other: read as the -Filter it stands for. Every condition must be a plain comparison of a property, joined by -and alone: a group, a
+// call, an -or, a -not or anything else not known here leaves the whole folder as the target.
+const SCRATCH_NAME = /^\\$_\\.(?:Base)?Name\\s+-[ci]?(?:like\\s+(["'])_scratch_[\\w*.-]*\\1|match\\s+(["'])\\^_scratch_[\\w-]*\\2)$/i;
+const PLAIN_TEST = /^\\$_\\.\\w+(?:\\s+-[ci]?(?:eq|ne|lt|le|gt|ge|like|notlike|match|notmatch)\\s+(?:'[^'\\n]*'|"[^"$\`\\n]*"|\\d+(?:[kmgt]b)?|\\$(?:true|false|null)|\\(Get-Date\\)(?:\\.Add\\w+\\(-?\\d+\\))?))?$/i;
+const PIPE_DEL = /(?:^|[^\\w.-])(?:remove-item|ri|rm|rmdir|rd|del|erase)(?![\\w-])/i;
+const PIPE_KEEP = /^(?:(?:where-object|where|\\?)(?=[\\s{])|sort-object\\s+\\w+(?:\\s+-desc\\w*)?$|select-object(?:\\s+-(?:first|last|skip)\\s+\\d+)+$)/i;
+const PIPE_END = /^(?:(?:foreach-object|foreach|%)\\s*\\{\\s*)?(?:remove-item|ri|rm|rmdir|rd|del|erase)(?![\\w-])([^{}()\`]*)\\}?$/i;
+// Is every piped delete of the line fed by a listing of its own, with nothing between that swaps the items? A delete fed by anything else
+// (\`gi docs | Remove-Item\`) must not be judged by the target of the listing beside it.
+function ownListing(line) {
+  return line.split(/;|&&|\\|\\||\\n/).every((s) => {
+    const st = s.split("|").map((x) => x.trim()), k = st.findIndex((x, i) => i > 0 && PIPE_DEL.test(x));
+    if (k < 0) return true;
+    const end = PIPE_END.exec(st[k]);
+    return /^(?:get-childitem|gci|ls|dir)(?![\\w-])/i.test(st[0]) && st.slice(1, k).every((x) => PIPE_KEEP.test(x)) && Boolean(end) &&
+      !/\\$(?!(?:(?:_|psitem)(?:\\.FullName)?|true|false)(?![\\w.:\\\\/]))/i.test(end[1]) && !st.slice(k + 1).some((x) => PIPE_DEL.test(x));
+  });
+}
+function whereAsFilter(line) {
+  if (!ownListing(line)) return line;
+  return line.replace(/\\b(Get-ChildItem|gci|ls|dir)\\b([^|;&\\n{}]*)\\|\\s*(?:Where-Object|where|\\?)\\s*(?:\\{([^{};\\n]*)\\}|\\s(Name\\s+-[^|;&\\n{}]*))\\s*(?=\\|(?!\\|))/gi, (all, cmd, args, block, bareCond) => {
+    const cond = block === undefined ? "$_." + bareCond.trim() : block;
+    const parts = cond.split(/\\s-and\\s/i).map((p) => p.trim().replace(/^\\(([^()]*)\\)$/, "$1").trim());
+    return parts.every((p) => PLAIN_TEST.test(p)) && parts.some((p) => SCRATCH_NAME.test(p)) ? cmd + args + " -Filter '_scratch_*' " : all;
+  });
+}
 // The targets of the delete commands on a line, resolved to absolute paths: a quote glued to a word is dropped ("$S"/x -> $S/x),
 // a variable set in the command and $TEMP / $TMP / $env:TEMP are expanded, a relative target is taken from the folder its
 // segment runs in (cd), a Get-ChildItem -Filter is joined to its path, and the items of a pipeline ($_) are its source's.
 const DEL_VALUE_PARAMS = /^-(erroraction|warningaction|informationaction|progressaction|errorvariable|warningvariable|outvariable|pipelinevariable|exclude|credential|stream|depth)$/i;
-function deleteTargets(bare, cmds) {
+function deleteTargets(line, cmds) {
+  const bare = whereAsFilter(line);
   const expand0 = literalExpander(bare);
   const expand = (t) => expand0(t).replace(/\\$\\{?(?:env:)?(TEMP|TMP)\\}?/gi, (all, v) => process.env[v.toUpperCase()] || all);
   const folders = segmentFolders(bare, expand);

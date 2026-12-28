@@ -10,7 +10,7 @@ import { currentMemoryDb } from "../memory/db.js";
 import { COMPLAINT } from "../memory/capture-hook.js";
 import { Q } from "../memory/store/queries.js";
 import { promptMatches } from "./harness-names.js";
-import { replyCommitAsk, replyHandback, replyWaits } from "./reply-claims.js";
+import { replyCommitAsk, replyHandback, replyTempAsk, replyWaits } from "./reply-claims.js";
 import { replyDeferral, replyVocab } from "./turn-evidence.js";
 
 export interface Miss {
@@ -23,6 +23,7 @@ export interface Miss {
 
 /** The reply doors replayed on a text, by law number: each returns its block reason or null, as at the end of a turn. */
 export const REPLY_DOORS: Array<[string, (text: string) => string | null]> = [
+  ["Rule_4", (t) => replyTempAsk(t)],
   ["Rule_50", (t) => replyCommitAsk(t)],
   ["Rule_95", (t) => replyHandback(t) ?? replyWaits(t)],
   ["Rule_100", (t) => replyDeferral(t, "")],

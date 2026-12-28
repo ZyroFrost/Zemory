@@ -240,11 +240,11 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 202 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 36 |
 | 203 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 32 |
 | 204 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 23 |
-| 205 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 59 |
-| 206 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 51 |
+| 205 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 63 |
+| 206 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 54 |
 | 207 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/gate.json` | 271 |
 | 208 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md` | 73 |
-| 209 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.vi.md` | 65 |
+| 209 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.vi.md` | 66 |
 | 210 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/gate.json` | 24 |
 | 211 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 85 |
 | 212 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 75 |

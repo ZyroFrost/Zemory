@@ -15,6 +15,10 @@ const ONLY_THEM = /(đăng nhập|mật khẩu|mã otp|xác thực|password|pass
 const COMMIT_ASK = /\bcommit/iu;
 const ASKING = /(?:(?<![\p{L}])(?:không|chưa|nhé|nha|chứ|hả|ko)\s*\?|\b(?:shall|should|may|can) (?:i|we)\b|\bwant me to\b|\bdo you want\b)/iu;
 const ASK_OK = /(\bpush|đẩy|(?<![\p{L}])x[oó][áa](?![\p{L}])|\bdelete\b|\b[0-9a-f]{7,40}\b)/iu;
+const TEMP_THING = /(?<![\p{L}])(?:file|tệp|thư mục|folder|đồ|bản) tạm(?! ứng)(?![\p{L}])|_scratch_|\bscratchpad\b|\bscratch (?:file|folder)|\btemp(?:orary)? (?:file|folder|director)/iu;
+const TEMP_DEL = /(?<![\p{L}])(?:x[oó][áa]|dọn)(?![\p{L}])|\b(?:delete|remove|clean up)\b/iu;
+const TEMP_WAITS = /(?<![\p{L}])(?:bạn|anh|chị|anh\/chị) (?:phải |có |mới )?(?:cho phép|đồng ý|duyệt|gật)(?![\p{L}])/iu;
+const TEMP_THEIRS = /(?<![\p{L}])của (?:bạn|anh|chị|phiên|repo|máy|người|phòng|ai)(?![\p{L}])|(?:không|chưa) (?:phải|rõ|biết|chắc)(?![\p{L}])|(?:không|khỏi|ko) (?:cần |phải )?(?:hỏi|xin|bạn|anh|chị)(?![\p{L}])|(?<![\p{L}])tự (?:x[oó][áa]|dọn)|\b(?:not mine|another session|without asking)\b/iu;
 const prose = (s) => s.replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l));
 function replyVocab(text) {
     const prose = text.replace(/```[\s\S]*?```/g, "");
@@ -63,6 +67,18 @@ function replyCommitAsk(reply) {
         return null;
     return "Rule_Gate_50_Git: this reply asks whether to commit. A local commit is made without asking: commit now, then say " +
         "it is done with its hash; only a push or a delete is asked about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
+function replyTempAsk(reply) {
+    const said = (l) => l.replace(/"[^"\n]*"|\u201c[^\u201d\n]*\u201d/g, "");
+    const bad = prose(reply).filter((l) => {
+        const o = said(l), words = o.replace(/`[^`\n]*`/g, "");
+        return TEMP_THING.test(o) && TEMP_DEL.test(words) && (ASKING.test(words) || TEMP_WAITS.test(words)) && !TEMP_THEIRS.test(words);
+    });
+    if (!bad.length)
+        return null;
+    return "Rule_Gate_04_ScratchFiles: this reply asks whether to delete a scratch file. What the agent made to work is deleted by the agent " +
+        "without asking: delete it now, by its absolute path, and say it is done. Someone else made it, or it is not known who ⇒ say so, then ask:\n" +
+        bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 const B = "(?<![\\p{L}\\p{N}])";
 const E = "(?![\\p{L}\\p{N}])";
@@ -763,7 +779,7 @@ function lawsOn(root) {
     }
   } catch { return on; }
   for (const d of dirs) {
-    const m = /(?:^|\/)Rule_Gate_(27|50|79|95|100)_[A-Za-z]+$/.exec(d);
+    const m = /(?:^|\/)Rule_Gate_(04|27|50|79|95|100)_[A-Za-z]+$/.exec(d);
     if (!m) continue;
     let head = "";
     try { head = fs.readFileSync(path.join(base, d, path.basename(d) + ".md"), "utf8").slice(0, 400); } catch { continue; }
@@ -783,7 +799,7 @@ function check(payload, root) {
     const text = [shown, String((payload.tool_input || {}).description || "")].filter((s) => s.trim()).join("\n");
     if (!text.trim()) return null;
     const why = [on.has("27") ? replyVocab(text) : null, on.has("100") ? replyDeferral(text, said) : null,
-      on.has("95") ? replyHandback(text) : null, on.has("50") ? replyCommitAsk(text) : null,
+      on.has("95") ? replyHandback(text) : null, on.has("50") ? replyCommitAsk(text) : null, on.has("04") ? replyTempAsk(text) : null,
       on.has("79") ? replyClaimsWord(text, file) : null].filter(Boolean);
     if (!why.length) return null;
     return "BLOCKED (guard layer 1): the text shown before this call, or its description, breaks a law, and the person has read " +

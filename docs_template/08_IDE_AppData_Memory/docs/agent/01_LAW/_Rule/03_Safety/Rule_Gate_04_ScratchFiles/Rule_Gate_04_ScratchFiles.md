@@ -2,11 +2,11 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 21
+version: 22
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v21 #5ffee45cf032
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v22 #c9c398e71956
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
 
@@ -30,7 +30,8 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 5. Adding a pattern to `.gitignore` is not cleaning: the file is still on disk and still grows.
 6. Code that creates a temporary folder names it `_scratch_<name>-` and deletes it in `finally` / `after`, also on error or cancel. The test runner gathers the
    temporary folders of every child process under one parent folder per run and deletes it at the end.
-7. The session's own scratch files are deleted without asking, by absolute path.
+7. The session's own scratch files are deleted without asking, by absolute path: the person is never asked whether to. Its own = this session made
+   it (a call of this session shows it). Not known who made it ⇒ it is not its own, `Rule_Gate_10_DestructiveOps` holds.
 8. A trial run that writes outward (a file uploaded to SharePoint, a copy on the VM, a sample mail, a state file) is cleaned in the same turn wherever it wrote; list the places again to prove them clean.
 
 ## Example
@@ -49,9 +50,12 @@ deleted once used. A session keeps at most 5 scratch files at a time.
   (`mkdtemp(` · `mkdtempSync(` · `tempfile.mkdtemp(` · `TemporaryDirectory(`) with a prefix lacking `_scratch_` is blocked; a
   comment is not judged (Do 6).
 - Do 1, 3, 5; judgment: whether a file is delivered or scratch, whether a tool forces a path, and why a pattern was added to `.gitignore`, are read from the purpose of the work, not from a tool call.
-- Do 7; judgment: a permission, nothing to block - the guard of `Rule_Gate_10_DestructiveOps` lets the agent's own scratch deletes through.
+- Reply door: a line of the agent's own text that asks whether to delete a scratch file (it names a temporary file, `_scratch_` or the
+  scratch folder, a delete and an ask) is blocked at the next tool call, and at the end of the turn by the Stop hook, once, with this law. A line
+  that says someone else made it, or that who made it is not known, passes. The guard of `Rule_Gate_10_DestructiveOps` lets the deletes of
+  the session's scratch folder and of `_scratch_*` paths through (Do 7).
 - Do 8; judgment: whether a trial run that wrote outward was cleaned everywhere it wrote is read from those places, listed again.
-- Do 5, 7; no duty: they say what is not cleaning and what needs no asking.
+- Do 5; no duty: it says what is not cleaning.
 
 ## Links
 - Related: `Rule_Gate_10_DestructiveOps` — deleting goes through approval; the session's own scratch files need none (Do 2, 7)

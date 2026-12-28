@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
@@ -36,7 +36,8 @@ chỉ được đọc, không bao giờ bị đổi.
 - Guard chặn lệnh xoá trong repo (`rm` · `del` · `Remove-Item` · `git rm` · một lệnh xoá trong script) và lần sửa làm mất một số
   luật, tới khi có cờ `.allow-delete`. Miễn, không cần cờ: nháp của chính agent - thư mục nháp của phiên và mọi đường dẫn có đoạn
   `_scratch_*`, cả xoá đệ quy và glob - và các đích khác trong một thư mục tạm. Đích được đọc như shell đọc: một `cd` đứng trước,
-  dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, một biến gán trong lệnh, một `Get-ChildItem -Filter` nối ống vào `Remove-Item $_`.
+  dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, một biến gán trong lệnh, một `Get-ChildItem` lọc bằng `-Filter`, hoặc bằng `Where-Object`
+  theo tên bắt đầu bằng `_scratch_`, nối ống vào `Remove-Item $_`.
   Một lệnh bọc ngoài (`timeout 60 rm …`), một phép gán (`o=$(rm …)`) hay code đưa thẳng cho trình thông dịch (`node -e`,
   `python - <<X`) không che được lệnh xoá nào.
   Một đích không phải nháp trên cùng dòng vẫn phải hỏi (Do 2, 3, 5).

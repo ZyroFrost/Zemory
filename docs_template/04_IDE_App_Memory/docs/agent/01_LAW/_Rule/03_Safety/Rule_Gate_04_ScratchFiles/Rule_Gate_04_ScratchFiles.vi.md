@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_04_ScratchFiles — File nháp phải có đường ra
@@ -22,7 +22,8 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 5. Thêm pattern vào `.gitignore` không tính là đã dọn: file vẫn nằm trên đĩa và vẫn lớn lên.
 6. Mã tạo thư mục tạm đặt tên `_scratch_<tên>-` và tự xoá ở `finally` / `after`, kể cả khi lỗi hay bị huỷ. Bộ chạy test gom thư mục tạm của mọi tiến trình con
    vào một thư mục cha của lượt chạy và xoá khi xong.
-7. File nháp của chính phiên thì xoá không cần hỏi, bằng đường tuyệt đối.
+7. File nháp của chính phiên thì xoá không cần hỏi, bằng đường tuyệt đối: không bao giờ hỏi người dùng có xoá không. Của chính phiên = phiên này
+   tạo ra (có lệnh của phiên này cho thấy). Không biết ai tạo ⇒ không phải của phiên, theo `Rule_Gate_10_DestructiveOps`.
 8. Lượt thử ghi ra ngoài (file tải lên SharePoint, bản chép trên VM, mail mẫu, file trạng thái) được dọn ngay trong lượt ở mọi chỗ nó đã ghi; liệt kê lại các chỗ đó để chứng minh đã sạch.
 
 ## Ví dụ
@@ -41,9 +42,11 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
   `mkdtempSync(` · `tempfile.mkdtemp(` · `TemporaryDirectory(`) với tiền tố không có `_scratch_` thì bị chặn; dòng chú thích không
   bị xét (Do 6).
 - Do 1, 3, 5; judgment: file là sản phẩm giao hay nháp, công cụ có ép đường dẫn không, và vì sao thêm một mẫu vào `.gitignore`, đọc từ mục đích của việc, không từ lệnh gọi công cụ.
-- Do 7; judgment: là một quyền, không có gì để chặn - guard của `Rule_Gate_10_DestructiveOps` cho qua việc agent xoá nháp của chính nó.
+- Cửa trả lời: một dòng agent tự viết hỏi có xoá file nháp không (nêu file tạm, `_scratch_` hoặc thư mục nháp, cùng việc xoá và câu
+  hỏi) bị chặn ở lệnh công cụ kế tiếp, và ở cuối lượt bởi hook Stop, một lần, kèm luật này. Dòng nói file do người khác tạo, hoặc không biết
+  ai tạo, thì qua. Guard của `Rule_Gate_10_DestructiveOps` cho qua việc xoá thư mục nháp của phiên và các đường `_scratch_*` (Do 7).
 - Do 8; judgment: lượt chạy thử ghi ra ngoài có được dọn ở mọi chỗ nó ghi không thì đọc từ các chỗ đó, liệt kê lại.
-- Do 5, 7; no duty: hai câu này chỉ nói thế nào chưa phải là dọn và việc nào khỏi hỏi.
+- Do 5; no duty: câu này chỉ nói thế nào chưa phải là dọn.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_10_DestructiveOps` — xoá phải được duyệt; file nháp của chính phiên thì không cần (Do 2, 7)

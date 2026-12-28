@@ -10,7 +10,7 @@
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs"; import { join } from "node:path";
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
-import { replyCommitAsk, replyPushNoRemote, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; import { heldWord, replyGuess } from "./held-word.js"; import { replyClaimsWord } from "./claimed-word.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
+import { replyCommitAsk, replyTempAsk, replyPushNoRemote, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; import { heldWord, replyGuess } from "./held-word.js"; import { replyClaimsWord } from "./claimed-word.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { seenThisTurn } from "./turn-checks.js"; import { replyToQuiet } from "./reply-quiet.js"; import { replyLiveRuns } from "../jobs/run-watch.js"; // Rule_Gate_102: no reply to a watch notice without news; a live run of this session named (Do 6)
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
@@ -257,11 +257,11 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
   }
 }
 
-/** Asks a law has already answered. A block for another law leaves `stop_hook_active` on for the whole rest of the chain, however much
- *  work follows it (28/12: a block for a missing check, 53 minutes of work, then a reply that asked whether to commit went out unjudged):
- *  these are judged in the chain too, each once - `mark` opens its reason, and stands in the turn's own records once it was given. */
-const ANSWERED: Array<{ on: "commitask"; mark: string; judge: (reply: string) => string | null }> = [
+/** Asks a law has already answered. A block for another law leaves `stop_hook_active` on for the rest of the chain (28/12: 53 minutes of work
+ *  later an ask to commit went out unjudged): these are judged there too, each once - `mark` opens the reason and stands in the records once given. */
+const ANSWERED: Array<{ on: "commitask" | "tempask"; mark: string; judge: (reply: string) => string | null }> = [
   { on: "commitask", mark: "Rule_Gate_50_Git: this reply asks whether to commit", judge: replyCommitAsk },
+  { on: "tempask", mark: "Rule_Gate_04_ScratchFiles: this reply asks whether to delete a scratch file", judge: replyTempAsk },
 ];
 
 /** The Stop hook's answer: a block decision once per turn, and once for each ask of ANSWERED in what follows it; nothing otherwise
@@ -269,7 +269,7 @@ const ANSWERED: Array<{ on: "commitask"; mark: string; judge: (reply: string) =>
 export function stopDecision(
   payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown; last_assistant_message?: unknown; session_id?: unknown },
   ownGates: string[] = [],
-  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; claimed?: boolean; quiet?: boolean; doors?: (reply: string) => string | null } = { evidence: true },
+  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; tempask?: boolean; claimed?: boolean; quiet?: boolean; doors?: (reply: string) => string | null } = { evidence: true },
 ): string {
   const held = payload.stop_hook_active === true;
   if (held && !ANSWERED.some((a) => checks[a.on])) return "";
@@ -281,7 +281,7 @@ export function stopDecision(
     // 07/12: the hook read the transcript 20 ms after the reply was made, before it was on disk, and judged nothing (2 waits
     // this session went through live; the replay blocked both). Claude Code hands the final reply in the payload: it wins.
     const handed = typeof payload.last_assistant_message === "string" && payload.last_assistant_message.trim() ? payload.last_assistant_message : "";
-    const onDisk = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback || checks.commitask ? replyThisTurn(text) : "";
+    const onDisk = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback || checks.commitask || checks.tempask ? replyThisTurn(text) : "";
     const reply = handed && !onDisk.includes(handed.trim()) ? (onDisk ? onDisk + "\n" : "") + handed : onDisk;
     const last = handed || (root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply);
     const why = held ? ANSWERED.map((a) => (checks[a.on] && !text.includes(a.mark) ? a.judge(last) : null)).filter((x): x is string => Boolean(x)) : [
@@ -294,7 +294,7 @@ export function stopDecision(
       checks.verify ? replyIncomplete(last, callsThisTurn(text)) : null,
       checks.handback ? replyHandback(last) : null, replyGuess(last), // Rule_Keys_08: a reply that says it went by a guess
       checks.handback && !heldWord(p) ? replyWaits(last) : null, // told to stop, or refused: waiting is right (Rule_Keys_08)
-      checks.commitask ? replyCommitAsk(last) : null,
+      checks.commitask ? replyCommitAsk(last) : null, checks.tempask ? replyTempAsk(last) : null,
       checks.claimed ? replyClaimsWord(last, p) ?? replyReading(p, callsThisTurn(text), last, root) : null, // Rule_Gate_79 Do 5
       checks.commitask ? replyPushNoRemote(last, hasRemote(root), typedThisTurn(text)) : null,
       checks.quiet ? replyToQuiet(text) : null,

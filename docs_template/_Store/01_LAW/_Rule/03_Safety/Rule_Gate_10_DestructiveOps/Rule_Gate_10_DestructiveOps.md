@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 26
+version: 27
 kind: action
 code: 03_Safety
 ---
@@ -43,7 +43,7 @@ approval before doing it. Original inputs received from outside are only read, n
   that removes a law number, until the flag `.allow-delete` exists. Exempt with no flag: the agent's own scratch - the session's
   scratch folder and any path with a `_scratch_*` segment, recursive and globs too - and other targets in a temp folder. The
   target is read the way the shell reads it: a `cd` before it, quotes glued to a word, `$TEMP` / `$env:TEMP`, a variable set in
-  the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A wrapper (`timeout 60 rm …`), an assignment (`o=$(rm …)`)
+  the command, a `Get-ChildItem` narrowed by `-Filter`, or by `Where-Object` to names that start with `_scratch_`, piped into `Remove-Item $_`. A wrapper (`timeout 60 rm …`), an assignment (`o=$(rm …)`)
   or code handed to an interpreter (`node -e`, `python - <<X`) hides no delete. A target that is not scratch on the same line still asks (Do 2, 3, 5).
 - A script FILE is read before it runs: the one an interpreter names, every file `node --test` names, every script
   under a folder it names, and the

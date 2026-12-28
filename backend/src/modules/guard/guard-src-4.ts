@@ -51,7 +51,8 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     }
     // a delete of piped items ($_) deletes its source's items: a sweep line is judged by the targets the MASS branch reads
     // (07/12: v15 cut \`Remove-Item $_.FullName -Recurse\` out of \`ForEach-Object { }\`, found no target, blocked a scratch sweep)
-    const targets = deleteTargets(bare, MASS_DEL.test(bare) ? MASS_TARGET_CMDS : DEL_CMDS);
+    const aliasSweep = /\\b(?:gci|ls|dir)\\b[^\\n]*\\|[^\\n]*\\bRemove-Item\\b/i.test(bare) && ownListing(bare); // the short names of Get-ChildItem list a source too
+    const targets = deleteTargets(bare, MASS_DEL.test(bare) || aliasSweep ? MASS_TARGET_CMDS : DEL_CMDS);
     if (recursive && !scratchOnly(targets) && !delFlagOk()) {
       deny("BLOCKED (guard layer 1): a RECURSIVE delete - an irreversible operation, and Rule_Gate_10_DestructiveOps requires asking the user first." +
         flagTip("delete"));
