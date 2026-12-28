@@ -254,6 +254,23 @@ impl Talk {
         self.hub.wake();
         match done { Ok(n) => json!({ "ok": true, "shown": false, "session": n.session, "pid": n.pid }), Err(why) => why }
     }
+    /// Closes a session this program opened, for the person: its turn is stopped and its question left first, and its box emptied, so the word that
+    /// ends it answers nothing and sends nothing.
+    pub fn end(&self, session: &str) -> Value {
+        let Some(l) = self.find(session) else { return no("closed") };
+        if !self.keep.own().iter().any(|(p, _)| *p == l.pid) { return no("not ours"); }
+        self.stop(session);
+        {
+            let Some(_hand) = self.hand(l.pid) else { return no("busy") };
+            if self.eye.look(l.pid).is_ok_and(|v| !v["ask"].is_null()) { self.key(l.pid, ESC); }
+            if self.until(l.pid, 2000, |v| v["ask"].is_null() && v["busy"] == false).is_none() { return no("busy"); }
+            self.clear(l.pid);
+            if self.until(l.pid, 1500, |v| v["draft"].as_str().is_none_or(str::is_empty)).is_none() { return no("draft"); }
+        }
+        let ok = self.leave(&l);
+        self.hub.wake();
+        if ok { json!({ "ok": true }) } else { no("busy") }
+    }
     /// Closes a hidden session the way a person does; its window is asked to close when that did not end it.
     pub fn leave(&self, l: &Live) -> bool {
         let Some(_hand) = self.hand(l.pid) else { return false };

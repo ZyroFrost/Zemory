@@ -186,19 +186,14 @@
       <!-- multi chat: one panel of rooms and agents with the state of each · the company (company.js) with the talk beside it, or the talk alone; drawn by rooms.js -->
       <section class="screen" data-s="chat">
         <div class="grid grow rzgrid rm-grid" style="grid-template-columns:var(--rooms,260px) 8px 1fr">
-          <div class="card"><div class="card-h"><div class="t" data-i18n="rm.rooms">Phòng</div><button class="btn sm" id="rmNew" data-i18n="rm.new">Tạo phòng</button></div>
+          <div class="card"><div class="card-h"><div class="t" data-i18n="rm.rooms">Phòng</div></div>
             <div class="card-b">
-              <div id="rmForm" class="rm-form" style="display:none">
-                <input id="rmName" class="tin" data-i18n-ph="rm.name" data-i18n-aria="rm.name" placeholder="Tên phòng" aria-label="Tên phòng">
-                <div id="rmPick"></div>
-                <button class="btn primary sm" id="rmSave" data-i18n="rm.save">Lưu phòng</button>
-              </div>
               <div id="rmRooms"></div>
             </div>
           </div>
           <div class="seam" data-seam="rooms"></div>
-          <div class="card rm-mid" id="rmMid"><div class="card-h"><button class="btn sm rm-tog" data-side data-i18n-aria="rm.rooms" data-i18n-title="rm.rooms" aria-label="Phòng" title="Phòng">☰</button><div class="t rm-co" data-i18n="rm.co">Công ty</div>
-              <div class="rm-bar" id="rmBar"><div class="t" id="rmTitle">—</div><button class="btn sm" id="rmPast" style="display:none" data-i18n="rs.past">Phiên</button><button class="btn sm" id="rmEdits" style="display:none" data-i18n="rf.edits">Đã sửa</button><button class="btn sm" id="rmFiles" style="display:none" data-i18n="rf.files">Tệp</button><button class="btn sm" id="rmTerm" style="display:none" data-i18n="rm.term">Hiện terminal</button><button class="btn sm" id="rmDel" style="display:none" data-i18n="rm.del">Xoá phòng</button><button class="x" data-close data-i18n-aria="act.close" data-i18n-title="act.close" aria-label="Đóng" title="Đóng">✕</button></div>
+          <div class="card rm-mid" id="rmMid"><div class="card-h"><button class="icb rm-tog" data-side data-icon="menu" data-i18n-aria="rm.rooms" data-i18n-title="rm.rooms" aria-label="Phòng" title="Phòng"></button><div class="t rm-co" data-i18n="rm.co">Công ty</div>
+              <div class="rm-bar" id="rmBar"><div class="t" id="rmTitle">—</div><button class="icb" id="rmEdits" data-icon="diff" data-i18n-aria="rf.edits" data-i18n-title="rf.edits" aria-label="Đã sửa" title="Đã sửa" style="display:none"></button><button class="icb" id="rmPast" data-icon="history" data-i18n-aria="rs.past" data-i18n-title="rs.past" aria-label="Phiên" title="Phiên" style="display:none"></button><button class="icb" id="rmFresh" data-icon="plus" data-i18n-aria="rs.new" data-i18n-title="rs.new" aria-label="Phiên mới" title="Phiên mới" style="display:none"></button><button class="icb" id="rmFiles" data-icon="folder" data-i18n-aria="rf.files" data-i18n-title="rf.files" aria-label="Tệp" title="Tệp" style="display:none"></button><button class="icb" id="rmTerm" data-icon="term" data-i18n-aria="rm.term" data-i18n-title="rm.term" aria-label="Hiện terminal" title="Hiện terminal" style="display:none"></button><button class="icb" id="rmEnd" data-icon="power" data-i18n-aria="rm.end" data-i18n-title="rm.end" aria-label="Đóng phiên" title="Đóng phiên" style="display:none"></button><button class="icb x" data-close data-icon="close" data-i18n-aria="act.close" data-i18n-title="act.close" aria-label="Đóng" title="Đóng"></button></div>
               <div class="seg" id="rmSeg"><button data-view="co" data-i18n="rm.co">Công ty</button><button data-view="chat" data-i18n="nav.chat">Chat</button></div></div>
             <div class="rm-stage">
               <canvas id="rmCo3" aria-hidden="true"></canvas>
@@ -208,13 +203,12 @@
                 <div id="rmAsk" class="chat-ask"></div>
                 <div id="rmList" class="chat-list"><div class="muted" data-i18n="chat.loading">Đang tải…</div></div>
                 <div id="rmNow" class="rm-now"></div>
-                <div id="rmInfo" class="rm-info"></div>
-                <div class="chat-send rm-send">
+                <div class="rm-send" id="rmSend">
                   <div id="rmWords" class="zpop ri-pop rm-words" role="listbox" data-i18n-aria="rx.words" aria-label="Gợi ý" hidden></div>
                   <input id="rmFile" type="file" multiple hidden>
-                  <button id="rmClip" class="btn sm" data-i18n="rx.clip" data-i18n-title="rx.clipTip" title="Gửi kèm ảnh hoặc tệp, tối đa 12 MB">Kèm tệp</button>
+                  <div id="rmQuota" class="rm-quota"></div>
                   <textarea id="rmIn" class="tin" rows="1" data-i18n-aria="rm.write" aria-label="Viết tin"></textarea>
-                  <button id="rmGo" class="btn primary sm" data-i18n="chat.send">Gửi</button>
+                  <div class="rm-tools"><button class="icb" id="rmClip" data-icon="plus" data-i18n-aria="rx.clipTip" data-i18n-title="rx.clipTip" aria-label="Gửi kèm ảnh hoặc tệp, tối đa 12 MB" title="Gửi kèm ảnh hoặc tệp, tối đa 12 MB"></button><button class="icb" id="rmSlash" data-icon="slash" data-i18n-aria="rx.slash" data-i18n-title="rx.slash" aria-label="Lệnh và skill" title="Lệnh và skill"></button><div id="rmInfo" class="rm-info"></div><div id="rmMode" class="rm-info"></div><button class="icb" id="rmGo" data-icon="send" data-i18n-aria="chat.send" data-i18n-title="chat.send" aria-label="Gửi" title="Gửi"></button></div>
                 </div>
               </div>
             </div>
@@ -782,7 +776,7 @@
 <script src="/scripts/harness.js"></script>
 <script src="/scripts/chat.js"></script><script src="/scripts/room-text.js"></script>
 <script src="/scripts/company-plan.js"></script><script src="/scripts/company-art.js"></script><script src="/scripts/company-words.js"></script><script src="/scripts/company-life.js"></script><script src="/scripts/company-build.js"></script><script src="/scripts/company-scene.js"></script><script src="/scripts/company.js"></script>
-<script src="/scripts/reviews.js"></script><script src="/scripts/room-view.js"></script><script src="/scripts/rooms-live.js"></script><script src="/scripts/rooms-ask.js"></script><script src="/scripts/rooms-thread.js"></script><script src="/scripts/rooms-send.js"></script><script src="/scripts/rooms-info.js"></script><script src="/scripts/rooms-box.js"></script><script src="/scripts/rooms-files.js"></script><script src="/scripts/rooms-past.js"></script><script src="/scripts/rooms-shared.js"></script><script src="/scripts/rooms.js"></script>
+<script src="/scripts/reviews.js"></script><script src="/scripts/room-view.js"></script><script src="/scripts/rooms-live.js"></script><script src="/scripts/rooms-ask.js"></script><script src="/scripts/rooms-thread.js"></script><script src="/scripts/rooms-send.js"></script><script src="/scripts/rooms-info.js"></script><script src="/scripts/rooms-box.js"></script><script src="/scripts/rooms-files.js"></script><script src="/scripts/rooms-past.js"></script><script src="/scripts/rooms.js"></script>
 <script src="/scripts/phone.js"></script>
 <script src="/scripts/system.js"></script>
 <script src="/scripts/chrome.js"></script>

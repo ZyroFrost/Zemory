@@ -27,6 +27,13 @@ var zPast = (function () {
       draw();
     }).catch(function () { if (mine()) draw('rf.no'); });
   }
+  /** A new session straight from the page: the list is only asked where it opens. */
+  function quick(r) {
+    zGet('/chat/sessions?repo=' + encodeURIComponent(r)).then(function (d) {
+      repo = r; list = (d.sessions || []).filter(function (s) { return !s.run && String(s.host || '').toLowerCase() === String(d.host || '').toLowerCase(); });
+      if (list.length) fresh(); else zToast(t('rs.fail'), 'warn');
+    }).catch(function () { zToast(t('rs.fail'), 'warn'); });
+  }
   function fresh() {
     var r = repo, from = list.filter(function (s) { return !s.away; })[0], busy = zLive.of(r)[0];
     function go() {
@@ -41,6 +48,7 @@ var zPast = (function () {
   document.addEventListener('click', function (e) {
     var q = function (s) { return e.target.closest && e.target.closest(s); }, b, r;
     if (q('#rmPast')) { r = X && X.repo(); if (r) open(r); return; }
+    if (q('#rmFresh')) { r = X && X.repo(); if (r) quick(r); return; }
     if (q('#rsNew')) return fresh();
     if ((b = q('[data-past]'))) { zDlgClose(); X.pick(repo, list[Number(b.dataset.past)]); }
   });

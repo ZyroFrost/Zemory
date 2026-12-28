@@ -37,6 +37,26 @@
     acc:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5"/></svg>',
     expand:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 2.6h3.8v3.8"/><path d="M13.4 2.6 9.2 6.8"/><path d="M6.4 13.4H2.6V9.6"/><path d="M2.6 13.4l4.2-4.2"/></svg>'
   };
+  // The icons of the buttons of the Chat page, in the same stroke.
+  (function(p){Object.keys(p).forEach(function(k){ZICON[k]='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p[k]+'</svg>';});})({
+    history:'<path d="M2.6 8a5.4 5.4 0 1 0 1.7-3.9L2.6 5.6"/><path d="M2.6 2.6v3h3"/><path d="M8 5.2V8l2 1.3"/>',
+    plus:'<path d="M8 3v10M3 8h10"/>',
+    menu:'<path d="M2.8 4.4h10.4M2.8 8h10.4M2.8 11.6h10.4"/>',
+    folder:'<path d="M2.4 12.4V4.2c0-.4.3-.7.7-.7h3l1.4 1.6h5.4c.4 0 .7.3.7.7v6.6c0 .4-.3.7-.7.7H3.1c-.4 0-.7-.3-.7-.7z"/>',
+    diff:'<path d="M8 2.8v6M5 5.8h6M5 12.8h6"/>',
+    term:'<rect x="2.2" y="3" width="11.6" height="10" rx="1.4"/><path d="M4.9 6.3 6.8 8l-1.9 1.7M8.4 10H11"/>',
+    hide:'<path d="M2 8s2.2-3.9 6-3.9S14 8 14 8s-2.2 3.9-6 3.9S2 8 2 8z"/><path d="M3 13 13 3"/>',
+    slash:'<rect x="2.6" y="2.6" width="10.8" height="10.8" rx="2"/><path d="M9.6 5.2 6.4 10.8"/>',
+    send:'<path d="M8 13V3.4M4 7.2l4-4 4 4"/>',
+    stop:'<rect x="4.4" y="4.4" width="7.2" height="7.2" rx="1" fill="currentColor"/>',
+    copy:'<rect x="5.6" y="5.6" width="7.6" height="7.6" rx="1.3"/><path d="M10.4 5.6V4c0-.7-.5-1.2-1.2-1.2H4c-.7 0-1.2.5-1.2 1.2v5.2c0 .7.5 1.2 1.2 1.2h1.6"/>',
+    done:'<path d="M3.4 8.4l3.2 3 6-6.6"/>',
+    warn:'<path d="M8 2.6 14 13H2z"/><path d="M8 6.6v3M8 11.3v.1"/>',
+    close:'<path d="M4 4l8 8M12 4l-8 8"/>',
+    power:'<path d="M8 2.4v5.4"/><path d="M4.7 4.5a5 5 0 1 0 6.6 0"/>',
+    shield:'<path d="M8 2.2 3.2 4v3.7c0 3 2.1 5.2 4.8 6.1 2.7-.9 4.8-3.1 4.8-6.1V4z"/>',
+    shieldOff:'<path d="M8 2.2 3.2 4v3.7c0 3 2.1 5.2 4.8 6.1 2.7-.9 4.8-3.1 4.8-6.1V4z"/><path d="M2.4 2.4l11.2 11.2"/>'
+  });
   /** OPEN a panel FULL: move THE content already rendered into a big box — NO API call again, NO second
    *  viewer. The repo once removed `#sessDlg` because it re-rendered exactly the main viewer (recall.js
    *  §file head): two builders for one content drift sooner or later, and the reader does not know which

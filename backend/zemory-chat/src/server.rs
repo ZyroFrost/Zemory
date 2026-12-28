@@ -57,6 +57,7 @@ fn call(path: &str, q: &Value, t: &Talk) -> Option<Value> {
         "/views" => t.hub.all(),
         "/send" => t.send(q),
         "/stop" => t.stop(session),
+        "/end" => t.end(session),
         "/answer" => t.answer(q),
         "/tune" => t.tune(q),
         "/window" => t.window(session, q["show"] == true),

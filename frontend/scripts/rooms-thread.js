@@ -72,20 +72,46 @@ var zThread = (function () {
     var phone = /^phone:(.*)$/.exec(p.from), key = phone ? 'phone' : p.from, by = phone ? phone[1] : p.by;
     return t('rm.p_' + key).replace('{n}', by || '').trim() + (p.on && (phone || p.by !== p.on) ? ' → ' + p.on : '');
   }
-  function html(x, many, nameOf) {
-    if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (many ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + x.steps.map(function (s) {
-      return '<details class="fold" data-step="' + esc(s.key) + '"><summary><b>' + esc(s.name) + '</b> ' + esc(s.what) + '</summary></details>';
-    }).join('') + '</details>';
-    var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (many ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
-    return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.place ? ' · ' + esc(placeText(x.place)) : '') + (x.wait ? ' · ' + esc(x.wait) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
+  var FILE = /^(Read|Edit|Write|MultiEdit|NotebookEdit)$/;
+  /** What went wrong in a step, in a few words; '' when it went well. Pure. */
+  function wrong(out) {
+    var m = /^\s*Exit code (\d+)/.exec(out);
+    if (m) return m[1] === '0' ? '' : t('rm.exit').replace('{n}', m[1]);
+    return /^\s*(<tool_use_error>|Error:|\w+:\S+ hook (error|blocking))/.test(out) ? t('rm.err') : '';
+  }
+  /** One step on the line of time: a dot that says how it went, the tool, what it did, and at the right how much it printed. */
+  function step(s) {
+    var end = s.out == null ? '' : s.out.replace(/\s+$/, ''), bad = wrong(end), p = FILE.test(s.name) ? s.what.split(/[\\/]/) : null, last = p && p.pop();
+    return '<details class="rm-step ' + (s.out == null ? '' : bad ? 'bad' : 'ok') + '" data-step="' + esc(s.key) + '"><summary><span class="rm-tn">' + esc(s.name.replace(/^mcp__/, '').replace(/__/g, ' · ')) + '</span>' +
+      '<span class="rm-tw">' + (p ? '<b class="f">' + esc(last) + '</b> ' + esc(p.slice(-2).join('/')) : '<b>' + esc(s.what) + '</b>') + '</span>' +
+      (bad ? '<span class="rm-bad">' + esc(bad) + '</span>' : end && !p ? '<span class="rm-n">' + esc(t('rm.lines').replace('{n}', zN(end.split('\n').length))) + '</span>' : '') + '</summary></details>';
+  }
+  function copier() { return '<button class="icb" data-copy aria-label="' + esc(t('rm.copy')) + '" title="' + esc(t('rm.copy')) + '">' + ZICON.copy + '</button>'; }
+  function box(code) { return '<div class="rm-code">' + copier() + code + '</div>'; }
+  /** `ends` = the last words of a turn: what can be copied and when it was said stand under them. */
+  function html(x, many, nameOf, ends) {
+    var name = many ? '<div class="rm-who"><b>' + esc(nameOf(x.repo)) + '</b></div>' : '';
+    if (x.role === 'steps') return '<div class="rm-steps">' + name + x.steps.map(step).join('') + '</div>';
+    var body = '<div class="body">' + zRoomText.md(x.body).replace(/<pre>[\s\S]*?<\/pre>/g, box) + attHtml(x.atts) + '</div>', mine = x.role === 'user';
+    if (x.from) return '<div class="rm-m peer"><div class="rm-who"><b>' + esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) + '</b> · ' + when(x.at) + '</div>' + body + '</div>';
+    if (!mine) return '<div class="rm-m">' + name + body + (ends ? '<div class="rm-foot">' + copier() + '<span>' + when(x.at) + '</span></div>' : '') + '</div>';
+    return '<div class="rm-mine"><div class="rm-m mine">' + body + '</div><div class="rm-from">' + [many && x.to.map(nameOf).map(esc).join(', '), when(x.at), x.place && esc(placeText(x.place)), x.wait && esc(x.wait)].filter(Boolean).join(' · ') + '</div></div>';
   }
   // what a step ran and printed is drawn when it is opened: a long talk holds hundreds of them
   document.addEventListener('toggle', function (e) {
     var d = e.target, s = d.dataset && steps[d.dataset.step], old;
     if (!s || !d.open) return;
-    if ((old = d.querySelector('pre'))) old.remove();
-    d.insertAdjacentHTML('beforeend', '<pre class="code">' + esc([s.full, s.out == null ? t('rm.noOut') : s.out].filter(Boolean).join('\n\n')) + '</pre>');
+    if ((old = d.querySelector('.rm-io'))) old.remove();
+    d.insertAdjacentHTML('beforeend', '<div class="rm-io">' + [s.full, s.out == null ? t('rm.noOut') : s.out].filter(Boolean).map(function (c) { return box('<pre class="code">' + esc(c) + '</pre>'); }).join('') + '</div>');
   }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-copy]'), of = b && (b.closest('.rm-code') || b.closest('.rm-m')), from = of && of.querySelector('pre,.body');
+    if (b && of && !of.matches('.rm-code')) from = of.querySelector('.body');
+    if (!from) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(from.innerText) : Promise.reject()).then(function () {
+      b.innerHTML = ZICON.done; setTimeout(function () { b.innerHTML = ZICON.copy; }, 1200);
+    }).catch(function () { zToast(t('rm.noCopy'), 'warn'); });
+  });
   return {
     rows: rows,
     /** Older messages were asked for: the place read stays when they land above it. */
@@ -93,7 +119,7 @@ var zThread = (function () {
     /** `r` = the room, `none` = what an empty talk says, `more` = there are older messages. */
     draw: function (r, cache, mine, nameOf, none, more) {
       var box = document.getElementById('rmList'), fresh = room !== r.id, same = 0;
-      var parts = r.html ? [r.html()] : rows(r.members, cache, mine).map(function (x) { return html(x, r.members.length > 1, nameOf); });
+      var parts = r.html ? [r.html()] : rows(r.members, cache, mine).map(function (x, i, l) { return html(x, r.members.length > 1, nameOf, !l[i + 1] || l[i + 1].role === 'user'); });
       if (!parts.length) parts = ['<div class="muted">' + esc(none) + '</div>'];
       if (more) parts.unshift('<button class="btn sm rm-more" data-more>' + esc(t('rm.more')) + '</button>');
       if (fresh) last = [];

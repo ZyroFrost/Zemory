@@ -34,6 +34,24 @@ var zFiles = (function () {
     }).catch(function () { if (mine()) { why = 'x'; draw(); } });
   }
 
+  /** The button of the changes says how much they are: read when a talk comes on screen and again after each turn, never while one runs. */
+  var shown = '';
+  function short(n) { return n < 1000 ? String(n) : (n / 1000).toFixed(1) + 'k'; }
+  function sum(session, v) {
+    var k = session + '|' + (v ? v.state : ''), b = el('rmEdits');
+    if (k === shown || !session) return;
+    if (shown.split('|')[0] !== session) { b.innerHTML = ZICON.diff; b.classList.remove('wide'); }
+    shown = k;
+    if (!v || v.state === 'working') return;
+    zGet(zLive.url(session, '/chat/edits?session=' + encodeURIComponent(session))).then(function (r) {
+      if (!r || !r.ok || shown.split('|')[0] !== session) return;
+      var add = 0, del = 0;
+      r.files.forEach(function (f) { add += f.add || 0; del += f.del || 0; });
+      b.classList.toggle('wide', add + del > 0);
+      b.innerHTML = add + del ? '<span class="d-add">+' + short(add) + '</span><span class="d-del">−' + short(del) + '</span>' : ZICON.diff;
+    }).catch(function () {});
+  }
+
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#rmEdits,#rmFiles'), s = b && X && X();
     if (s) open(s, b.id === 'rmEdits');
@@ -50,5 +68,5 @@ var zFiles = (function () {
       if (r.cut) box.insertAdjacentHTML('beforeend', '\n' + esc(t('rf.cut')));
     }).catch(function () { delete d.dataset.got; d.querySelector('pre').textContent = t('rf.no'); });
   }, true);
-  return { /** `session()` = the one session of the room on screen, '' when there is none on this machine. */ start: function (session) { X = session; } };
+  return { /** `session()` = the one session of the room on screen, '' when there is none on this machine. */ start: function (session) { X = session; }, sum: sum };
 })();

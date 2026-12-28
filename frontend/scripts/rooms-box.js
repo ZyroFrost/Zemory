@@ -84,7 +84,11 @@ var zBox = (function () {
     var b = e.target.closest && e.target.closest('[data-word]');
     if (b) { e.preventDefault(); take(Number(b.dataset.word)); } else if (word) shut();
   });
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#rmClip')) el('rmFile').click(); });
+  document.addEventListener('click', function (e) {
+    var q = function (s) { return e.target.closest && e.target.closest(s); }, b = el('rmIn');
+    if (q('#rmClip')) el('rmFile').click();
+    if (q('#rmSlash')) { b.focus(); if (b.value[0] !== '/') { b.setSelectionRange(0, 0); type('/'); } else look(); } // a command stands at the start of the line
+  });
   // asked first (capture): with names on show Enter takes one, it does not send
   document.addEventListener('keydown', function (e) {
     if (!list.length || !e.target || e.target.id !== 'rmIn' || e.isComposing) return;

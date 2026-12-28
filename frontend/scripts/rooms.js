@@ -1,5 +1,5 @@
-// Multi chat (plan/45): one page where the person talks to the agents of several repos. A room is a set of repos: the steward (Zemory), each repo with a
-// session open or used in the last 7 days, and the rooms the person makes (rooms-shared.js). Here: the rooms, their states, which talk is on screen
+// Multi chat (plan/45): one page where the person talks to the agents of several repos. A room is one repo or one agent of the Projects page, the steward
+// (Zemory) first; the person makes none. Here: the rooms, their states, which talk is on screen
 // and what is read for it. The talk is drawn by rooms-thread.js, the questions by rooms-ask.js, a line goes out through rooms-send.js, and what the live
 // sessions show now comes from rooms-live.js. A member's talk is that of its open session (the one whose screen is read), else of its newest one. In a
 // room of several members only a named one (@repo, @all) is written to, so no agent is woken by accident; agents never forward to each other from here.
@@ -7,7 +7,7 @@
 var zRooms = (function () {
   var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000;
   var treeAt = 0, tails = {}, chosen = {}; // when the Projects tree was read · repo -> how many messages are read · repo -> the session the person picked to read
-  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '', tucking = '';
+  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '', tucking = '', ending = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
@@ -42,9 +42,8 @@ var zRooms = (function () {
       var st = stateOf(r), first = st === 'waiting' || st === 'stuck';
       return { id: 'repo:' + r, name: nameOf(r), members: [r], grp: st === 'off' ? 'off' : 'repo', rank: st === 'off' ? 2 : first ? 0 : 1 };
     }).sort(function (a, b) { return a.rank - b.rank || (low(a.name) < low(b.name) ? -1 : 1); });
-    var shared = zShared.list().map(function (r) { return { id: r.id, name: r.name, members: r.members.filter(function (m) { return !looked || who(m); }), grp: 'made' }; });
-    return [{ id: 'steward', name: nameOf(STEWARD), members: [STEWARD], grp: 'top' }].concat(shared.filter(function (r) { return r.members.length; }), rs).reduce(function (l, r) {
-      return l.concat(r, r.grp === 'made' ? [] : all.filter(function (p) { return p.a && low(p.n.name) === r.members[0]; }).map(function (p) { // the agents of a repo, right under it
+    return [{ id: 'steward', name: nameOf(STEWARD), members: [STEWARD], grp: 'top' }].concat(rs).reduce(function (l, r) {
+      return l.concat(r, all.filter(function (p) { return p.a && low(p.n.name) === r.members[0]; }).map(function (p) { // the agents of a repo, right under it
         return { id: 'agent:' + p.id, name: p.a.name, members: [p.id], grp: r.grp, p: p, html: function () { return p.id === REVIEWER ? zReviews.html() : arOf(p.n, p.a); } };
       }));
     }, []);
@@ -70,7 +69,7 @@ var zRooms = (function () {
     return '<button class="rm-row" data-st="' + st + '" ' + attr + '><span class="rm-dot ' + st + '"></span><span class="rm-name">' + esc(name) + '</span>' +
       (silent ? '' : '<span class="rm-st">' + esc(said || word(st)) + '</span>') + '</button>';
   }
-  /** The one panel of the page: every room with its state; a shared room that is open lists its repos under it, a click writes to one. */
+  /** The one panel of the page: every room with its state. */
   function drawRooms() {
     var now = zRoomView.reading() ? room().id : '', last = '', h = '';
     rooms().forEach(function (r) {
@@ -87,15 +86,19 @@ var zRooms = (function () {
   }
   function drawHead() {
     var r = room(), one = r.members[0], v = r.members.length === 1 && live(one);
-    el('rmTitle').textContent = r.name + zLive.note(r.members.length === 1 && session(r.members[0]));
-    el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
-    el('rmPast').style.display = r.members.length === 1 && !r.p && one ? '' : 'none';
-    el('rmEdits').style.display = r.members.length === 1 && session(one) ? '' : 'none';
+    var s = !r.p && session(one), pic = v && !v.own ? 'hide' : 'term', say = t(v && !v.own ? 'rm.tuck' : v && v.shown ? 'rm.termOff' : 'rm.term');
+    el('rmTitle').textContent = ((v && v.name) || (s && s.title) || r.name) + zLive.note(s);
+    el('rmPast').style.display = el('rmFresh').style.display = !r.p && one ? '' : 'none';
+    el('rmEdits').style.display = s ? '' : 'none';
+    if (s) zFiles.sum(s.sessionId, v);
     el('rmFiles').style.display = v ? '' : 'none';
     el('rmTerm').style.display = v && !v.far && (v.own || v.can) && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
-    el('rmTerm').textContent = t(v && !v.own ? 'rm.tuck' : v && v.shown ? 'rm.termOff' : 'rm.term');
+    el('rmEnd').style.display = v && v.own ? '' : 'none'; // one in a terminal of the person is closed there
+    el('rmEnd').disabled = !!v && ending === v.session;
+    if (el('rmTerm').dataset.pic !== pic) { el('rmTerm').dataset.pic = pic; el('rmTerm').innerHTML = ZICON[pic]; }
+    el('rmTerm').setAttribute('aria-label', say);
     el('rmTerm').disabled = !!v && !v.own && (v.state !== 'idle' || tucking === v.session); // one in a terminal of the person moves out of it at rest only
-    el('rmTerm').title = v && !v.own ? t('rm.tuckTip') : '';
+    el('rmTerm').title = say + (v && !v.own ? '. ' + t('rm.tuckTip') : '');
     el('rmPane').classList.toggle('ro', !!r.p); // nobody writes to an agent here: it takes its work by a handoff, and the reviewer of the laws takes no orders
     el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
   }
@@ -106,7 +109,7 @@ var zRooms = (function () {
     var sig = at.map(function (m) { return session(m).sessionId; }).join();
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
-      box.innerHTML = at.map(function (m) { return '<div><span class="chat-busy on"></span><button class="btn sm" data-stop="' + esc(session(m).sessionId) + '">' + esc(t('rm.stop')) + '</button></div>'; }).join('');
+      box.innerHTML = at.map(function (m) { return '<div><span class="chat-busy on"></span><button class="icb" data-stop="' + esc(session(m).sessionId) + '" aria-label="' + esc(t('rm.stop')) + '" title="' + esc(t('rm.stop')) + '">' + ZICON.stop + '</button></div>'; }).join('');
     }
     at.forEach(function (m, i) {
       var w = live(m).work || {}, s = w.secs, time = s == null ? '' : s < 60 ? t('rm.secs').replace('{s}', s) : t('rm.mins').replace('{m}', Math.floor(s / 60)).replace('{s}', s % 60);
@@ -201,7 +204,7 @@ var zRooms = (function () {
     var first = reads().filter(function (m) { return !cache[m]; });
     if (first.length) Promise.all(first.map(pull)).then(draw);
     Promise.all([
-      states, news(), reviews(), zShared.read(),
+      states, news(), reviews(),
       zGet('/approvals').then(function (d) { asks = (d && d.pending) || []; }).catch(function () {}),
     ]).then(function () { draw(); return Promise.all(reads().map(pull)); }).then(draw).finally(function () {
       loading = false;
@@ -209,23 +212,6 @@ var zRooms = (function () {
     });
   }
 
-  function form(on) {
-    el('rmForm').style.display = on ? '' : 'none';
-    if (!on) return;
-    el('rmName').value = '';
-    el('rmPick').innerHTML = repos().map(function (r) { return '<label class="rm-row"><input type="checkbox" value="' + esc(r) + '"><span class="rm-name">' + esc(nameOf(r)) + '</span></label>'; }).join('');
-    el('rmName').focus();
-  }
-  function save() {
-    var name = el('rmName').value.trim(), ms = [].map.call(el('rmPick').querySelectorAll('input:checked'), function (x) { return x.value; });
-    if (!name || ms.length < 2) { zToast(t('rm.need2'), 'warn'); return; }
-    var id = 'r' + Date.now();
-    el('rmSave').disabled = true;
-    zShared.add({ id: id, name: name, members: ms }).then(function (ok) {
-      el('rmSave').disabled = false;
-      if (ok) { form(false); pick(id); } else zToast(t('rm.notKept'), 'warn'); // the form stays, with what was typed
-    });
-  }
   /** Narrow screens: the panel is a drawer over the thread. */
   function drawer(on) { document.querySelector('.rm-grid').classList.toggle('d-rooms', on); }
   function pick(id) { cur = id; drawer(false); zRoomView.pane(); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} draw(); refresh(); }
@@ -243,6 +229,16 @@ var zRooms = (function () {
     } });
   }
 
+  /** A session that runs hidden is closed for good; its talk stays and a line written here opens it again. */
+  function end(v) {
+    zConfirm({ title: t('rm.end'), body: t(v.state === 'working' ? 'rm.endWork' : 'rm.endQ').replace('{n}', v.name || v.repo), okLabel: t('rm.end'), onOk: function () {
+      ending = v.session; drawHead();
+      zSay(zLive.url(v.session, '/chat/end?session=' + encodeURIComponent(v.session)), '').catch(function () { return { ok: false }; }).then(function (r) {
+        ending = ''; zToast(t(r.ok ? 'rm.endOk' : 'rm.endNo'), r.ok ? '' : 'warn'); refresh();
+      });
+    } });
+  }
+
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.screen[data-s="chat"]')) return;
     var q = function (s) { return e.target.closest(s); }, b;
@@ -253,11 +249,8 @@ var zRooms = (function () {
     if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); zThread.older(); q('[data-more]').disabled = true; return refresh(); }
     if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) zSend.to(b.dataset.at); el('rmIn').focus(); return; }
     if ((b = q('[data-stop]'))) return tell(b.dataset.stop, '/chat/stop?session=' + encodeURIComponent(b.dataset.stop));
+    if (q('#rmEnd')) { b = live(room().members[0]); return b && end(b); }
     if (q('#rmTerm')) { var v = live(room().members[0]); return v && !v.own ? tuck(v) : v && tell(v.session, '/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); }
-    if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
-    if (q('#rmSave')) return save();
-    if (q('#rmDel')) { var r = room(); if (r.grp === 'made') zConfirm({ title: t('rm.del'), body: t('rm.delQ').replace('{n}', r.name), okLabel: t('rm.del'), danger: true,
-      onOk: function () { zShared.drop(zShared.list().filter(function (x) { return x.id === r.id; })[0] || r).then(function (ok) { if (ok) pick('steward'); else zToast(t('rm.notKept'), 'warn'); }); } }); }
   });
   // Esc closes the talk beside the company; asked first (capture), so a dialog or a popover above it still closes alone
   document.addEventListener('keydown', function (e) {

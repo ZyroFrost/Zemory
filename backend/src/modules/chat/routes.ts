@@ -14,13 +14,11 @@ import { withWriteTurn } from "../../jobs/writeturn.js";
 import { daemonLog } from "../../logging/daemon-log.js";
 import { placesToMemory, type Landed } from "../../memory/mail-gm.js";
 import { redact } from "../../memory/redact.js";
-import { sharedRooms } from "../../memory/rooms-gm.js";
 import { askChat, views, type Answer } from "./core.js";
 import { edits, fileOf } from "./edits.js";
 import { far } from "./far.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
-import { changeRoom } from "./rooms.js";
 import { openFor, openNew } from "./sessions.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
@@ -57,11 +55,9 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return typeof cwd === "string" ? words(cwd) : { ok: false, why: "closed" };
   }
   if (p === "/chat/launch") return req.method !== "POST" || req.headers[PHONE_HEADER] !== undefined ? { ok: false, why: "phone" } : (await openFor(req)) ?? NO_LIVE;
-  if (p === "/chat/rooms" && req.method !== "POST") return { ok: true, rooms: sharedRooms() };
-  if (req.method !== "POST" || !/^\/chat\/(stop|window|set|attach|new|rooms)$/.test(p)) return null;
+  if (req.method !== "POST" || !/^\/chat\/(stop|end|window|set|attach|new)$/.test(p)) return null;
   if (!fromPerson(req.headers)) return { ok: false, error: NOT_THE_PERSON };
   if (p === "/chat/new") return (await openNew(session)) ?? NO_LIVE;
-  if (p === "/chat/rooms") return changeRoom(req);
   if (p === "/chat/attach") return attach(req, q.get("name") ?? "");
   if (p === "/chat/set") {
     const what = q.get("what") ?? "", to = q.get("to");
@@ -70,6 +66,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return (await askChat("/tune", { session, what, ...(to === null ? {} : { to }) }, 30_000)) ?? NO_LIVE;
   }
   if (p === "/chat/stop") return (await askChat("/stop", { session })) ?? NO_LIVE;
+  if (p === "/chat/end") return (await askChat("/end", { session }, 45_000)) ?? NO_LIVE;
   return (await askChat("/window", { session, show: q.get("on") === "1" }, 45_000)) ?? NO_LIVE;
 }
 
