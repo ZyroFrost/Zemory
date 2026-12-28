@@ -8,7 +8,7 @@ const HEAD = 128 * 1024;
 
 /** Is `title`, the one the session holds now, still the one `/clear` handed it? */
 export function titleFromClear(file: string, title: string): boolean {
-  let head = "";
+  let head: string;
   try {
     const buf = Buffer.alloc(Math.min(statSync(file).size, HEAD)), fd = openSync(file, "r");
     try { readSync(fd, buf, 0, buf.length, 0); } finally { closeSync(fd); }
