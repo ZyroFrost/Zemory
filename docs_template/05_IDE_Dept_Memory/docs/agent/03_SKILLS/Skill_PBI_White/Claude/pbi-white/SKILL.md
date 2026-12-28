@@ -1,14 +1,14 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 23
+version: 24
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
 checked: [Rule_Keys_62_DesignChangeApproval, Skill_PBI_Base, Skill_PBI_Pbip]
 description: Build the WHITE copy (named Mix before 2026-10-19) of a Power BI report - warehouse model, the Red header and colours, the Legacy layout and navigation, the 5 px grid over the whole file. Use whenever an old dashboard keeps the reading habits of its users but gets the new identity frame. Not for a number-matching copy (pbi-classic) nor a new design (pbi-red). Vietnamese triggers - "bản white", "bản mix", "giữ bố cục cũ nhưng header mới", "trộn hai bản", "header neo khi cuộn".
 installs: [scripts/mix_palette.py, scripts/card_icons.py, scripts/matrix_fit.py]
-from: _Store/03_SKILLS/Skill_PBI_White @v23 #2c9326778313
+from: _Store/03_SKILLS/Skill_PBI_White @v24 #9761d0fad349
 ---
 
 # The `White` kind — the OLD layout, the NEW identity frame, running on the DW
@@ -755,7 +755,7 @@ copying it as is drifts. 9 charts had to be reshaped.
 The file is `ABC_02_STORE-REPORT-AM_Live` (Store Report) while the header still says `REVENUE` ⇒ wrong. **Renaming the file means editing the header
 text too** — it sits in `visualContainerObjects.title.text` of the shape `TXT_ReportType`. The header takes only the
 `<FUNCTION>` part, replacing `-` with spaces (`STORE REPORT`): **no** number, department code, tier or load-mode suffix
-`Live`/`Scheduled` in the header (04/10, the file mould settled again 05/10).
+`Live`/`Scheduled` in the header.
 
 ### 4i. THE CARD ROW HOLDS ONLY CARDS
 
@@ -887,13 +887,13 @@ Gates: `pct-period` (a `Pct_` line without a label must have the period word in 
   ⚠ A Top 5 showing 1 item is NOT an error when a new month has just started (measured 01/10 morning: 1 invoice that day) — choose the previous month to check.
 - Every key is one Desktop writes (`columnHeaders.backColor` 356 times, `values.backColorSecondary` 172, `subTotals.bold` 15…).
 
-- 🔴 **COLUMN NAMES = READER'S WORDS, ENGLISH TITLE CASE** *(settled 13/10: the column names are off-standard and chaotic → English chosen,
+- 🔴 **COLUMN NAMES = READER'S WORDS, ENGLISH TITLE CASE** *(the column names are off-standard and chaotic → English chosen,
   the same voice as visual titles)*: every field showing on a table / matrix / chart (the displayName, or the field name without one) — no underscores
   (`chi_tieu`, `ITEM_NAME`), trailing numbers (`Revenue2`, `StoreName2`), glued words (`StoreName`, `Monthnumber`), ALL-CAPS words that are not business
   abbreviations (`PARENT3NAME`, `DISCOUNT`), a bare `%` / `%1` (it must say % of what: `% Revenue`, `% Ebitda`). Set `displayName` in the projection,
   keeping the measure name. Gate `column-name` (White/Red; Classic keeps the Legacy words). 03 White has set: Line · Code · Cost Line · Store ·
   Actual · % Revenue · Actual LY · Growth LY · Base Month · % Revenue Base · Variance · % Variance · LYTD.
-- 🔴 **VARIABLES IN ENGLISH, DATA MAY BE VIETNAMESE** *(settled 18/10)*: measure names are variables ⇒ English, no Vietnamese diacritics
+- 🔴 **VARIABLES IN ENGLISH, DATA MAY BE VIETNAMESE**: measure names are variables ⇒ English, no Vietnamese diacritics
   (`'Doanh Thu Thuần'` ⇒ `Net Revenue`; words the reader needs go in `displayName`) — gate `measure-name` (White/Red). Text shown that is
   data CONTENT stays Vietnamese: a measure counting exactly ONE item (DAX filtering one `ItemID`, e.g. `EcomComboQty_TGVI0087`) carries the item's name
   as its title (`Mì trộn tương đen Super Cay (120gr/gói)`) — `column-name` and `glossary-cover` skip that title.

@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 
@@ -766,7 +766,7 @@ chép nguyên là lệch. Đã phải nắn lại 9 chart.
 File là `ABC_02_STORE-REPORT-AM_Live` (Store Report) mà header vẫn để `REVENUE` ⇒ sai. **Đổi tên file thì sửa luôn chữ
 trong header** — nó nằm ở `visualContainerObjects.title.text` của shape `TXT_ReportType`. Header chỉ lấy phần
 `<CHỨC-NĂNG>`, thay `-` bằng dấu cách (`STORE REPORT`): **không** đưa số, mã phòng, bậc hay hậu tố cách nạp
-`Live`/`Scheduled` vào header (04/10, khuôn file chốt lại 05/10).
+`Live`/`Scheduled` vào header.
 
 ### 4i. HÀNG CARD CHỈ CHỨA CARD
 
@@ -898,13 +898,13 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
   ⚠ Top 5 hiện 1 món KHÔNG phải lỗi khi tháng mới vừa bắt đầu (đo 01/10 sáng: 1 hoá đơn trong ngày) — chọn tháng trước để kiểm.
 - Mọi khoá đều do Desktop ghi (`columnHeaders.backColor` 356 lần, `values.backColorSecondary` 172, `subTotals.bold` 15…).
 
-- 🔴 **TÊN CỘT = CHỮ NGƯỜI ĐỌC, TIẾNG ANH TITLE CASE** *(chốt 13/10: tên cột đang loạn, không theo chuẩn nào → chọn tiếng Anh,
+- 🔴 **TÊN CỘT = CHỮ NGƯỜI ĐỌC, TIẾNG ANH TITLE CASE** *(tên cột đang loạn, không theo chuẩn nào → chọn tiếng Anh,
   cùng giọng tiêu đề visual)*: mọi trường đang hiện trên bảng / matrix / chart (displayName, không có thì tên trường) — cấm gạch dưới
   (`chi_tieu`, `ITEM_NAME`), số đuôi (`Revenue2`, `StoreName2`), chữ dính (`StoreName`, `Monthnumber`), từ ALL-CAPS không phải viết tắt
   nghiệp vụ (`PARENT3NAME`, `DISCOUNT`), `%` trơn / `%1` (phải nói % của gì: `% Revenue`, `% Ebitda`). Đặt `displayName` ở projection,
   tên measure giữ nguyên. Cổng `column-name` (White/Red; Classic giữ chữ Legacy). 03 White đã đặt: Line · Code · Cost Line · Store ·
   Actual · % Revenue · Actual LY · Growth LY · Base Month · % Revenue Base · Variance · % Variance · LYTD.
-- 🔴 **BIẾN TIẾNG ANH, DỮ LIỆU ĐƯỢC TIẾNG VIỆT** *(chốt 18/10)*: tên measure là biến ⇒ tiếng Anh, không dấu tiếng Việt
+- 🔴 **BIẾN TIẾNG ANH, DỮ LIỆU ĐƯỢC TIẾNG VIỆT**: tên measure là biến ⇒ tiếng Anh, không dấu tiếng Việt
   (`'Doanh Thu Thuần'` ⇒ `Net Revenue`; chữ người đọc cần đặt ở `displayName`) — cổng `measure-name` (White/Red). Chữ hiện ra mà là
   NỘI DUNG dữ liệu thì giữ tiếng Việt: measure đếm đúng MỘT mặt hàng (DAX lọc một `ItemID`, vd `EcomComboQty_TGVI0087`) mang tiêu
   đề là tên mặt hàng (`Mì trộn tương đen Super Cay (120gr/gói)`) — `column-name` và `glossary-cover` bỏ qua tiêu đề đó.

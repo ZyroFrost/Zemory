@@ -1,5 +1,5 @@
 ---
-version: 44
+version: 45
 lang: vi
 ---
 
@@ -264,10 +264,11 @@ bàn giao.
   trong `flow.json` nằm cạnh skill; `zemory next` chạy đúng các bước đó, y như chạy tay. Sửa skill thì sửa cùng `flow.json`: chữ
   của skill nêu một lệnh `zemory` mà flow không chạy cũng không để cho agent, hoặc flow có bước mà chữ không nêu, thì `zemory next`
   từ chối và nêu chỗ lệch.
-- Qua ngưỡng chốt — phần trăm cài đặt của điểm nén thật của model, chừa 80k token cho việc chốt — hook Stop bảo phiên chốt: làm
-  nốt việc đang dở, chạy skill này, rồi `zemory next`. Nó nói một lần mỗi chuỗi dừng và nhắc lại sau 20 phút khi phiên còn nợ
-  việc chốt (cả khi lần nén tới trước), không bao giờ nói vào lượt kết thúc bằng câu hỏi cho người dùng; lời người dùng dừng
-  được nó.
+- Qua ngưỡng chốt — phần trăm cài đặt của điểm nén thật của model, chừa 80k token cho việc chốt — máy bảo phiên chốt: làm
+  nốt việc đang dở, chạy skill này, rồi `zemory next`. Máy nhắc ở ba cửa: lúc kết lượt (một lần mỗi chuỗi dừng, nhắc lại sau 20
+  phút khi phiên còn nợ việc chốt, không bao giờ nhắc vào lượt kết thúc bằng câu hỏi cho người dùng) · ngay sau một lần nén tới
+  trước khi chốt · tin kế tiếp người dùng gõ (không phải thông báo của host, không phải thư). Đã có một lệnh `/clear` đang chờ
+  phiên này ⇒ không cửa nào nhắc. Lời người dùng dừng được nó.
 - Không bao giờ cắt ngang việc: việc đang làm được làm tới cùng và đo xong trước khi ghi sổ, không mở thêm việc mới bên cạnh; lượt
   chạy của chính phiên còn sống thì chờ nó xong. Chỉ việc đang chờ thứ ngoài phiên (người dùng, repo khác, lượt chạy theo lịch)
   mới ghi `[~]` kèm nó đang chờ gì và bước tiếp theo. `zemory next` từ chối khi còn lượt chạy có wrapper của phiên này đang sống.
