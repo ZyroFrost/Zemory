@@ -2,7 +2,7 @@
 // the person's own lines on their way, merged by time. Only the rows that changed are drawn again: a selection, an open fold and the place read stay.
 var zThread = (function () {
   'use strict';
-  var SHOWN = 400, STEP = 50, last = [], room = '', grew = false;
+  var SHOWN = 400, STEP = 50, last = [], room = '', grew = false, steps = {};
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function time(x) { return Date.parse(x) || 0; }
   function flat(s) { return String(s).replace(/\s+/g, ' ').trim(); }
@@ -11,7 +11,7 @@ var zThread = (function () {
     return isNaN(d) ? '' : p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1);
   }
   function lines(repo, c) {
-    var out = [], got, end;
+    var out = [], open = [], got, end;
     if (!c || !c.session) return out;
     got = (c.thread && c.thread.messages) || [];
     got = got.concat(zLive.since(c.session.sessionId, got));
@@ -19,7 +19,9 @@ var zThread = (function () {
     got.forEach(function (m) {
       var w = zRoomText.read(m);
       if (w && (w.body || (m.atts && m.atts.length))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts });
-      if (w && w.steps.length) out.push({ repo: repo, role: 'steps', steps: w.steps, body: '', at: m.timestamp });
+      var u = zRoomText.tools(m);
+      if (u && u.calls) out.push({ repo: repo, role: 'steps', body: '', at: m.timestamp, steps: u.calls.map(function (s, i) { s.key = repo + m.timestamp + i; steps[s.key] = s; open.push(s); return s; }) });
+      else if (u && open.length) open.shift().out = u.out; // the results come in the order of the calls
     });
     (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l); if (w) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
     // newer than the session's last word: not read yet
@@ -45,10 +47,19 @@ var zThread = (function () {
     return out.slice(Math.ceil(Math.max(0, out.length - SHOWN) / STEP) * STEP); // cut in steps, so the first row stays the same row for a while
   }
   function html(x, many, nameOf) {
-    if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (many ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + esc(x.steps.join(' · ')) + '</details>';
+    if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (many ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + x.steps.map(function (s) {
+      return '<details class="fold" data-step="' + esc(s.key) + '"><summary><b>' + esc(s.name) + '</b> ' + esc(s.what) + '</summary></details>';
+    }).join('') + '</details>';
     var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (many ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
     return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.wait ? ' · ' + esc(t(x.wait)) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
   }
+  // what a step ran and printed is drawn when it is opened: a long talk holds hundreds of them
+  document.addEventListener('toggle', function (e) {
+    var d = e.target, s = d.dataset && steps[d.dataset.step], old;
+    if (!s || !d.open) return;
+    if ((old = d.querySelector('pre'))) old.remove();
+    d.insertAdjacentHTML('beforeend', '<pre class="code">' + esc([s.full, s.out == null ? t('rm.noOut') : s.out].filter(Boolean).join('\n\n')) + '</pre>');
+  }, true);
   return {
     rows: rows,
     /** Older messages were asked for: the place read stays when they land above it. */

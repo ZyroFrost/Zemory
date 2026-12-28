@@ -60,5 +60,5 @@ export async function words(cwd: string): Promise<Answer> {
     for (const f of list(join(h, "commands")).filter((x) => x.endsWith(".md"))) { const a = about(join(h, "commands", f), f.slice(0, -3)); if (a && !got.has(a.name)) got.set(a.name, a.note); }
   }
   for (const n of HOST) if (!got.has(n)) got.set(n, "");
-  return { ok: true, files, commands: [...got].map(([name, note]) => ({ name, note })).sort((a, b) => a.name.localeCompare(b.name)) };
+  return { ok: true, root: cwd.replace(/\\/g, "/"), files, commands: [...got].map(([name, note]) => ({ name, note })).sort((a, b) => a.name.localeCompare(b.name)) };
 }

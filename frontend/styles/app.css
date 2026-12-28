@@ -541,6 +541,8 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* The box grows with its lines; what it suggests stands above it. */
 .rm-send{position:relative;align-items:flex-end}.rm-send textarea.tin{height:auto;min-height:var(--ctl-h);max-height:30vh;field-sizing:content;resize:none;line-height:1.45;padding-block:calc((var(--ctl-h) - 2px - 1.45em)/2);overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
 .rm-words{left:0;right:0;max-width:none}.rm-words .ri-o b,.rm-words .ri-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rm-words[hidden]{display:none}.rm-chat.drop{outline:2px dashed var(--primary);outline-offset:4px}
+/* The files of a session: a diff tells its lines apart; the find box stays while the rows scroll. */
+.d-add{color:var(--success)}.d-del{color:var(--danger)}.d-at{color:var(--primary)}#rfFind{position:sticky;top:0;z-index:1;width:100%;flex:none}#rfList .fold>summary,.rm-steps .fold>summary{overflow-wrap:anywhere}#rfList .fold>.btn{margin:0 10px 8px}
 .rm-now{display:flex;flex-direction:column;gap:6px;flex:none}.rm-now:empty{display:none}.rm-now>div{display:flex;align-items:center;gap:10px}.rm-now .chat-busy{flex:1;min-width:0;font-variant-numeric:tabular-nums}
 /* narrow: the thread alone; the panel is a drawer over it */
 @media (max-width:900px){.rm-grid{grid-template-columns:minmax(0,1fr) !important;position:relative}.rm-grid>.seam,.rm-grid>.card:not(.rm-mid){display:none}.rm-tog{display:inline-flex}.rm-mid .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

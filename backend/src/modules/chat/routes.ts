@@ -12,6 +12,7 @@ import { transcriptOf } from "../../docs/person-word.js";
 import { tailOf, workNotClosed } from "../../docs/session-closed.js";
 import { redact } from "../../memory/redact.js";
 import { askChat, views, type Answer } from "./core.js";
+import { edits, fileOf } from "./edits.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
 
@@ -26,6 +27,8 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
   if (p === "/chat/facts") return sessionFacts(session);
+  if (p === "/chat/edits") return edits(session);
+  if (p === "/chat/file") return fileOf(session, q.get("path") ?? "", q.get("diff") === "1");
   if (p === "/chat/words") {
     const cwd = (await views()).find((v) => v.session === session)?.cwd;
     return typeof cwd === "string" ? words(cwd) : { ok: false, why: "closed" };

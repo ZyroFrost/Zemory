@@ -33,6 +33,19 @@ var zRoomText = (function () {
     return body || steps.length || (m.atts && m.atts.length && !/^\s*\[tool_result\]/.test(c)) ? { from: from, body: body, steps: steps } : null;
   }
 
+  /** What a stored message holds of the tools: { calls: [{ name, what, full }] } from the agent, { out } = what one printed; null for any other. */
+  function tools(m) {
+    var c = String((m && m.content) || ''), got;
+    if (m && m.role === 'user') return /^\s*\[tool_result\]/.test(c) ? { out: c.replace(/^\s*\[tool_result\] ?/, '') } : null;
+    got = c.split(CUT).map(function (s) {
+      var u = /^\[tool_use:([^\]]*)\]\s*([\s\S]*)$/.exec(s), x = null;
+      if (!u) return null;
+      try { x = JSON.parse(u[2]); } catch (e) { /* the live line names the tool alone */ }
+      return { name: u[1] || '?', what: x ? String(x.description || x.command || x.file_path || x.pattern || x.query || x.url || '').split('\n')[0].slice(0, 160) : '', full: x ? x.command || JSON.stringify(x, null, 2) : '' };
+    }).filter(Boolean);
+    return got.length ? { calls: got } : null;
+  }
+
   /** A repo by any name it goes by: the case and a leading "_" do not count. */
   function key(r) { return String(r || '').replace(/^_+/, '').toLowerCase(); }
   /** One end of a letter is the person, at this page or on a paired phone; any other end is a repo's agent. */
@@ -81,5 +94,5 @@ var zRoomText = (function () {
     }
     return h;
   }
-  return { read: read, md: md, letter: letter, plain: plain, key: key, person: person, host: host };
+  return { read: read, tools: tools, md: md, letter: letter, plain: plain, key: key, person: person, host: host };
 })();

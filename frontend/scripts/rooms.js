@@ -91,6 +91,8 @@ var zRooms = (function () {
     var r = room(), one = r.members[0], v = r.members.length === 1 && live(one);
     el('rmTitle').textContent = r.name;
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
+    el('rmEdits').style.display = r.members.length === 1 && session(one) ? '' : 'none';
+    el('rmFiles').style.display = v ? '' : 'none';
     el('rmTerm').style.display = v && v.own && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
     el('rmTerm').textContent = t(v && v.shown ? 'rm.termOff' : 'rm.term');
     el('rmPane').classList.toggle('ro', !!r.p); // nobody writes to an agent here: it takes its work by a handoff, and the reviewer of the laws takes no orders
@@ -246,6 +248,7 @@ var zRooms = (function () {
   }, true);
   zAsk.start(refresh);
   zBox.start({ view: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); } });
+  zFiles.start(function () { var ms = room().members, s = ms.length === 1 && session(ms[0]); return s ? s.sessionId : ''; });
   zSend.start({
     members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
     /** A line opened a new session: its talk takes the place of the closed one's. */
