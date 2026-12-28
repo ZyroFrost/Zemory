@@ -13,6 +13,7 @@ import { tailOf, workNotClosed } from "../../docs/session-closed.js";
 import { redact } from "../../memory/redact.js";
 import { askChat, views, type Answer } from "./core.js";
 import { sessionFacts } from "./facts.js";
+import { attach, words } from "./files.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
 
@@ -25,8 +26,13 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
   if (p === "/chat/facts") return sessionFacts(session);
-  if (req.method !== "POST" || !/^\/chat\/(stop|window|set)$/.test(p)) return null;
+  if (p === "/chat/words") {
+    const cwd = (await views()).find((v) => v.session === session)?.cwd;
+    return typeof cwd === "string" ? words(cwd) : { ok: false, why: "closed" };
+  }
+  if (req.method !== "POST" || !/^\/chat\/(stop|window|set|attach)$/.test(p)) return null;
   if (!fromPerson(req.headers)) return { ok: false, error: NOT_THE_PERSON };
+  if (p === "/chat/attach") return attach(req, q.get("name") ?? "");
   if (p === "/chat/set") {
     const what = q.get("what") ?? "", to = q.get("to");
     // what a session may do unasked is loosened at the machine alone

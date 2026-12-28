@@ -86,7 +86,7 @@ var zSend = (function () {
       var d = v ? v.draft : '';
       if (d == null) return; // our own hand is typing there
       if (d) mine = mine.filter(function (p) { return p.session !== v.session || letters(p.body) !== letters(d); }); // a turn stopped at its start gives the line back: nothing is on its way
-      d = piece(d) ? '' : d.replace(/\s*\n\s*/g, ' ').trim();
+      d = piece(d) ? '' : d.trim();
       if (el('rmIn').value === took && d !== took) line.put(took = d);
     },
     /** The next line starts with who it is for. */

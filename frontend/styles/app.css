@@ -538,6 +538,9 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .zpop.ri-pop{top:auto;bottom:calc(100% + 6px);min-width:220px;max-width:min(380px,80vw);max-height:50vh;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding:6px;display:flex;flex-direction:column;gap:2px}
 .ri-o{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:var(--ctl-h);text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;color:var(--text);font:inherit;cursor:pointer}.ri-o:hover,.ri-o:focus-visible,.ri-o[aria-selected="true"]{background:var(--surface-2)}
 .ri-t{font-size:var(--ctl-fs);color:var(--text-faint);font-variant-numeric:tabular-nums}.ri-t.warn{color:var(--warn)}
+/* The box grows with its lines; what it suggests stands above it. */
+.rm-send{position:relative;align-items:flex-end}.rm-send textarea.tin{height:auto;min-height:var(--ctl-h);max-height:30vh;field-sizing:content;resize:none;line-height:1.45;padding-block:calc((var(--ctl-h) - 2px - 1.45em)/2);overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
+.rm-words{left:0;right:0;max-width:none}.rm-words .ri-o b,.rm-words .ri-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rm-words[hidden]{display:none}.rm-chat.drop{outline:2px dashed var(--primary);outline-offset:4px}
 .rm-now{display:flex;flex-direction:column;gap:6px;flex:none}.rm-now:empty{display:none}.rm-now>div{display:flex;align-items:center;gap:10px}.rm-now .chat-busy{flex:1;min-width:0;font-variant-numeric:tabular-nums}
 /* narrow: the thread alone; the panel is a drawer over it */
 @media (max-width:900px){.rm-grid{grid-template-columns:minmax(0,1fr) !important;position:relative}.rm-grid>.seam,.rm-grid>.card:not(.rm-mid){display:none}.rm-tog{display:inline-flex}.rm-mid .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

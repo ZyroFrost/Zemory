@@ -245,6 +245,7 @@ var zRooms = (function () {
     if (e.key === 'Escape' && document.querySelector('.screen.on[data-s="chat"] .rm-mid.co.open') && !document.querySelector('.dlg-back.on,.zpop:not([hidden])')) look('co');
   }, true);
   zAsk.start(refresh);
+  zBox.start({ view: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); } });
   zSend.start({
     members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
     /** A line opened a new session: its talk takes the place of the closed one's. */

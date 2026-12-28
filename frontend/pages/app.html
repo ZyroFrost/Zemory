@@ -208,8 +208,11 @@
                 <div id="rmList" class="chat-list"><div class="muted" data-i18n="chat.loading">Đang tải…</div></div>
                 <div id="rmNow" class="rm-now"></div>
                 <div id="rmInfo" class="rm-info"></div>
-                <div class="chat-send">
-                  <input id="rmIn" class="tin" data-i18n-aria="rm.write" aria-label="Viết tin">
+                <div class="chat-send rm-send">
+                  <div id="rmWords" class="zpop ri-pop rm-words" role="listbox" data-i18n-aria="rx.words" aria-label="Gợi ý" hidden></div>
+                  <input id="rmFile" type="file" multiple hidden>
+                  <button id="rmClip" class="btn sm" data-i18n="rx.clip" data-i18n-title="rx.clipTip" title="Gửi kèm ảnh hoặc tệp, tối đa 12 MB">Tệp</button>
+                  <textarea id="rmIn" class="tin" rows="1" data-i18n-aria="rm.write" aria-label="Viết tin"></textarea>
                   <button id="rmGo" class="btn primary sm" data-i18n="chat.send">Gửi</button>
                 </div>
               </div>
@@ -778,7 +781,7 @@
 <script src="/scripts/harness.js"></script>
 <script src="/scripts/chat.js"></script><script src="/scripts/room-text.js"></script>
 <script src="/scripts/company-plan.js"></script><script src="/scripts/company-art.js"></script><script src="/scripts/company-words.js"></script><script src="/scripts/company-life.js"></script><script src="/scripts/company-build.js"></script><script src="/scripts/company-scene.js"></script><script src="/scripts/company.js"></script>
-<script src="/scripts/reviews.js"></script><script src="/scripts/room-view.js"></script><script src="/scripts/rooms-live.js"></script><script src="/scripts/rooms-ask.js"></script><script src="/scripts/rooms-thread.js"></script><script src="/scripts/rooms-send.js"></script><script src="/scripts/rooms-info.js"></script><script src="/scripts/rooms.js"></script>
+<script src="/scripts/reviews.js"></script><script src="/scripts/room-view.js"></script><script src="/scripts/rooms-live.js"></script><script src="/scripts/rooms-ask.js"></script><script src="/scripts/rooms-thread.js"></script><script src="/scripts/rooms-send.js"></script><script src="/scripts/rooms-info.js"></script><script src="/scripts/rooms-box.js"></script><script src="/scripts/rooms.js"></script>
 <script src="/scripts/phone.js"></script>
 <script src="/scripts/system.js"></script>
 <script src="/scripts/chrome.js"></script>
