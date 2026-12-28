@@ -224,7 +224,7 @@ var zRooms = (function () {
   function drawer(on) { document.querySelector('.rm-grid').classList.toggle('d-rooms', on); }
   function pick(id) { cur = id; drawer(false); zRoomView.pane(); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} draw(); refresh(); }
   /** The company whole ('co'), with no talk beside it, or the talk alone ('chat'). */
-  function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); zCompany.whole(); draw(); refresh(); }
+  function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); draw(); refresh(); }
   function tell(path) { zSay(path, '').catch(function () { return { ok: false }; }).then(function (r) { if (!r.ok && r.why !== 'idle') zToast(t('rm.noAns'), 'warn'); }); }
 
   document.addEventListener('click', function (e) {

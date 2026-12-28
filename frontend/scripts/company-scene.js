@@ -3,7 +3,7 @@
 // instanced meshes, one per part of the body, so forty people cost as much as one. three.js is fetched the first time the view is shown.
 var zCompanyScene = (function () {
   'use strict';
-  var T = null, ren = null, scene = null, cam = null, ctl = null, ground = null, parts = {}, ring = null, drones = [], arcs = [], plan = null, W = 0, H = 0, side = 0, goal = null, stir = 0, last = 0;
+  var T = null, ren = null, scene = null, cam = null, ctl = null, ground = null, parts = {}, ring = null, drones = [], arcs = [], plan = null, W = 0, H = 0, side = 0, slid = 0, slide = 0, goal = null, stir = 0, last = 0;
   var SHIRT = ['#2f62ff', '#e2705f', '#2fa27c', '#9a6be0', '#d98a3a', '#2f9fb5', '#d05a92', '#6f7fb5'], HAIR = ['#2b2745', '#4a2f22', '#1d2233', '#7a5230', '#b98a4c'], SKIN = ['#f2dfcf', '#edbb93', '#d79f75', '#b77b53'];
   var SCREEN = { working: '#5c8dff', idle: '#2c4483', waiting: '#e0a42b', stuck: '#e05340', off: '#10131f' }, FACE = { '-y': 0, '+y': Math.PI, '+x': -Math.PI / 2, '-x': Math.PI / 2 };
   var TALL = 1.12, NEAR = 26, VIEW = [.56, .62, .56], mats = null; // the size of a person · how close the camera comes to one · where it looks from
@@ -91,34 +91,41 @@ var zCompanyScene = (function () {
 
   /* ---------- the camera ---------- */
   function size(w, h, cover) {
-    W = w; H = h; side = Math.min(cover, w * .8);
+    W = w; H = h; side = Math.min(cover, w);
     ren.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); ren.setSize(w, h, false);
-    cam.aspect = w / h; cam.setViewOffset(w, h, side / 2, 0, w, h); cam.updateProjectionMatrix();
+    cam.aspect = w / h; shift(slid);
   }
+  /** The picture slid to the left by so many pixels: neither turned nor nearer, so the person's place in it is kept. */
+  function shift(px) { slid = px; cam.setViewOffset(W, H, px, 0, W, H); cam.updateProjectionMatrix(); }
+  /** Keep a place of the ground, [x, y], out from under the talk; none, or one in sight: the picture stands where it was. */
+  function clear(p) { var q = p && side ? at(p[0], p[1], 1) : null; slide = q ? Math.max(0, Math.min(side, q[0] + slid - (W - side) + 80)) : 0; }
   function stand(t, d, dir) { cam.position.copy(t).addScaledVector(dir, d); cam.lookAt(t); cam.updateMatrixWorld(); }
-  /** Where the camera sees every island in the part of the picture the talk leaves free. */
+  /** Where the camera sees every island. */
   function whole() {
-    var dir = V(VIEW[0], VIEW[1], VIEW[2]).normalize(), t = V((plan.x0 + plan.x1) / 2, 0, (plan.y0 + plan.y1) / 2), d = 90, pos = cam.position.clone(), turn = cam.quaternion.clone(), pts = [];
+    var dir = V(VIEW[0], VIEW[1], VIEW[2]).normalize(), t = V((plan.x0 + plan.x1) / 2, 0, (plan.y0 + plan.y1) / 2), d = 90, pos = cam.position.clone(), turn = cam.quaternion.clone(), pts = [], was = slid;
+    shift(0);
     plan.rooms.forEach(function (r) { [r.x, r.x + r.w].forEach(function (x) { [r.y, r.y + r.d].forEach(function (z) { pts.push(V(x, -1.5, z), V(x, 2.6, z)); }); }); });
     for (var i = 0; i < 8; i++) {
       stand(t, d, dir);
-      var b = [9, -9, 9, -9], half = d * Math.tan(cam.fov * Math.PI / 360), free = W - side;
+      var b = [9, -9, 9, -9], half = d * Math.tan(cam.fov * Math.PI / 360);
       pts.forEach(function (p) { var q = p.clone().project(cam); b = [Math.min(b[0], q.x), Math.max(b[1], q.x), Math.min(b[2], q.y), Math.max(b[3], q.y)]; });
-      t.addScaledVector(V(1, 0, 0).applyQuaternion(cam.quaternion), ((b[0] + b[1]) / 2 + side / W) * half * cam.aspect).addScaledVector(V(0, 1, 0).applyQuaternion(cam.quaternion), (b[2] + b[3]) / 2 * half);
-      d *= Math.max((b[1] - b[0]) * W / 2 / (free - 24), (b[3] - b[2]) / 2 / .95);
+      t.addScaledVector(V(1, 0, 0).applyQuaternion(cam.quaternion), (b[0] + b[1]) / 2 * half * cam.aspect).addScaledVector(V(0, 1, 0).applyQuaternion(cam.quaternion), (b[2] + b[3]) / 2 * half);
+      d *= Math.max((b[1] - b[0]) * W / 2 / (W - 24), (b[3] - b[2]) / 2 / .95);
     }
-    cam.position.copy(pos); cam.quaternion.copy(turn);
+    cam.position.copy(pos); cam.quaternion.copy(turn); shift(was);
     return { t: t, d: Math.min(d, 180), dir: dir };
   }
   /** Turn to a place of the ground, [x, y], or to the whole of it; at once, or gliding there. */
   function aim(at, jump) {
     if (!plan || !W) return;
-    goal = at ? { t: V(at[0], .6, at[1]), d: Math.max(NEAR, NEAR * 1.1 * H / Math.max(200, W - side)) } : whole();
+    goal = at ? { t: V(at[0], .6, at[1]), d: Math.max(NEAR, NEAR * 1.1 * H / Math.max(200, W)) } : whole();
     if (jump) { ctl.target.copy(goal.t); stand(goal.t, goal.d, goal.dir || V(VIEW[0], VIEW[1], VIEW[2]).normalize()); goal = null; }
   }
   function glide(dt) {
+    var k = 1 - Math.pow(.004, dt);
+    if (slid !== slide) shift(Math.abs(slide - slid) < 1 ? slide : slid + (slide - slid) * k);
     if (!goal) return;
-    var k = 1 - Math.pow(.004, dt), off = cam.position.clone().sub(ctl.target), d = off.length(), dir = off.divideScalar(d);
+    var off = cam.position.clone().sub(ctl.target), d = off.length(), dir = off.divideScalar(d);
     if (goal.dir) dir.lerp(goal.dir, k).normalize();
     ctl.target.lerp(goal.t, k); d += (goal.d - d) * k; stand(ctl.target, d, dir);
     if (ctl.target.distanceTo(goal.t) + Math.abs(d - goal.d) < .1) goal = null;
@@ -191,7 +198,7 @@ var zCompanyScene = (function () {
     ren.render(scene, cam);
   }
 
-  return { load: load, start: start, look: look, lay: lay, size: size, aim: aim, at: at, scale: scale, draw: draw,
+  return { load: load, start: start, look: look, lay: lay, size: size, aim: aim, clear: clear, at: at, scale: scale, draw: draw,
     /** The camera is under way, or was turned a moment ago: the picture is wanted at once, not at the next beat. */
-    busy: function () { return !!goal || performance.now() - stir < 700; } };
+    busy: function () { return !!goal || slid !== slide || performance.now() - stir < 700; } };
 })();

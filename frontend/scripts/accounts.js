@@ -7,9 +7,13 @@ function accLeft(iso){if(!iso)return '';var ms=new Date(iso).getTime()-Date.now(
   var m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
   return t('acc.resetIn').replace('{t}',d?d+'d '+h+'h':h?h+'h '+mm+'m':mm+'m');}
 function accLevel(p){return p>=ACC_BAD_AT?'bad':p>=ACC_WARN_AT?'warn':'ok';}
+/** The account in use at the head of the Chat page: its name and the cells of the Accounts table (accCell), or why there is no figure. */
+function accStrip(g,a){var box=zid('topAcc');if(!box)return;var by={};((a&&a.windows)||[]).forEach(function(w){by[w.name]=w;});
+  box.innerHTML=!a?'':'<span class="ta-n"><b title="'+stdEsc(a.label||'')+'">'+stdEsc(a.label||a.id)+'</b>'+accStale(a)+'</span>'+(a.windows.length?accWinNames(g).filter(function(n){return by[n];}).map(function(n){return accCell(by[n],a.limitPct);}).join('')
+    :'<span class="muted">'+stdEsc(t('acc.noUsage')+accWhy(a.usageProblem))+'</span>');}
 /** The rail chip: the active Claude Code account's highest window, coloured against that account's limit. */
 function accChip(groups){var chip=zid('railAcc');if(!chip)return;
-  var g=(groups||[]).filter(function(x){return x.agent==='claude-code';})[0],a=g&&g.accounts.filter(function(x){return x.active;})[0];
+  var g=(groups||[]).filter(function(x){return x.agent==='claude-code';})[0],a=g&&g.accounts.filter(function(x){return x.active;})[0];accStrip(g,a);
   if(!a||!a.windows.length){chip.style.display='none';return;}
   var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct,a.limitPct);
   chip.style.display='';chip.classList.toggle('warn',lv!=='ok');var d=chip.querySelector('.dot');if(d)d.className=lv==='ok'?'dot':'dot warn';

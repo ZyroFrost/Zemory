@@ -27,8 +27,7 @@ var zCompany = (function () {
     life.meet(talking.length > 1 ? talking : []);
     picked = talking.length === 1 ? talking[0] : '';
     mails = partners();
-    if (turn) held = false; // someone else is being talked to: the picture turns to them
-    if (moved || turn) { talk = now; if (!held && !moved) aim(); }
+    if (moved || turn) { talk = now; if (!moved) beside(); }
     wake();
   }
   /** The letters that landed since the last look, oldest first. All are counted for the lines between two people; the newest are played. */
@@ -57,13 +56,17 @@ var zCompany = (function () {
   /* ---------- the picture's place on the screen ---------- */
   /** How much of the picture the talk covers, from the right edge. */
   function cover() { return pane.offsetParent ? W - pane.offsetLeft : 0; }
-  /** Point the camera: the whole ground; whoever is talked to, beside the talk; on a small screen whoever asks or works, near enough to be
-   *  read. Never under the thread. */
+  /** Point the camera, when the page opens or the person asks for it: the whole ground; on a small screen whoever asks or works, near enough to be read.
+   *  Picking somebody moves nothing (28/12: it came close and the person lost their place): the arrow over the head says who it is. */
   function aim(jump) {
     if (ready < 1 || !life.plan || !W || cover() >= W) return;
-    var who = life.by[picked] || (W < SMALL && life.men.filter(function (m) { return !m.far; }).sort(function (x, y) { return (asks(y) * 2 + (y.st === 'working')) - (asks(x) * 2 + (x.st === 'working')); })[0]);
-    view.size(W, H, cover());
-    view.aim(who ? [who.desk.sx, who.desk.sy] : talk ? [life.plan.table.x, life.plan.table.y] : null, jump);
+    var who = W < SMALL && life.men.filter(function (m) { return !m.far; }).sort(function (x, y) { return (asks(y) * 2 + (y.st === 'working')) - (asks(x) * 2 + (x.st === 'working')); })[0];
+    view.aim(who ? [who.desk.sx, who.desk.sy] : null, jump);
+  }
+  /** The talk opened, closed or changed its width: whoever is picked stays in sight beside it. */
+  function beside() {
+    if (ready < 1 || !life.plan || !W || cover() >= W) return;
+    var m = life.by[picked]; view.size(W, H, cover()); view.clear(m ? [m.desk.sx, m.desk.sy] : null);
   }
   function size() {
     var r = cv.getBoundingClientRect();
@@ -119,6 +122,13 @@ var zCompany = (function () {
     return { m: m, x: x, y: y, bold: here, moves: !!m.path, edge: here || strong || mails ? tone : '', ink: m.id === picked ? c.main : here || strong ? c.text : c.soft,
       text: (strong ? m.name : words.cut(g, m.name, Math.max(70, Math.round(zoom * .28) * 10))) };
   }
+  /** The arrow over whoever is talked to, as in The Sims, its point at p. Drawn last: no name and no word covers it. */
+  function arrow(p, now) {
+    var x = p[0], y = p[1] - 4 + Math.sin(now * 3) * 3;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - 15, y - 26); g.lineTo(x, y - 40); g.lineTo(x + 15, y - 26); g.closePath();
+    g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = c.night; g.stroke(); g.fillStyle = c.ok; g.fill();
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 40); g.lineTo(x + 15, y - 26); g.closePath(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill();
+  }
   function speech(m, now) {
     if (!m.top) return;
     if (!m.on && !m.out) { if (m === hot && m.note) words.say(m.top, m.note, c.card, c.text); return; }
@@ -135,7 +145,7 @@ var zCompany = (function () {
     if (theme !== document.documentElement.dataset.theme || !c) { theme = document.documentElement.dataset.theme; c = tones(); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (ready < 1 || !life.plan) { g.font = c.font; g.textAlign = 'center'; g.fillStyle = c.soft; g.fillText(t(ready < 0 ? 'rm.no3d' : 'chat.loading'), W / 2, H / 2); return; }
-    if (!laid) { laid = true; view.lay(life.plan); if (!held) aim(true); }
+    if (!laid) { laid = true; view.lay(life.plan); if (!held) aim(true); beside(); }
     var now = life.now, zoom;
     life.men.forEach(function (m) { m.front = asks(m) || life.hosting(m) || !!m.heard; m.reads = m.id === REVIEWER && m.st === 'working'; }); // the reviewer reads a paper, everyone else types
     view.draw(life.men, lines(), life.fly, picked, now);
@@ -146,8 +156,11 @@ var zCompany = (function () {
     life.plan.rooms.forEach(function (r) { var p = r.name && view.at(r.x + r.w / 2, r.y + r.d, -1.2); if (p) names.push({ m: {}, x: Math.round(p[0]), y: Math.round(p[1]), bold: true, edge: '', ink: c.soft, text: r.name[0].toUpperCase() + r.name.slice(1) }); }); // what the room is, under its front edge
     words.names(g, c, names);
     names.forEach(function (n) { var b = n.m.box; if (!b) return; n.m.top[1] = n.y; n.m.box = [Math.min(b[0], n.x), n.y - 2, Math.max(b[2], n.x + n.w), b[3]]; });
+    var who = life.by[picked], tip = who && who.top;
+    if (tip) who.top = [tip[0], tip[1] - 48]; // what they say stands above the arrow
     order.forEach(function (m) { speech(m, now); });
     words.bubbles(g, c, W - cover());
+    if (tip) arrow(tip, now);
   }
 
   /* ---------- time ---------- */
@@ -169,7 +182,7 @@ var zCompany = (function () {
     running = requestAnimationFrame(frame);
     if (!life.plan && fed) feed.apply(null, fed);
     // drawn as often as something is seen to move: a walk, else typing and questions, else hardly ever; less when the window is not in use
-    var gap = view.busy() || life.moving() || todo.length ? 30 : life.men.some(function (m) { return asks(m) || m.st === 'working'; }) ? (document.hasFocus() ? 110 : 300) : 500;
+    var gap = view.busy() || life.moving() || todo.length ? 30 : life.men.some(function (m) { return asks(m) || m.st === 'working' || m.id === picked; }) ? (document.hasFocus() ? 110 : 300) : 500;
     if (ts - last < gap) return;
     var dt = Math.min(.5, (ts - last) / 1000); last = ts;
     if (life.plan) {
@@ -194,7 +207,7 @@ var zCompany = (function () {
     cv.addEventListener('pointercancel', function () { from = null; });
     cv.addEventListener('pointerleave', function () { hot = null; });
     cv.addEventListener('dblclick', function (e) { if (!at(e)) whole(); });
-    var sizes = new ResizeObserver(function (list) { if (list.some(function (x) { return x.target === cv; })) size(); else if (ready > 0) { view.size(W, H, cover()); if (!held) aim(); } wake(); });
+    var sizes = new ResizeObserver(function (list) { if (list.some(function (x) { return x.target === cv; })) size(); else beside(); wake(); });
     sizes.observe(cv); sizes.observe(pane); // the window or the seam was dragged, or the talk opened
   }
 

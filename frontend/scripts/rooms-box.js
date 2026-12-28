@@ -40,10 +40,10 @@ var zBox = (function () {
       var k = known[s] = known[s] || { files: [], commands: [] };
       k.at = Date.now();
       zGet('/chat/words?session=' + encodeURIComponent(s)).then(function (r) {
-        if (!r || !r.ok) return;
+        if (!r || !r.ok) { k.at = 0; return; } // asked again at the next key
         k.files = r.files.map(function (f) { return { name: f }; }); k.commands = r.commands;
         if (document.activeElement === box) look();
-      }).catch(function () {});
+      }).catch(function () { k.at = 0; });
     }
     list = fit(word.mark === '@' ? known[s].files : known[s].commands, word.text); at = 0;
     draw();

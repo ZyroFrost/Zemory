@@ -19,6 +19,7 @@ var zInfo = (function () {
     quotaAt = Date.now();
     zGet('/accounts-preview').then(function (r) {
       var g = ((r && r.groups) || []).filter(function (x) { return x.agent === 'claude-code'; })[0], a = g && (g.accounts || []).filter(function (x) { return x.active; })[0];
+      if (r && r.groups) accChip(r.groups); // the head of the page shows the same reading
       quota = a && a.windows && a.windows.length ? a.windows : null;
       draw();
     }).catch(function () {});
@@ -40,8 +41,8 @@ var zInfo = (function () {
     if (sid && view && view.can) {
       h = choice('model', now('model')) + choice('effort', now('effort')) + (view.mode ? choice('mode', view.mode) : '');
       if (facts.tokens) h += fact(t('ri.ctx') + ' ' + (facts.percent == null ? zN(facts.tokens) : facts.percent + '%'), t('ri.ctxTip').replace('{n}', zN(facts.tokens)).replace('{m}', facts.full ? zN(facts.full) : '?'), facts.percent >= 80);
-      if (quota) h += fact(t('ri.quota') + ' ' + quota.map(function (w) { return w.name + ' ' + w.pct + '%'; }).join(' · '),
-        quota.map(function (w) { return w.name + ': ' + w.pct + '% · ' + t('ri.reset') + ' ' + new Date(w.resetsAt).toLocaleString(); }).join('\n'), quota.some(function (w) { return w.pct >= 90; }));
+      if (quota) h += '<span class="ri-q">' + fact(t('ri.quota') + ' ' + quota.map(function (w) { return w.name + ' ' + w.pct + '%'; }).join(' · '),
+        quota.map(function (w) { return w.name + ': ' + w.pct + '% · ' + t('ri.reset') + ' ' + new Date(w.resetsAt).toLocaleString(); }).join('\n'), quota.some(function (w) { return w.pct >= 90; })) + '</span>';
     }
     if (h !== last) el('rmInfo').innerHTML = last = h; // nothing moved: a list that is open stays under the pointer
   }
