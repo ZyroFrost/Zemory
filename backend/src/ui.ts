@@ -4762,7 +4762,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // the prompt hook's harness check walks a repo tree: in the daemon it runs in a worker thread, never on this loop (2026-11-09)
   deferHarnessCheck((here, notePath) => void harnessNoteInWorker(here, notePath));
   hookPool()?.warm(); // the hook workers start with the daemon, not on the first prompt
-  void import("./modules/chat/core.js").then((m) => { if (m.chatUsed() && getChatLive()) void m.connect(); }).catch(() => {}); // hidden sessions of the last run get their keeper back (plan/45 §6b)
+  void import("./modules/chat/boot.js").then((m) => m.bootChat()).catch((e) => daemonLog(`chat did not start: ${e instanceof Error ? e.message : String(e)}`)); // plan/45 §6b, §7a
   // a running turn reaches the GM while it runs, not at its end (jobs/live-ingest.ts): the fast lane ingests what queued
   {
     const sizes = new Map<string, number>();

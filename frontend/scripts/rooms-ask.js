@@ -28,7 +28,7 @@ var zAsk = (function () {
     var c = b.closest('[data-q]'), d = b.dataset, say = c.querySelector(d.pick ? '[data-say="' + d.pick + '"]' : '[data-note]');
     if (d.pick && say && !say.value.trim()) { say.focus(); return; }
     c.classList.add('off');
-    zSay('/approval/answer?id=' + encodeURIComponent(c.dataset.q) + (d.allow ? '&allow=' + d.allow : d.pick ? '&pick=' + d.pick : '&key=' + d.key), say ? say.value : '')
+    zSay(zLive.url(c.dataset.q.split(':')[1], '/approval/answer?id=' + encodeURIComponent(c.dataset.q) + (d.allow ? '&allow=' + d.allow : d.pick ? '&pick=' + d.pick : '&key=' + d.key)), say ? say.value : '')
       .catch(function () { return { ok: false }; }).then(function (r) {
         setTimeout(function () { c.classList.remove('off'); }, r.ok ? 600 : 0); // answered: the card leaves with the question
         if (!r.ok) zToast(t('rm.noAns'), 'warn');

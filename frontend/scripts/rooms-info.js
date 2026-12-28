@@ -14,7 +14,7 @@ var zInfo = (function () {
     var s = sid;
     if (!s || Date.now() - readAt < EVERY) return;
     readAt = Date.now();
-    zGet('/chat/facts?session=' + encodeURIComponent(s)).then(function (r) { if (s === sid && r && r.ok) { facts = r; draw(); } }).catch(function () {});
+    zGet(zLive.url(s, '/chat/facts?session=' + encodeURIComponent(s))).then(function (r) { if (s === sid && r && r.ok) { facts = r; draw(); } }).catch(function () {});
     if (Date.now() - quotaAt < QUOTA) return;
     quotaAt = Date.now();
     zGet('/accounts-preview').then(function (r) {
@@ -26,7 +26,7 @@ var zInfo = (function () {
   }
 
   function choice(what, name) {
-    var dead = busy || view.state !== 'idle' || (what === 'mode' && window.ZB); // a phone does not loosen what a session may do
+    var dead = busy || view.far || view.state !== 'idle' || (what === 'mode' && window.ZB); // a phone does not loosen what a session may do
     var list = what === 'mode' ? MODES.concat(MODES.indexOf(name) < 0 ? [name] : []).map(function (m) { return { name: m, now: m === name }; }) : lists[sid + what];
     var label = what === 'mode' ? modeName(name) : name, h = '<span class="ri-c"><button class="btn sm" data-ri="' + what + '"' + (dead ? ' disabled' : '') + ' aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(t('ri.' + what)) + '">' +
       esc(busy === what ? t('ri.wait') : label || t('ri.' + what)) + '</button>';

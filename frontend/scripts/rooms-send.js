@@ -6,7 +6,7 @@ var zSend = (function () {
   var took = '', told = ''; // the words of the terminal's box: as they stand here untouched · as the person was shown them after a line was turned back
   function el(id) { return document.getElementById(id); }
   function low(s) { return String(s || '').toLowerCase(); }
-  function mark() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
+  function mark() { return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); } // a letter keeps it as its id, which is a uuid
   function letters(s) { return String(s || '').replace(/[^\p{L}\p{N}]+/gu, ''); } // a screen breaks lines where it likes
   function piece(s) { return /\[(Pasted text|Image) #/.test(s || ''); } // a pasted piece stands as a mark at the terminal: it cannot be typed again
 

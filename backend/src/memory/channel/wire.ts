@@ -81,7 +81,7 @@ export interface XReqMessage {
   method: "GET" | "POST";
   path: string;
   body?: string;
-  type?: string;
+  type?: string; phone?: string; // the paired phone it came from: the note of where a line was typed names it
 }
 export interface XResMessage {
   t: "xres";

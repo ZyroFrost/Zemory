@@ -87,12 +87,12 @@ var zRooms = (function () {
   }
   function drawHead() {
     var r = room(), one = r.members[0], v = r.members.length === 1 && live(one);
-    el('rmTitle').textContent = r.name;
+    el('rmTitle').textContent = r.name + zLive.note(r.members.length === 1 && session(r.members[0]));
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
     el('rmPast').style.display = r.members.length === 1 && !r.p && one ? '' : 'none';
     el('rmEdits').style.display = r.members.length === 1 && session(one) ? '' : 'none';
     el('rmFiles').style.display = v ? '' : 'none';
-    el('rmTerm').style.display = v && (v.own || v.can) && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
+    el('rmTerm').style.display = v && !v.far && (v.own || v.can) && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
     el('rmTerm').textContent = t(v && !v.own ? 'rm.tuck' : v && v.shown ? 'rm.termOff' : 'rm.term');
     el('rmTerm').disabled = !!v && !v.own && (v.state !== 'idle' || tucking === v.session); // one in a terminal of the person moves out of it at rest only
     el('rmTerm').title = v && !v.own ? t('rm.tuckTip') : '';
@@ -141,10 +141,10 @@ var zRooms = (function () {
     }).concat(away()), STEWARD, reads());
   }
   /** What moves with every word of the talk on screen. */
-  function drawLive() { var ms = room().members, v = ms.length === 1 && live(ms[0]); drawNow(); drawTalk(); zSend.follow(v); zInfo.show(v ? v.session : '', v); }
+  function drawLive() { var ms = room().members, v = ms.length === 1 && live(ms[0]); drawNow(); drawTalk(); zSend.follow(v && v.far ? null : v); zInfo.show(v ? v.session : '', v); }
   function draw() {
     reads().forEach(sit);
-    zLive.read(reads().map(session).filter(Boolean).map(function (s) { return s.sessionId; }));
+    zLive.read(reads().map(session).filter(Boolean));
     drawRooms(); drawCompany();
     if (zRoomView.reading()) { drawHead(); drawAsks(); drawLive(); }
   }
@@ -172,7 +172,9 @@ var zRooms = (function () {
       s.newest = s.sessionId === (here[0] || s).sessionId; // letters that landed after its last word are shown in it, not in an older one
       var sig = [s.messages, s.endedAt].join('|'), same = old.session && old.session.sessionId === s.sessionId;
       if (same && old.tail === tail && !zSend.owes(repo) && old.sig === sig) return mail.then(function (l) { old.mail = l; old.session = s; old.read = Date.now(); });
-      return Promise.all([mail, zGet('/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + tail + '&letters=1')]).then(function (r2) {
+      var talk = '/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + tail + '&letters=1', at = zLive.url(s.sessionId, talk);
+      // the machine a talk lives on holds it first; out of reach, what the shared memory brought here is shown
+      return Promise.all([mail, zGet(at).then(function (x) { return at === talk || (x && x.messages) ? x : zGet(talk); })]).then(function (r2) {
         var th = r2[1] || {}, got = th.messages || [], had = (same && old.thread && old.thread.messages) || [];
         if (cache[repo] !== was) return;
         if (got.length) th.messages = had.filter(function (m) { return m.id < got[0].id; }).concat(got).slice(-HOLD); // the rows shown above stay
@@ -229,7 +231,7 @@ var zRooms = (function () {
   function pick(id) { cur = id; drawer(false); zRoomView.pane(); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} draw(); refresh(); }
   /** The company whole ('co'), with no talk beside it, or the talk alone ('chat'). */
   function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); draw(); refresh(); }
-  function tell(path) { zSay(path, '').catch(function () { return { ok: false }; }).then(function (r) { if (!r.ok && r.why !== 'idle') zToast(t('rm.noAns'), 'warn'); }); }
+  function tell(id, path) { zSay(zLive.url(id, path), '').catch(function () { return { ok: false }; }).then(function (r) { if (!r.ok && r.why !== 'idle') zToast(t('rm.noAns'), 'warn'); }); }
 
   /** The session leaves its terminal and goes on, the same talk, in a hidden window. */
   function tuck(v) {
@@ -250,8 +252,8 @@ var zRooms = (function () {
     if (q('[data-side]')) return drawer();
     if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); zThread.older(); q('[data-more]').disabled = true; return refresh(); }
     if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) zSend.to(b.dataset.at); el('rmIn').focus(); return; }
-    if ((b = q('[data-stop]'))) return tell('/chat/stop?session=' + encodeURIComponent(b.dataset.stop));
-    if (q('#rmTerm')) { var v = live(room().members[0]); return v && !v.own ? tuck(v) : v && tell('/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); }
+    if ((b = q('[data-stop]'))) return tell(b.dataset.stop, '/chat/stop?session=' + encodeURIComponent(b.dataset.stop));
+    if (q('#rmTerm')) { var v = live(room().members[0]); return v && !v.own ? tuck(v) : v && tell(v.session, '/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); }
     if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
     if (q('#rmSave')) return save();
     if (q('#rmDel')) { var r = room(); if (r.grp === 'made') zConfirm({ title: t('rm.del'), body: t('rm.delQ').replace('{n}', r.name), okLabel: t('rm.del'), danger: true,

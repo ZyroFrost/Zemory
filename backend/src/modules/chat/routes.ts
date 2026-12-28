@@ -17,6 +17,7 @@ import { redact } from "../../memory/redact.js";
 import { sharedRooms } from "../../memory/rooms-gm.js";
 import { askChat, views, type Answer } from "./core.js";
 import { edits, fileOf } from "./edits.js";
+import { far } from "./far.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
 import { changeRoom } from "./rooms.js";
@@ -47,6 +48,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     if (Array.isArray(r?.landed)) void keepPlaces(r.landed as Landed[]);
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
+  if (p === "/chat/far") return far(req, q);
   if (p === "/chat/facts") return sessionFacts(session);
   if (p === "/chat/edits") return edits(session);
   if (p === "/chat/file") return fileOf(session, q.get("path") ?? "", q.get("diff") === "1");

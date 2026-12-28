@@ -39,7 +39,7 @@ var zBox = (function () {
     if (!known[s] || Date.now() - known[s].at > 60000) {
       var k = known[s] = known[s] || { files: [], commands: [] };
       k.at = Date.now();
-      zGet('/chat/words?session=' + encodeURIComponent(s)).then(function (r) {
+      zGet(zLive.url(s, '/chat/words?session=' + encodeURIComponent(s))).then(function (r) {
         if (!r || !r.ok) { k.at = 0; return; } // asked again at the next key
         k.files = r.files.map(function (f) { return { name: f }; }); k.commands = r.commands;
         if (document.activeElement === box) look();

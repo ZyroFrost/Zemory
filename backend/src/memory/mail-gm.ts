@@ -50,8 +50,10 @@ export function letterFromPerson(text: string): boolean {
 }
 
 /** The person's own lines among the stored letters of a session's thread, as the chat shows them: the body, without the head of the letter. */
-export const personLetters = (stored: Array<{ content: string; timestamp?: string | null }>): Array<{ body: string; timestamp: string | null }> =>
-  stored.filter((m) => letterFromPerson(m.content)).map((m) => ({ body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
+export const personLetters = (stored: Array<{ content: string; uuid?: string | null; timestamp?: string | null }>): Array<{ body: string; timestamp: string | null }> => {
+  const typed = new Set(placesOf(stored).map((p) => p.client)); // sent from another machine and typed into the session there: its message stands in the talk itself
+  return stored.filter((m) => letterFromPerson(m.content) && !typed.has(String(m.uuid))).map((m) => ({ body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
+};
 
 /** Where the person typed one message of a session (plan/45 §7a): `from` = `page` or `phone:<name>`, `by` = the machine that took it, `on` = the one that holds
  *  the session, `placed` = the message. Kept beside the letters of that session, so it travels with the GM; no word of the message is in it. */
@@ -60,6 +62,11 @@ const SLIP = '{"placed":';
 /** A line zemory-chat found in the record of its session. */
 export interface Landed { client: string; session: string; uuid: string; place: string; at: number }
 
+/** `page@<machine>` = typed on the page of another machine, which took the line; anything else was taken by `host`. */
+export const placeBy = (place: string, host: string): { from: string; by: string } => {
+  const m = /^page@(.+)$/.exec(place);
+  return m ? { from: "page", by: m[1] } : { from: place, by: host };
+};
 /** Writes the slips (idempotent by the line's own mark). Returns how many were new. */
 export function placesToMemory(list: Landed[], dbPath: string = currentMemoryDb(), host = hostname()): number {
   if (!list.length) return 0;
@@ -68,7 +75,8 @@ export function placesToMemory(list: Landed[], dbPath: string = currentMemoryDb(
     return db.transaction(() => list.reduce((n, l) => n + writeSession(db, {
       sessionId: sessionMailThread(l.session), source: MAIL_SOURCE, origin: "local", title: `Mail -> session ${l.session.slice(0, 8)}`, wholeReplace: false,
       // a tool's name keeps it out of the vectors
-      msgs: [{ uuid: l.client, role: "user", content: JSON.stringify({ placed: l.uuid, from: l.place, by: host, on: host, client: l.client } satisfies PlaceSlip), tool: "chat-place", ts: new Date(l.at).toISOString() }],
+      // a line from another machine has its letter in this thread under its own mark: the slip stands beside it
+      msgs: [{ uuid: l.place.startsWith("page@") ? `placed:${l.client}` : l.client, role: "user", content: JSON.stringify({ placed: l.uuid, ...placeBy(l.place, host), on: host, client: l.client } satisfies PlaceSlip), tool: "chat-place", ts: new Date(l.at).toISOString() }],
     }), 0))();
   } finally {
     db.close();

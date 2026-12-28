@@ -12,9 +12,9 @@ var zThread = (function () {
   }
   /** Where a message of the person was typed: { from: 'page' | 'phone:<name>' | 'terminal' | 'letter', by, on }; nothing when that is not known. */
   function placeOf(m, c, slips) {
-    var p = zLive.place(m.uuid) || slips[m.uuid], here = zLive.placed();
+    var p = zLive.place(m.uuid) || slips[m.uuid], here = zLive.placed(c.session.host);
     if (p || !m.uuid) return p;
-    return here && time(m.timestamp) > here && String(c.session.host || '').toLowerCase() === zLive.host().toLowerCase() ? { from: 'terminal' } : undefined;
+    return here && time(m.timestamp) > here ? { from: 'terminal' } : undefined;
   }
   function lines(repo, c) {
     var out = [], open = [], slips = {}, got, end, from, to;
@@ -37,13 +37,15 @@ var zThread = (function () {
     to = c.session.newest || zLive.view(c.session.sessionId) ? Infinity : end;
     (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l), at = w && time(w.at); if (w && at >= from && at <= to) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
     // newer than the session's last word: not read yet
-    ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, place: { from: 'letter' }, wait: time(l.timestamp) > end && 'chat.waiting' }); });
+    ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, place: { from: 'letter' }, wait: time(l.timestamp) > end && waits(c) }); });
     return out;
   }
+  /** What a line on its way waits for: its session, or the machine that session lives on. */
+  function waits(c) { var h = c && c.session && c.session.host; return zLive.away(h) && !zLive.linked(h) ? t('rm.waitFar').replace('{n}', h) : t('chat.waiting'); }
   /** Has this line of the page its own row among `all`? One typed into the session is known by the message it became, whatever its words; a letter
    *  has no such mark and is known by its words. */
   function arrived(p, all) {
-    var l = !p.letter && zLive.landed(p.client);
+    var l = zLive.landed(p.client);
     if (l) return Date.now() - l.at > 60000 || all.some(function (x) { return x.uuid === l.uuid; }); // a long talk may not show its row any more
     return p.letter && all.some(function (x) { return x.repo === p.repo && x.role === 'user' && flat(x.body) === flat(p.body) && time(x.at) >= time(p.at) - 60000; });
   }
@@ -52,7 +54,7 @@ var zThread = (function () {
     var all = [], out = [], ids = {};
     members.forEach(function (m) { all = all.concat(lines(m, cache[m])); });
     for (var i = mine.length - 1; i >= 0; i--) if (arrived(mine[i], all)) mine.splice(i, 1);
-    all = all.concat(mine.filter(function (p) { return members.indexOf(p.repo) >= 0; }));
+    all = all.concat(mine.filter(function (p) { return members.indexOf(p.repo) >= 0; }).map(function (p) { return Object.assign({}, p, { wait: p.wait === 'rm.ram' ? t(p.wait) : waits(cache[p.repo]) }); }));
     all.sort(function (a, b) { return time(a.at) - time(b.at); });
     all.forEach(function (x) {
       if (x.id) { if (ids[x.id]) return; ids[x.id] = 1; } // a letter between two members of the room is shown once
@@ -75,7 +77,7 @@ var zThread = (function () {
       return '<details class="fold" data-step="' + esc(s.key) + '"><summary><b>' + esc(s.name) + '</b> ' + esc(s.what) + '</summary></details>';
     }).join('') + '</details>';
     var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (many ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
-    return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.place ? ' · ' + esc(placeText(x.place)) : '') + (x.wait ? ' · ' + esc(t(x.wait)) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
+    return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.place ? ' · ' + esc(placeText(x.place)) : '') + (x.wait ? ' · ' + esc(x.wait) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
   }
   // what a step ran and printed is drawn when it is opened: a long talk holds hundreds of them
   document.addEventListener('toggle', function (e) {

@@ -14,7 +14,8 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:cr
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { currentMemoryDir } from "./db.js";
-import { asEnvelope, sameHost, type MailEnvelope, type MailHooks } from "./mail.js";
+import { asEnvelope, sameHost, type MailEnvelope } from "./mail.js";
+import type { MailHooks } from "./mail-hooks.js";
 
 export interface PhoneEntry {
   name: string;
@@ -221,8 +222,10 @@ export function phoneDriveTick(o: {
           r.rejected++;
           continue;
         }
-        o.hooks.receive(env, from);
-        rmSync(file, { force: true });
+        const typing = o.hooks.receive(env, from);
+        // being typed into its session: the file goes once that settled, a failed one is offered again by the next tick
+        if (typing instanceof Promise) void typing.then(() => rmSync(file, { force: true })).catch((e) => o.log?.(`[phone] ${p.name}: ${f} not typed yet - ${e instanceof Error ? e.message : String(e)}`));
+        else rmSync(file, { force: true });
         r.received++;
       }
       // this machine -> phone

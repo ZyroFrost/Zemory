@@ -290,7 +290,7 @@ export function receiveMail(
   if (fresh && !path) {
     letterToMemorySafe(env);
     // written by the person (the Chat page of a machine, a paired phone): the receipt the readers of their word go by
-    if (repoKey(env.from.repo) === "user" || /^phone-/i.test(fromHost)) keepLetter(env);
+    if (byPerson(env, fromHost)) keepLetter(env);
   }
   return fresh;
 }
@@ -385,19 +385,8 @@ export function listOutbox(limit = 30, path?: string): OutboxRow[] {
   );
 }
 
-/** What the p2p session needs - kept here so the channel layer stays free of mail storage. Fail-open: mail never kills a sync. */
-export interface MailHooks {
-  outgoing: (peerHost: string) => MailEnvelope[];
-  receive: (env: MailEnvelope, fromHost: string) => void;
-  acked: (id: string) => void;
-}
-export function mailHooks(path?: string): MailHooks {
-  return {
-    outgoing: (h) => outgoingFor(h, path),
-    receive: (env, from) => void receiveMail(env, from, path),
-    acked: (id) => void markAcked(id, path),
-  };
-}
+/** Did the person write this letter: at the Chat page of a machine, or on a paired phone? */
+export const byPerson = (env: MailEnvelope, fromHost: string): boolean => repoKey(env.from.repo) === "user" || /^phone-/i.test(fromHost);
 
 // ── Waiters (20/11: msg watch must always turn itself on for every session) ─────────────────────────────────────────────────
 // Only a background task wakes an IDLE session, and it wakes only the session that started it. Measured on the PC

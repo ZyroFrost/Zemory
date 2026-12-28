@@ -16,7 +16,9 @@
 import tls, { type TLSSocket } from "node:tls";
 import { peerDeviceId, sameDeviceId, type ChannelIdentity } from "./identity.js";
 import { hashBytes, MIRROR_AREAS, type MirrorArea, type MirrorEntry } from "./mirror.js";
-import { asEnvelope, sameHost as sameMailHost, type MailHooks } from "../mail.js";
+import { asEnvelope, sameHost as sameMailHost } from "../mail.js";
+import { takeLetter, type MailHooks } from "../mail-hooks.js";
+import type { ForwardHub, UiCall, UiReply } from "./links.js";
 import { phoneHost } from "../phone.js";
 import {
   FRAME_BLOCK,
@@ -141,25 +143,6 @@ export interface BlockIO {
   dropped: (peerId: string, id: string, why?: "refused" | "link") => void;
   /** A block from `peerId`: resolves once it is merged into this machine's db, rejects when it cannot be. */
   incoming: (peerId: string, id: string, bytes: Buffer) => Promise<void>;
-}
-
-/** One UI call, as a phone makes it and as it is forwarded between machines (plan/41 §6a · §6f). */
-export interface UiCall {
-  method: string;
-  path: string;
-  body?: Buffer;
-  type?: string;
-}
-export interface UiReply {
-  status: number;
-  type: string;
-  body: Buffer;
-}
-export interface ForwardHub {
-  /** A live link to `host` can carry calls; returns the unregister. */
-  register: (host: string, call: (r: UiCall) => Promise<UiReply>) => () => void;
-  /** Run a call another machine forwarded here (its phone asked for THIS machine). */
-  serve: (r: UiCall) => Promise<UiReply>;
 }
 
 export interface SessionOptions {
@@ -496,7 +479,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
             clearTimeout(timer);
             resolve(v);
           });
-          send(encodeJson({ t: "xreq", id, method: r.method === "POST" ? "POST" : "GET", path: r.path, ...(r.body?.length ? { body: r.body.toString("base64") } : {}), ...(r.type ? { type: r.type } : {}) }));
+          send(encodeJson({ t: "xreq", id, method: r.method === "POST" ? "POST" : "GET", path: r.path, ...(r.body?.length ? { body: r.body.toString("base64") } : {}), ...(r.type ? { type: r.type } : {}), ...(r.phone ? { phone: r.phone } : {}) }));
         }),
       );
     };
@@ -769,7 +752,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         };
         if (!o.forward) return answer({ status: 501, type: "text/plain", body: Buffer.from("this machine does not serve forwarded calls") });
         o.forward
-          .serve({ method: m.method, path: String(m.path ?? ""), ...(m.body ? { body: Buffer.from(m.body, "base64") } : {}), ...(m.type ? { type: m.type } : {}) })
+          .serve({ method: m.method, path: String(m.path ?? ""), ...(m.body ? { body: Buffer.from(m.body, "base64") } : {}), ...(m.type ? { type: m.type } : {}), ...(typeof m.phone === "string" && m.phone ? { phone: m.phone.slice(0, 64) } : {}) })
           .then(answer)
           .catch((e) => answer({ status: 502, type: "text/plain", body: Buffer.from(e instanceof Error ? e.message : String(e)) }));
         return;
@@ -980,15 +963,10 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           send(encodeJson({ t: "mailack", id }));
           return;
         }
-        try {
-          o.mail?.receive(env, peerName || peerId || "?");
-        } catch (e) {
-          // not acked: the sender offers it again, the store may be free by then
-          o.log?.(`[channel] #${sid} mail ${id.slice(0, 8)}: could not store it (${e instanceof Error ? e.message : String(e)}) - the other machine sends it again`);
-          return;
-        }
-        o.log?.(`[channel] #${sid} mail ${id.slice(0, 8)} from ${env.from.host}/${env.from.repo} -> ${env.to.repo}`);
-        send(encodeJson({ t: "mailack", id }));
+        takeLetter(o.mail, env, peerName || peerId || "?", (why) => {
+          o.log?.(`[channel] #${sid} mail ${id.slice(0, 8)} ${why ? `not kept (${why}) - the other machine sends it again` : `from ${env.from.host}/${env.from.repo} -> ${env.to.repo}`}`);
+          if (!why && !settled) send(encodeJson({ t: "mailack", id }));
+        });
         return;
       }
       if (m.t === "mailack") {

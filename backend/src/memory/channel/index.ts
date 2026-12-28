@@ -12,7 +12,7 @@ import Database from "better-sqlite3";
 import { currentMemoryDb, currentMemoryDir } from "../db.js";
 import { getDriveDir, getDriveOn, getP2pEnabled, getP2pPeers, getP2pPort, getSyncTransport } from "../../config/settings.js";
 import { base32, unbase32, loadOrCreateIdentity, deviceIdBytes, deviceIdFromBytes, sameDeviceId, type ChannelIdentity } from "./identity.js";
-import { serveChannel, type ChannelServer, type ForwardHub, type SessionOptions, type SyncOutcome, type UiCall, type UiReply } from "./peer.js";
+import { serveChannel, type ChannelServer, type SessionOptions, type SyncOutcome } from "./peer.js";
 import { startDiscovery, stripMappedV4, type DiscoveryHandle, type PeerSighting } from "./discovery.js";
 import { punchToPeer } from "./punch.js";
 import { stunPublicIp } from "./stun.js";
@@ -30,91 +30,11 @@ import {
 import { secureSocket } from "./punch.js";
 import { runSessionOn } from "./peer.js";
 import { mirrorHooks } from "./mirrorstate.js";
-import { mailHooks } from "../mail.js";
+import { mailHooks } from "../mail-hooks.js";
+import { forwardHub, phoneRequest } from "./links.js";
 import { PHONE_DRIVE_TICK_MS, listPhones, phoneDriveTick, phonePrefs, savePhonePrefs } from "../phone.js";
 import { blockIO } from "./p2pio.js";
-import http from "node:http";
-import { uiPort } from "../../core/config.js";
-import { PHONE_HEADER, PHONE_KEY, PHONE_NAME } from "../../auth/person-door.js";
 import { getPeerLastSync, getPeerNames, getPeerSync, setPeerLastSync, setPeerName } from "../../config/settings.js";
-
-/** UI routes a phone may never call through its link: they run commands or hooks, not the interface (plan/41 §6a). */
-// `/approval/ask` too: only the machine's own hook may raise a question - a phone answers questions, never asks them
-// `/phone/` too: pairing and revoking phones is done at the machine, never by a phone
-const PHONE_DENIED = /^\/(cli|hook|hooks|mcp|approval\/ask|phone)(\/|\?|$)/i;
-/** A phone's UI call: bodies and answers are capped - the interface moves JSON and the odd attachment, not bulk data. */
-const PHONE_REQ_MAX = 16 * 1024 * 1024;
-
-/** Live machine-to-machine links that carry phone calls, by the other machine's host (plan/41 §6f). */
-const forwardLinks = new Map<string, (r: UiCall) => Promise<UiReply>>();
-const forwardHub: ForwardHub = {
-  register: (host, call) => {
-    const k = host.trim().toLowerCase();
-    forwardLinks.set(k, call);
-    return () => {
-      if (forwardLinks.get(k) === call) forwardLinks.delete(k);
-    };
-  },
-  // a call another machine forwards here runs under the SAME door as a phone's own (deny list, size caps)
-  serve: (r) => phoneRequest(r),
-};
-
-/** The cluster as a phone linked to this machine sees it: this machine, then every paired machine, and whether a live
- *  link reaches it now (plan/41 §6f). */
-export function clusterMachines(): { host: string; self: boolean; linked: boolean }[] {
-  const me = hostname();
-  const names = Object.values(getPeerNames()).filter((h) => h && h.toLowerCase() !== me.toLowerCase());
-  return [
-    { host: me, self: true, linked: true },
-    ...[...new Set(names)].map((h) => ({ host: h, self: false, linked: forwardLinks.has(h.toLowerCase()) })),
-  ];
-}
-
-/** Run one UI API call on this machine's own daemon over loopback, exactly as the desktop window would - or, when the phone
- *  names another machine of the cluster, hand it over the live link to that machine. */
-function phoneRequest(r: UiCall & { host?: string; phone?: string }): Promise<UiReply> {
-  if (r.host && r.host.trim().toLowerCase() !== hostname().toLowerCase()) {
-    const call = forwardLinks.get(r.host.trim().toLowerCase());
-    if (!call) return Promise.resolve({ status: 503, type: "text/plain", body: Buffer.from(`${r.host} is not linked to ${hostname()} right now`) });
-    if (PHONE_DENIED.test(r.path)) return Promise.resolve({ status: 403, type: "text/plain", body: Buffer.from("not available from a phone") });
-    return call({ method: r.method, path: r.path, ...(r.body ? { body: r.body } : {}), ...(r.type ? { type: r.type } : {}) });
-  }
-  return new Promise((resolve) => {
-    const deny = (status: number, why: string) => resolve({ status, type: "text/plain", body: Buffer.from(why) });
-    if (!r.path.startsWith("/") || r.path.startsWith("//") || PHONE_DENIED.test(r.path)) return deny(403, "not available from a phone");
-    if (r.method !== "GET" && r.method !== "POST") return deny(405, "GET or POST only");
-    if (r.body && r.body.length > PHONE_REQ_MAX) return deny(413, "body too large");
-    const req = http.request(
-      {
-        host: "127.0.0.1",
-        port: uiPort(),
-        method: r.method,
-        path: r.path,
-        // the daemon's loopback guard: a loopback Host and no Origin is what its own window sends; the phone has proved its token
-        headers: { host: `127.0.0.1:${uiPort()}`, [PHONE_HEADER]: PHONE_KEY, ...(r.phone ? { [PHONE_NAME]: r.phone } : {}), ...(r.type ? { "content-type": r.type } : {}), ...(r.body ? { "content-length": String(r.body.length) } : {}) },
-        timeout: 60_000,
-      },
-      (res) => {
-        const parts: Buffer[] = [];
-        let size = 0;
-        res.on("data", (d: Buffer) => {
-          size += d.length;
-          if (size > PHONE_REQ_MAX) {
-            res.destroy();
-            return deny(413, "answer too large for a phone");
-          }
-          parts.push(d);
-        });
-        res.on("end", () => resolve({ status: res.statusCode ?? 502, type: String(res.headers["content-type"] ?? "application/octet-stream"), body: Buffer.concat(parts) }));
-        res.on("error", (e) => deny(502, e.message));
-      },
-    );
-    req.on("timeout", () => req.destroy(new Error("the daemon took over 60 s")));
-    req.on("error", (e) => deny(502, e.message));
-    if (r.body) req.write(r.body);
-    req.end();
-  });
-}
 
 /** Paired phones the listening doors accept (plan/41 §4). Read per session, so pairing or revoking a phone takes effect on
  *  the next connection without restarting the channel. */
@@ -173,6 +93,7 @@ export * from "./identity.js";
 export * from "./wire.js";
 export * from "./p2pio.js";
 export * from "./peer.js";
+export { askMachine, clusterMachines, type ForwardHub, type UiCall, type UiReply } from "./links.js";
 export * from "./discovery.js";
 export * from "./portmap.js";
 export * from "./stun.js";
