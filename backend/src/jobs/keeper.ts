@@ -6,7 +6,7 @@
  *   3. what is left goes to the agent `harness-keeper` (its template on HS), hidden, one repo at a time, under a name of its own (keeperTitle);
  *   4. the script measures again: that number is the result, never the agent's word. What stays is told to the person.
  * The app runs this agent itself, like the reviewer of the laws: no node hands it down (Rule_Gate_105_HandoffDown), so nobody approves each
- * run. What bounds it: the tools named below (no commit, no push, no delete), the repo's own guard, one run at a time, and marks a whole
+ * run. What bounds it: the tools named below (a file is moved or let go of by git, never deleted; no commit, no push), the repo's own guard, one run at a time, and marks a whole
  * run left are not tried again. No cap in dollars (a run cut half-way leaves a repo half repaired) and none on the runs of a day: with one,
  * the keeper stood still for the rest of the day while marks were waiting.
  */
@@ -161,8 +161,8 @@ export function keeperSweep(start = (root: string, label: string): void => void 
   return said;
 }
 
-/** The tools of the agent: it reads, edits, asks git and measures. No commit, no push, no delete, no other command. */
-export const TOOLS = ["Read", "Grep", "Glob", "Edit", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-files:*)", "Bash(zemory paths check:*)", "Bash(zemory conform:*)", "Bash(zemory validate:*)", "Bash(zemory todo verify:*)"];
+/** The tools of the agent: it reads, edits, moves a file to its slot, lets git stop tracking what .gitignore names, and measures. No commit, no push, no delete, no other command. */
+export const TOOLS = ["Read", "Grep", "Glob", "Edit", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-files:*)", "Bash(git check-ignore:*)", "Bash(git mv:*)", "Bash(git rm --cached:*)", "Bash(git rm -r --cached:*)", "Bash(zemory paths check:*)", "Bash(zemory conform:*)", "Bash(zemory validate:*)", "Bash(zemory todo verify:*)"];
 
 export function keeperPrompt(name: string, marks: Mark[]): string {
   const mine = marks.filter((m) => !m.theirs), shown = mine.slice(0, MAX_LINES);
@@ -170,7 +170,7 @@ export function keeperPrompt(name: string, marks: Mark[]): string {
     `The machine measured ${mine.length} mark(s) in ${name}. Settle each one in this repo's files, then stop.`, "",
     "This is a hidden run: no person sits at it and nobody answers. A notice that the last session of this repo is not closed holds a session with a person,",
     "not this run (Rule_Gate_106_ResumeUnclosed): the machine looked that no session is at work here. Go on with the marks.",
-    "Change files with the Edit tool only: a shell write into docs/agent is blocked, an Edit of the ledger 04_TODO.md is not.", "",
+    "Change files with the Edit tool only: a shell write into docs/agent is blocked, an Edit of the ledger, of a plan or of a Cons.md is not.", "",
     ...shown.map((m, i) => `${i + 1}. ${m.kind}: ${m.text}`), ...(mine.length > shown.length ? [`… and ${mine.length - shown.length} more: the same check prints them.`] : []), "",
     "The machine measures again when you end: only its number counts. End with one line per mark you left, with the reason, then a section `Measured:`.",
   ].join("\n");
@@ -187,7 +187,7 @@ function runAgent(root: string, prompt: string): Ran {
   const t = listTemplates().find((x) => x.name === KEEPER);
   if (!t) return { stdout: `no template ${KEEPER} on HS`, status: 1 };
   const r = spawnSync("claude", ["-p", "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
-    "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ZEMORY_AGENT_LEAF: "1" } });
+    "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ZEMORY_AGENT_LEAF: "1", ZEMORY_KEEPER: "1" } });
   return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };
 }
 
