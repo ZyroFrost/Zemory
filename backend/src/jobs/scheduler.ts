@@ -100,6 +100,8 @@ const SCRATCH_EVERY_MS = 6 * 60 * 60_000;
 const REPO_SWEEP_EVERY_MS = 6 * 60 * 60_000;
 // How often finished sessions are looked for (jobs/rest.ts loads only in the child process).
 const REST_EVERY_MS = 10 * 60_000;
+// How often the marks of the repos are looked at (jobs/keeper.ts, plan/44 §5b).
+const KEEPER_EVERY_MS = 10 * 60_000;
 
 let maintainTimer: ReturnType<typeof setInterval> | null = null;
 let syncTimer: ReturnType<typeof setInterval> | null = null;
@@ -107,6 +109,7 @@ let scratchTimer: ReturnType<typeof setInterval> | null = null;
 let repoSweepTimer: ReturnType<typeof setInterval> | null = null;
 let webTimer: ReturnType<typeof setInterval> | null = null;
 let restTimer: ReturnType<typeof setInterval> | null = null;
+let keeperTimer: ReturnType<typeof setInterval> | null = null;
 /** Beat for ASKING "which lane is due" — cheap (reads settings). Whether a lane is due is decided by `webDue`,
  *  so this clock is denser than the pull cycle without raising the number of browser launches. */
 const WEB_TICK_EVERY_MS = 20 * 60_000;
@@ -456,6 +459,13 @@ async function restTick(): Promise<void> {
   const r = await runInWorker<string[]>("jobs/rest.js", "restSweep", [], 120_000, { isolate: "process" });
   if (!r.ok) log(`rest sweep skipped: ${r.error}`);
   else for (const line of r.value) log(`rest: ${line}`);
+}
+
+/** Yellow marks are repaired without being asked for (jobs/keeper.ts). In a child process: it scans repos. */
+async function keeperTick(): Promise<void> {
+  const r = await runInWorker<string[]>("jobs/keeper.js", "keeperSweep", [], 10 * 60_000, { isolate: "process" });
+  if (!r.ok) log(`keeper skipped: ${r.error}`);
+  else for (const line of r.value) log(`keeper: ${line}`);
 }
 
 async function scratchTick(): Promise<void> {
@@ -985,6 +995,9 @@ export function startScheduler(): void {
   repoSweepTimer.unref?.();
   setTimeout(() => void repoSweepTick(), 5 * 60_000).unref?.();
   restTimer = setInterval(() => void restTick(), REST_EVERY_MS);
+  keeperTimer = setInterval(() => void keeperTick(), KEEPER_EVERY_MS);
+  keeperTimer.unref?.();
+  setTimeout(() => void keeperTick(), 4 * 60_000).unref?.();
   restTimer.unref?.();
   setTimeout(() => void restTick(), 2 * 60_000).unref?.();
   // PHASE-SHIFTED by half a cycle: two clocks of the same cycle created at the same time come due at the SAME
@@ -1033,8 +1046,9 @@ export function stopScheduler(): void {
   if (scratchTimer) clearInterval(scratchTimer);
   if (webTimer) clearInterval(webTimer);
   if (repoSweepTimer) clearInterval(repoSweepTimer);
+  if (keeperTimer) clearInterval(keeperTimer);
   if (restTimer) clearInterval(restTimer);
-  maintainTimer = syncTimer = scratchTimer = webTimer = repoSweepTimer = restTimer = null;
+  maintainTimer = syncTimer = scratchTimer = webTimer = repoSweepTimer = restTimer = keeperTimer = null;
   chainRunning = false;
   if (child) {
     try {
