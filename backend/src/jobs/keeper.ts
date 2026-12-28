@@ -3,10 +3,11 @@
  * The scripts measure (docs/paths.ts · docs/repo-sweep.ts) and cost nothing; an agent opens only for what a script cannot settle:
  *   1. a repo behind HS is synced by jobs/repo-autoupdate.ts, as before;
  *   2. a dead path whose file sits at one other place only is repaired here, by script;
- *   3. what is left goes to the agent `harness-keeper` (its template on HS), hidden, one repo at a time, with a budget;
+ *   3. what is left goes to the agent `harness-keeper` (its template on HS), hidden, one repo at a time, under a name of its own (keeperTitle);
  *   4. the script measures again: that number is the result, never the agent's word. What stays is told to the person.
  * The app runs this agent itself, like the reviewer of the laws: no node hands it down (Rule_Gate_105_HandoffDown), so nobody approves each
- * run. What bounds it: the tools named below (no commit, no push, no delete), the repo's own guard, the budget, the runs of one day.
+ * run. What bounds it: the tools named below (no commit, no push, no delete), the repo's own guard, the runs of one day. No
+ * cap in dollars: a run cut half-way leaves a repo half repaired.
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -18,6 +19,7 @@ import { loadRepoSweep, repoSweepFile, sweepRepo } from "../docs/repo-sweep.js";
 import { verifyTodo } from "../docs/todo-verify.js";
 import { validate } from "../docs/validate.js";
 import { currentMemoryDir } from "../memory/db.js";
+import { titleRepo } from "../memory/title-repo.js";
 import { hasMeasurements, parseOutcome } from "../modules/agents/adapters/claude.js";
 import { DEFAULT_NEED_MB } from "../modules/agents/handoff.js";
 import { tellPerson } from "../modules/agents/notify.js";
@@ -173,11 +175,17 @@ export function keeperPrompt(name: string, marks: Mark[]): string {
   ].join("\n");
 }
 
+/** The name of the run's session: kept for its history, and never taken for a session of the person (`<Repo>_Claude_<day>`). */
+export function keeperTitle(repo: string, now = new Date()): string {
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${titleRepo(repo)}_Keeper_${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}_${two(now.getHours())}${two(now.getMinutes())}`;
+}
+
 type Ran = { stdout: string; status: number | null };
 function runAgent(root: string, prompt: string): Ran {
   const t = listTemplates().find((x) => x.name === KEEPER);
   if (!t) return { stdout: `no template ${KEEPER} on HS`, status: 1 };
-  const r = spawnSync("claude", ["-p", "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--max-budget-usd", String(t.budgetUsd),
+  const r = spawnSync("claude", ["-p", "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
     "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ZEMORY_AGENT_LEAF: "1" } });
   return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };
 }
