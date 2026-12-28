@@ -1,7 +1,7 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 8
+version: 9
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
@@ -44,7 +44,10 @@ reopens it just to close it.
 - `zemory agent` runs in a window resume the unclosed session of the receiving repo, or fail with its name while it is running (Do 1).
 - What counts, after the last close and since the start time in What, by the time on each transcript line: a file edit by Edit,
   Write, MultiEdit or NotebookEdit, and a commit made through the shell. Not counted: the agent's own scratch (a temp folder, a
-  `_scratch_` path) and a commit of harness copies. The ledger (`05_CHANGES.md`) edited, or committed through the shell, ends the count. The
+  `_scratch_` path) and a commit of harness copies. The ledger (`05_CHANGES.md`) edited, or committed through the shell, ends the count; so does
+  `zemory next` (`--check` or the hand-over) once it measured the close complete. While a close is under way, the books it writes (`04_TODO.md` ·
+  `docs/plan/` · `docs/archive/` · a case's `spec.md`) are part of it even when the person typed in the middle, however the session then ends; once the
+  close is measured complete, or anything else is changed after the person typed, a book written is counted again. The
   warning line of the SessionStart hook names the last three changes. A run with no person in it (`claude -p`) and a session that changed nothing are no
   session to go back to.
 - Do 4; judgment: whether the person's answer lets the new session go on is read from their words after the warning.

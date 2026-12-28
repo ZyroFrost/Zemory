@@ -9,7 +9,7 @@ import { basename, dirname, join } from "node:path";
 /**
  * The work a transcript holds that no close covers: null = nothing to close (nothing was changed, or it was closed or written
  * down and nothing was changed after that). A run with no person in it (`claude -p`) has no session to come back to.
- * Closed: harness-session-close ran. Written down: `05_CHANGES.md` was edited, or committed through the shell. Work: a file edit, or a
+ * Closed: harness-session-close ran, or `zemory next` measured the close complete. Written down: `05_CHANGES.md` was edited, or committed through the shell. Work: a file edit, or a
  * commit made through the shell (most edits are made there); the agent's own scratch and a commit of harness copies are none.
  * Measured 23/12: a session with its ledger committed and the tree clean was sent back to for two notes in its scratch folder.
  * Only work done since the rule began counts (22/12: only from now on, not the old sessions): a session whose work
@@ -20,7 +20,10 @@ export function workNotClosed(text: string): { edits: number; closedBefore: bool
   const since = Date.parse("2026-12-22T10:30:00Z"); // 17:30 local, the moment it was said
   const scratch = /[\\/](temp|tmp|scratchpad)[\\/]|_scratch_/i, ledger = /05_CHANGES\.md/;
   const git = /(^|[\n;&|({])\s*((do|then|else)\s+)?(timeout\s+\d+\s+)?git\s+(-C\s+("[^"]*"|\S+)\s+)?(add|commit)\b[^\n;]*/g;
-  let done: string[] = [], closed = false, quiet = false, person = false;
+  let done: string[] = [], closed = false, quiet = false, person = false, closing = false, next = "";
+  // 28/12: a word typed in the middle of a close made the books it still wrote look like new work. While a close is under way the books are
+  // no work: from its start until it is measured complete or something else is changed. A plan written after that is new work.
+  const book = /(^|[\\/])(docs[\\/](agent[\\/]04_TODO\.md|plan[\\/]|archive[\\/])|tasks[\\/][^\\/\s]+[\\/]spec\.md)/;
   for (const line of text.split("\n")) {
     if (line.indexOf('"type":"user"') < 0 && line.indexOf('"tool_use"') < 0) continue;
     let o;
@@ -29,8 +32,10 @@ export function workNotClosed(text: string): { edits: number; closedBefore: bool
     if (o.entrypoint && o.entrypoint !== "sdk-cli") person = true;
     const c = o.message && o.message.content;
     if (o.type === "user") {
+      // `zemory next` (--check at the end of every close, --next to hand over) measured the close complete: that settles it
+      if (next && Array.isArray(c)) for (const b of c) if (b.type === "tool_result" && b.tool_use_id === next && /close: done \(|zemory-next-\S+ waits for this turn to end/.test(JSON.stringify(b.content || ""))) { done = []; closed = true; closing = false; }
       if (o.isMeta || o.isCompactSummary || typeof c !== "string") continue; // the summary of a compaction is the host's, not the person's
-      if (/<command-name>\/?(harness-)?session-close</.test(c)) { done = []; closed = quiet = true; }
+      if (/<command-name>\/?(harness-)?session-close</.test(c)) { done = []; closed = quiet = closing = true; }
       else if (!/^\s*<(command-|local-command|task-notification|system-reminder)/.test(c)) quiet = false;
       continue;
     }
@@ -39,19 +44,28 @@ export function workNotClosed(text: string): { edits: number; closedBefore: bool
       if (b.type !== "tool_use") continue;
       const input = b.input || {};
       // the close itself writes the ledgers: what it changes before the next request is part of it
-      if (b.name === "Skill" && /session-close$/.test(String(input.skill || ""))) { done = []; closed = quiet = true; continue; }
+      if (b.name === "Skill" && /session-close$/.test(String(input.skill || ""))) { done = []; closed = quiet = closing = true; continue; }
       let work = "";
       if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name)) {
         const file = String(input.file_path || input.notebook_path || "");
         if (ledger.test(file)) { done = []; closed = true; }
-        else if (!scratch.test(file)) work = file.split(/[\\/]/).pop() || "a file";
+        else if (!scratch.test(file) && !(closing && book.test(file))) work = file.split(/[\\/]/).pop() || "a file";
       } else if (/^(Bash|PowerShell)$/.test(b.name)) {
-        const run = (String(input.command || "").match(git) || []).join("\n");
+        const command = String(input.command || "");
+        // the command itself, not a search for its name
+        if (/(^|[\n;&|({])\s*(timeout\s+\d+\s+)?(("[^"\n]*"|\S*)node(\.exe)?"?\s+\S*cli\.js"?|zemory(\.\w+)?)\s+next\s[^\n;&|]*--(next|check)\b/.test(command)) next = b.id;
+        const run = (command.match(git) || []).join("\n");
         if (!/\bcommit\b/.test(run)) continue;
         if (ledger.test(run)) { done = []; closed = true; }
-        else if (!/docs[\\/]agent[\\/]0[123]_/.test(run)) work = "commit " + ((/-m\s+\S?["']([^"\n]{1,60})/.exec(run) || [])[1] || "");
+        // commits of nothing but the books, each by the paths it names; a message is no path
+        const each = command.replace(/\s(-m|--message)[\s=]*@?("(\\[^]|[^"\\])*"|'[^']*')@?/g, " ").match(/\bgit\s+(-C\s+("[^"]*"|\S+)\s+)?commit\b[^\n;&|]*/g) || [];
+        const paths = each.map((g) => ((/\s--only\s+(.*)/.exec(g) || [])[1] || "").split(/\s-/)[0].trim().split(/\s+/).filter((p) => p !== "--" && !/^\d*>/.test(p)));
+        if (closing && paths.length && paths.every((ps) => ps.length && ps.every((p) => book.test(p)))) continue;
+        if (!ledger.test(run) && !/docs[\\/]agent[\\/]0[123]_/.test(run)) work = "commit " + ((/-m\s+\S?["']([^"\n]{1,60})/.exec(run) || [])[1] || "");
       }
-      if (work && !quiet && !(Date.parse(o.timestamp) < since)) done.push(work.trim());
+      if (!work || quiet) continue;
+      closing = false;
+      if (!(Date.parse(o.timestamp) < since)) done.push(work.trim());
     }
   }
   return person && done.length ? { edits: done.length, closedBefore: closed, last: Array.from(new Set(done)).slice(-3) } : null;

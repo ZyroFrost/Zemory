@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_106_ResumeUnclosed — Phiên tắt mà chưa chốt thì mở lại chính nó; không mở phiên mới bên cạnh
@@ -39,7 +39,10 @@ nó chỉ để chốt.
 - Lượt `zemory agent` mở trong cửa sổ sẽ mở lại phiên chưa chốt của repo nhận, hoặc báo hỏng kèm tên phiên khi nó đang chạy (Do 1).
 - Cách tính, sau lần chốt cuối và từ mốc giờ ở phần đầu, theo giờ ghi trên từng dòng nhật ký: mỗi lần sửa file bằng Edit, Write,
   MultiEdit hay NotebookEdit, và mỗi commit làm qua shell. Không tính: nháp của chính agent (thư mục tạm, đường dẫn `_scratch_`) và
-  commit chỉ gồm bản chép harness. Sổ (`05_CHANGES.md`) được sửa, hoặc được commit qua shell, thì đếm lại từ đầu. Dòng cảnh báo của hook SessionStart nêu tên ba thay đổi
+  commit chỉ gồm bản chép harness. Sổ (`05_CHANGES.md`) được sửa, hoặc được commit qua shell, thì đếm lại từ đầu;
+  `zemory next` (`--check` hoặc lần đổi phiên) đo thấy đã chốt đủ cũng vậy. Trong lúc đang chốt, các sổ nó ghi (`04_TODO.md` · `docs/plan/` ·
+  `docs/archive/` · `spec.md` của một case) vẫn thuộc việc chốt dù người dùng nhắn chen giữa chừng, và dù phiên sau đó đóng kiểu nào; khi
+  đã đo thấy chốt đủ, hoặc có sửa thứ khác sau lời người dùng nhắn, thì ghi sổ lại được tính. Dòng cảnh báo của hook SessionStart nêu tên ba thay đổi
   cuối. Lượt không có người trong đó (`claude -p`) và phiên không đổi gì thì không phải phiên cần quay lại.
 - Do 4; phán đoán: câu trả lời của người dùng có cho phiên mới làm tiếp hay không, đọc từ lời của họ sau cảnh báo.
 - Guard hook `hook_unclosed.cjs`: ở phiên đã được hook SessionStart cảnh báo, mọi lần sửa file bị chặn, không có cờ gỡ, cho tới khi

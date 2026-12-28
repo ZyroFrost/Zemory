@@ -195,8 +195,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.md` | 65 |
 | 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.vi.md` | 57 |
 | 159 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/gate.json` | 196 |
-| 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 60 |
-| 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 53 |
+| 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 63 |
+| 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 56 |
 | 162 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/gate.json` | 25 |
 | 163 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 83 |
 | 164 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 69 |
