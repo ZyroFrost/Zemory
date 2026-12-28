@@ -899,6 +899,23 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (frame.clientHeight < Math.min(ten, room) - 2) return what + ': shows ' + Math.round((frame.clientHeight - head) / row) + ' rows of ' + rows.length + ', ten at least (or the room under the bar)';
     }
     return true;`),
+  // (v110) the floor under every fitting: a table of five rows or more shows five whole rows in its frame, a smaller one all of its
+  // rows - the one-screen fitting (v85) never squeezes a matrix to one or two rows. A row counts when most of its height is inside
+  // the frame the table scrolls in (the visual itself when nothing scrolls).
+  rule('rp-table-rows-floor', 'a table never shows fewer than five whole rows (all of them when it holds fewer); the one-screen fitting takes height from other panels, never under five rows (v110)', `
+    for (const table of document.querySelectorAll('[data-rp-page] [data-rp-visual] table')) {
+      if (!table.getClientRects().length || table.closest('[data-rp-visual="cards"]')) continue;
+      const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.getClientRects().length);
+      if (rows.length < 2) continue;
+      let frame = table.parentElement;
+      while (frame && !frame.matches('[data-rp-visual]') && !/(auto|scroll|hidden|clip)/.test(getComputedStyle(frame).overflowY)) frame = frame.parentElement;
+      if (!frame) continue;
+      const f = box(frame), head = table.tHead ? table.tHead.getBoundingClientRect().bottom : f.top;
+      const top = Math.max(f.top, head), shown = rows.filter(r => { const b = box(r), inside = Math.min(b.bottom, f.bottom) - Math.max(b.top, top); return b.height && inside >= b.height * 0.6; }).length;
+      const want = Math.min(5, rows.length);
+      if (shown < want) return name(table.closest('[data-rp-visual]') || table) + ': shows ' + shown + ' row' + (shown === 1 ? '' : 's') + ' of ' + rows.length + ', ' + want + ' at least - give it height from the panels beside it or split the line';
+    }
+    return true;`),
 
   // E. Layout (§5)
   rule('rp-same-row', 'visuals of the same kind and fields sit in one row, with the same height and an even split of the width (a phone stacks them)', `
@@ -935,7 +952,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     }
     return true;`),
   rule('rp-topn', 'a Top / Bottom N visual shows exactly N items (or every item when fewer exist)', `
-    for (const v of vis().filter(v => v.dataset.rpTopn)) {
+    // (v109) an enlarged Top N shows the whole list (rp-topn-overview-only): N is counted only while it is not enlarged
+    for (const v of vis().filter(v => v.dataset.rpTopn && !v.matches('[data-rp-focused]') && !v.querySelector('.rp-focus-btn[aria-pressed="true"]'))) {
       const n = Number(v.dataset.rpTopn), items = v.querySelectorAll('[data-rp-item]').length, total = Number(v.dataset.rpRows || n);
       if (items !== Math.min(n, total)) return 'a Top ' + n + ' shows ' + items + ': ' + name(v);
     }
@@ -943,11 +961,20 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
   // (v108) a Top / Bottom N is a panel of the overview only: a page or a part of its own (Products, Staff) shows the whole list.
   // The overview is a root marked data-rp-overview, or the page whose current crumb or chosen tab reads `Tổng quan` or `Overview`
   // alone (a part reads `Tổng quan · Staff`, so it is no overview). The words are written as escapes: no Vietnamese in the code.
-  rule('rp-topn-overview-only', 'a Top / Bottom N stands on the overview page only; every other page or part shows the whole list, with no Top N title and no see-all toggle (v108)', `
+  rule('rp-topn-overview-only', 'a Top / Bottom N stands on the overview page only, with its enlarge button, and shows the whole list once enlarged; every other page or part shows the whole list, with no Top N title and no see-all toggle (v108, v109)', `
     if (!vis().length) return true;
     const OV = /^(t\\u1ed5ng quan|overview)$/i;
     const current = [...document.querySelectorAll('[aria-current="page"], [role=tab][aria-selected="true"], .page-tabs-list > li.active')].map(txt);
-    if (document.querySelector('[data-rp-overview]') || current.some(s => OV.test(s))) return true;
+    if (document.querySelector('[data-rp-overview]') || current.some(s => OV.test(s))) {
+      // (v109) on the overview a Top N can be enlarged, and enlarged it shows every item the data holds
+      for (const v of vis().filter(v => v.dataset.rpTopn && !v.parentElement.closest('[data-rp-visual]'))) {
+        const btn = v.querySelector('.rp-focus-btn'), open = v.matches('[data-rp-focused]') || (btn && btn.getAttribute('aria-pressed') === 'true');
+        if (!btn && !open) return 'a Top ' + v.dataset.rpTopn + ' on the overview has no enlarge button: ' + name(v);
+        const items = v.querySelectorAll('[data-rp-item]').length, total = Number(v.dataset.rpRows || 0);
+        if (open && total && items < total) return 'an enlarged Top ' + v.dataset.rpTopn + ' shows ' + items + ' of ' + total + ': ' + name(v) + ' - enlarged, it shows the whole list';
+      }
+      return true;
+    }
     const TOP = /^(top|bottom)\\s*\\d+(\\s|$)/i, ALL = /^(xem t\\u1ea5t c\\u1ea3|see all|ch\\u1ec9 top\\s*\\d*|top\\s*\\d+\\s*only)$/i;
     for (const v of vis()) {
       if (v.parentElement.closest('[data-rp-visual]')) continue;
