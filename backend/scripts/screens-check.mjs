@@ -3,7 +3,7 @@
 // and an open foldable phone. Sizes come from the list by id; this file only picks which ids. zemory does not wear the Sneat
 // frame, so its layout rule is its own (fluid columns, container queries), not the canvas of skill app-sneat §7.
 //
-//   node backend/scripts/screens-check.mjs [--url http://127.0.0.1:4444/] [--only F1,D10]
+//   node backend/scripts/screens-check.mjs [--url http://127.0.0.1:4444/] [--only F1,D10] [--pages chat,home]
 //
 // What it measures, on each stop (a screen x a page x a sub tab), in a real headless Edge/Chrome over CDP:
 //   OVERLAP  text drawn over other text - every element's own text boxes, cut by every frame that clips them (itself included);
@@ -18,15 +18,22 @@ import { REQUIRED_SCREENS, SCREENS } from "../../scripts/screens.mjs";
 
 // the optional screens of the shared list zemory is used on
 const OWN_IDS = ["D10", "D11", "F1", "F2"];
-const PAGES = ["home", "system", "recall", "projects", "gmem", "harness", "sync", "accounts"];
+const PAGES = ["home", "system", "recall", "chat", "projects", "gmem", "harness", "sync", "accounts"];
+// what a page is switched with, when it is not a row of tabs: the Chat page has the company and the talk
+const TABS = { chat: "#rmSeg [data-view]" };
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const URL0 = opt("--url") || "http://127.0.0.1:4444/";
 const ONLY = opt("--only") ? opt("--only").split(",") : null;
-const picked = [...REQUIRED_SCREENS, ...SCREENS.filter((s) => OWN_IDS.includes(s.id))];
-if (picked.length !== REQUIRED_SCREENS.length + OWN_IDS.length) { console.error("[screens-check] an id of OWN_IDS is not in scripts/screens.mjs - NOT checked"); process.exit(3); }
-const SIZES = picked.map((s) => [s.id, s.name, s.view[0], s.view[1], s.kind === "phone"]).filter(([id]) => !ONLY || ONLY.includes(id));
+const WANT = opt("--pages") ? opt("--pages").split(",") : PAGES;
+const odd = WANT.filter((p) => !PAGES.includes(p));
+if (odd.length) { console.error(`[screens-check] no such page: ${odd.join(", ")} - NOT checked`); process.exit(3); }
+const lost = (ONLY || []).filter((id) => !SCREENS.some((s) => s.id === id));
+if (lost.length) { console.error(`[screens-check] no such screen: ${lost.join(", ")} - NOT checked`); process.exit(3); }
+const picked = ONLY ? SCREENS.filter((s) => ONLY.includes(s.id)) : [...REQUIRED_SCREENS, ...SCREENS.filter((s) => OWN_IDS.includes(s.id) && !REQUIRED_SCREENS.includes(s))];
+if (OWN_IDS.some((id) => !SCREENS.some((s) => s.id === id))) { console.error("[screens-check] an id of OWN_IDS is not in scripts/screens.mjs - NOT checked"); process.exit(3); }
+const SIZES = picked.map((s) => [s.id, s.name, s.view[0], s.view[1], s.kind === "phone"]);
 
 const BROWSER = [process.env.UI_CHECK_BROWSER, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -86,13 +93,16 @@ const started = Date.now();
 for (const [id, nm, w, h, phone] of SIZES) {
   await cmd("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: phone });
   await cmd("Page.navigate", { url: URL0 }); await sleep(3500);
-  for (const p of PAGES) {
+  for (const p of WANT) {
+    const sel = TABS[p] || ".screen.on .tabs button";
     await ev(`document.querySelector('.nav a[data-s=${p}]')?.click()`); await sleep(1500);
-    const tabs = (await ev(`document.querySelectorAll('.screen.on .tabs button').length`)) || 0;
+    const tabs = (await ev(`document.querySelectorAll('${sel}').length`)) || 0;
     for (let i = 0; i < Math.max(1, tabs); i++) {
       let tab = "";
-      if (tabs) { tab = await ev(`(() => { const b = document.querySelectorAll('.screen.on .tabs button')[${i}]; b?.click(); return (b?.textContent || '').trim().slice(0, 20); })()`); await sleep(1200); }
-      const f = (await ev(MEASURE)) || [];
+      if (tabs) { tab = await ev(`(() => { const b = document.querySelectorAll('${sel}')[${i}]; b?.click(); return (b?.textContent || '').trim().slice(0, 20); })()`); await sleep(1200); }
+      const f = (await ev(MEASURE)) || ["LOST the measure gave no answer"];
+      const on = await ev("document.querySelector('.screen.on')?.dataset.s");
+      if (on !== p) f.push(`LOST the page on screen is ${on}`); // a page that jumped away is never counted as measured
       if (f.length) { found += f.length; console.log(`${id} ${w}x${h} (${nm}) · ${p}${tab ? " › " + tab : ""}`); for (const x of f) console.log("    " + x); }
     }
   }

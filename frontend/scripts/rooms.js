@@ -169,6 +169,7 @@ var zRooms = (function () {
       if (cache[repo] !== was) return; // a session came to be shown meanwhile: the next look is its own
       var s = (r.sessions || []).filter(function (x) { return x.sessionId === chosen[repo]; })[0] || (live(repo) ? find(function (x) { return x.sessionId === old.session.sessionId; }) || old.session : find(function (x) { return names.indexOf(x.title) >= 0; }) || here[0] || (r.sessions || []).filter(function (x) { return !x.run; })[0]);
       if (!s) { cache[repo] = { none: true }; return; }
+      s.newest = s.sessionId === (here[0] || s).sessionId; // letters that landed after its last word are shown in it, not in an older one
       var sig = [s.messages, s.endedAt].join('|'), same = old.session && old.session.sessionId === s.sessionId;
       if (same && old.tail === tail && !zSend.owes(repo) && old.sig === sig) return mail.then(function (l) { old.mail = l; old.session = s; old.read = Date.now(); });
       return Promise.all([mail, zGet('/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + tail + '&letters=1')]).then(function (r2) {

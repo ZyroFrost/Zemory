@@ -11,7 +11,7 @@ var zThread = (function () {
     return isNaN(d) ? '' : p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1);
   }
   function lines(repo, c) {
-    var out = [], open = [], got, end;
+    var out = [], open = [], got, end, from, to;
     if (!c || !c.session) return out;
     got = (c.thread && c.thread.messages) || [];
     got = got.concat(zLive.since(c.session.sessionId, got));
@@ -23,7 +23,12 @@ var zThread = (function () {
       if (u && u.calls) out.push({ repo: repo, role: 'steps', body: '', at: m.timestamp, steps: u.calls.map(function (s, i) { s.key = repo + m.timestamp + i; steps[s.key] = s; open.push(s); return s; }) });
       else if (u && open.length) open.shift().out = u.out; // the results come in the order of the calls
     });
-    (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l); if (w) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
+    // the mailbox gives every letter of the repo: the talk takes those of its own time, from the first row on screen to the session's last word;
+    // an open session and the repo's newest one take what landed since as well
+    from = got.reduce(function (n, m) { return Math.min(n, time(m.timestamp) || n); }, Infinity);
+    if (from === Infinity) from = time(c.session.startedAt) || Infinity;
+    to = c.session.newest || zLive.view(c.session.sessionId) ? Infinity : end;
+    (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l), at = w && time(w.at); if (w && at >= from && at <= to) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
     // newer than the session's last word: not read yet
     ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, wait: time(l.timestamp) > end && 'chat.waiting' }); });
     return out;
