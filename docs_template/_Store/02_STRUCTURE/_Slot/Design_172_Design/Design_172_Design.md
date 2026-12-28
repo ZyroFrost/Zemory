@@ -1,7 +1,7 @@
 ---
 id: Slot_172
 name: design
-version: 2
+version: 3
 path: _Design/
 scope: layout
 checked: [Template_157_Template, Profile_170_Profile, Assets_127_Assets, Frontend_060_Assets]
@@ -33,7 +33,8 @@ _Design\
     ├── Background\
     ├── Image\
     ├── Font\
-    └── Color\         colour files (.json)
+    ├── Color\         colour files (.json)
+    └── Effect\        sample clips of interface effects, to look at (`README.md`: one line per clip)
 ```
 
 ## Rules
@@ -46,6 +47,8 @@ _Design\
 - The copy is taken and checked by the skill `Skill_App_AssetsPull`: a file of `frontend/assets/<kind>/` with the same name as a
   file of `_Design\Assets\<Kind>\` is a copy (Logo → `logo/` · Icon → `icons/` · Background → `backgrounds/` · Image →
   `images/` · Font → `fonts/` · Color → `color/`); no list of copies is kept beside them.
+- `Effect\` holds samples to look at, not assets to copy: an app writes the effect again in its own code and never takes the clip.
+  Its `README.md` names for each clip the effect, what it is made with, the original title and the link it came from.
 - A folder SYNCED by Syncthing, NOT a git repo: no `git init`, no push. One per organisation.
 - Not here: a report filled with figures (it belongs to the department repo) · the owner's papers with the organisation
   (`_Profile\`, Profile_170).
@@ -53,7 +56,7 @@ _Design\
 ## Naming
 
 `_Design` exactly. A template folder: `<TOOL>_Template`, the tool's short name in capitals (`PBI_Template` · `TBL_Template`).
-Asset kinds: `Logo` · `Icon` · `Background` · `Image` · `Font` · `Color`.
+Asset kinds: `Logo` · `Icon` · `Background` · `Image` · `Font` · `Color` · `Effect`.
 
 ## Example
 

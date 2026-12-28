@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_DownloadsTriage
 name: downloads-triage
-version: 4
+version: 5
 type: process
 machine: true
 description: Empty the Downloads folder of this machine the safe way - read every item, find whether a copy already lives in its right place (by hash), move what has no home yet to the right repo, case, design folder, vault or personal folder, and delete the Downloads copy only after the copy is proved identical. Machine-level skill, owned by no repo; any session may run it, inside a repo or outside. Use when asked to clean, sort or tidy Downloads. Vietnamese triggers - "dọn download", "dọn dẹp download", "sắp xếp download", "file trong download để đâu", "dời file download vào đúng chỗ".
@@ -57,6 +57,7 @@ Downloads.
 | architecture / network diagram | `docs_visual\` of the infrastructure app (`_Project\ERP\Infrastructure`) |
 | logo | `D:\Workspace\Company\<Org>\_Design\Assets\Logo\` (keep the high-res original beside the small one) |
 | HTML / web template, icon pack | `_Design\Web_Template\<Name>\` · `_Design\Assets\Icon\<Group>\` |
+| sample clip of an interface effect | `_Design\Assets\Effect\` + its line in the `README.md` there; a clip meant for one app only ⇒ that repo's `docs_visual\ref\` |
 | vendor / API / ERP reference doc of an app | `<app repo>\docs\source\` (e.g. `_Project\ERP\CRM\docs\source`, `_DB_ERP\docs\source`) |
 | study project material | that project's repo `docs\` / `docs_visual\` (e.g. `D:\Workspace\Personal\StudyProjects\...\OpenRCA_3BoysAI`) |
 | installer (`.exe` `.msi` setup) | `D:\Software\<Group>\<App>\Setup\`; a name clash ⇒ add the date, keep both |

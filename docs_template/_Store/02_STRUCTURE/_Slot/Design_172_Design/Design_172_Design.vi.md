@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Design_172_Design design — giao diện dùng chung của tổ chức
@@ -29,7 +29,8 @@ _Design\
     ├── Background\
     ├── Image\
     ├── Font\
-    └── Color\         tệp màu (.json)
+    ├── Color\         tệp màu (.json)
+    └── Effect\        clip mẫu hiệu ứng giao diện, để xem (`README.md`: mỗi clip một dòng)
 ```
 
 ## Quy tắc
@@ -42,13 +43,15 @@ _Design\
 - Bản chép được lấy và kiểm bằng skill `Skill_App_AssetsPull`: một tệp trong `frontend/assets/<loại>/` trùng tên với một tệp trong
   `_Design\Assets\<Loại>\` là bản chép (Logo → `logo/` · Icon → `icons/` · Background → `backgrounds/` · Image → `images/` ·
   Font → `fonts/` · Color → `color/`); không giữ danh sách bản chép nào bên cạnh.
+- `Effect\` giữ mẫu để xem, không phải tài nguyên để chép: app tự viết lại hiệu ứng bằng mã của mình, không lấy clip.
+  `README.md` của nó ghi cho từng clip: hiệu ứng gì, làm bằng gì, tên gốc và link gốc.
 - Thư mục ĐỒNG BỘ bằng Syncthing, KHÔNG phải repo git: không `git init`, không push. Mỗi tổ chức một thư mục.
 - Không nằm ở đây: báo cáo đã điền số (thuộc repo phòng ban) · giấy tờ của chủ máy với tổ chức (`_Profile\`, Profile_170).
 
 ## Đặt tên
 
 Đúng `_Design`. Thư mục mẫu: `<TOOL>_Template`, tên ngắn của công cụ viết hoa (`PBI_Template` · `TBL_Template`). Loại tài
-nguyên: `Logo` · `Icon` · `Background` · `Image` · `Font` · `Color`.
+nguyên: `Logo` · `Icon` · `Background` · `Image` · `Font` · `Color` · `Effect`.
 
 ## Ví dụ
 
