@@ -53,6 +53,31 @@ export function letterFromPerson(text: string): boolean {
 export const personLetters = (stored: Array<{ content: string; timestamp?: string | null }>): Array<{ body: string; timestamp: string | null }> =>
   stored.filter((m) => letterFromPerson(m.content)).map((m) => ({ body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
 
+/** Where the person typed one message of a session (plan/45 §7a): `from` = `page` or `phone:<name>`, `by` = the machine that took it, `on` = the one that holds
+ *  the session, `placed` = the message. Kept beside the letters of that session, so it travels with the GM; no word of the message is in it. */
+export interface PlaceSlip { placed: string; from: string; by: string; on: string; client: string }
+const SLIP = '{"placed":';
+/** A line zemory-chat found in the record of its session. */
+export interface Landed { client: string; session: string; uuid: string; place: string; at: number }
+
+/** Writes the slips (idempotent by the line's own mark). Returns how many were new. */
+export function placesToMemory(list: Landed[], dbPath: string = currentMemoryDb(), host = hostname()): number {
+  if (!list.length) return 0;
+  const db = openMemory(dbPath);
+  try {
+    return db.transaction(() => list.reduce((n, l) => n + writeSession(db, {
+      sessionId: sessionMailThread(l.session), source: MAIL_SOURCE, origin: "local", title: `Mail -> session ${l.session.slice(0, 8)}`, wholeReplace: false,
+      // a tool's name keeps it out of the vectors
+      msgs: [{ uuid: l.client, role: "user", content: JSON.stringify({ placed: l.uuid, from: l.place, by: host, on: host, client: l.client } satisfies PlaceSlip), tool: "chat-place", ts: new Date(l.at).toISOString() }],
+    }), 0))();
+  } finally {
+    db.close();
+  }
+}
+/** The slips among the stored rows of a session's thread. */
+export const placesOf = (stored: Array<{ content: string }>): PlaceSlip[] =>
+  stored.filter((m) => m.content.startsWith(SLIP)).flatMap((m) => { try { return [JSON.parse(m.content) as PlaceSlip]; } catch { return []; } });
+
 /** The project folder of this machine's end of the thread (its repo's newest project_root), or null. */
 function localProject(db: ReturnType<typeof openMemory>, env: MailEnvelope, host: string): string | null {
   const mine = sameHost(env.to.host, host) ? env.to : sameHost(env.from.host, host) ? env.from : null;

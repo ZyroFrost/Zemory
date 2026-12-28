@@ -10,6 +10,9 @@ import { basename } from "node:path";
 import { NOT_THE_PERSON, PHONE_HEADER, fromPerson } from "../../auth/person-door.js";
 import { transcriptOf } from "../../docs/person-word.js";
 import { tailOf, workNotClosed } from "../../docs/session-closed.js";
+import { withWriteTurn } from "../../jobs/writeturn.js";
+import { daemonLog } from "../../logging/daemon-log.js";
+import { placesToMemory, type Landed } from "../../memory/mail-gm.js";
 import { redact } from "../../memory/redact.js";
 import { askChat, views, type Answer } from "./core.js";
 import { edits, fileOf } from "./edits.js";
@@ -19,12 +22,27 @@ import { openNew } from "./sessions.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
 
+const slipped = new Set<string>();
+/** The lines zemory-chat found in their record since a page last asked: each gets its slip in the GM once. One that could not be written is told again to the next page that opens. */
+async function keepPlaces(list: Landed[]): Promise<void> {
+  const fresh = list.filter((l) => !slipped.has(l.client));
+  if (!fresh.length) return;
+  fresh.forEach((l) => slipped.add(l.client));
+  try {
+    await withWriteTurn(() => placesToMemory(fresh));
+  } catch (e) {
+    fresh.forEach((l) => slipped.delete(l.client));
+    daemonLog(`chat: where ${fresh.length} line(s) were typed was not written: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 export async function chatRoute(req: IncomingMessage, p: string): Promise<unknown | null> {
   const q = new URL(req.url ?? "/", "http://127.0.0.1").searchParams, session = q.get("session") ?? "";
   if (p === "/chat/events") {
     const wait = Math.min(25, Math.max(0, Number(q.get("wait")) || 0));
     const reads = Object.fromEntries(q.getAll("read").map((r) => { const i = r.lastIndexOf(":"); return [r.slice(0, i), Number(r.slice(i + 1)) || 0]; }));
     const r = await askChat("/events", { boot: q.get("boot"), after: Number(q.get("after")) || 0, reads, wait }, (wait + 10) * 1000);
+    if (Array.isArray(r?.landed)) void keepPlaces(r.landed as Landed[]);
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
   if (p === "/chat/facts") return sessionFacts(session);
@@ -62,9 +80,10 @@ function wasClosed(session: string): boolean {
 }
 
 /** The answer to a line of the person for a session of this machine, or null: it cannot be typed there and goes as a letter. A closed session is
- *  opened again with its talk; one that was closed out is asked about first (`done`), and the person's yes comes back as open=new. */
-export async function sendInto(session: string, text: string, q: URLSearchParams): Promise<Answer | null> {
-  const line = { client: q.get("client") ?? "", session, text, draft: q.get("draft") ?? "" };
+ *  opened again with its talk; one that was closed out is asked about first (`done`), and the person's yes comes back as open=new. `place` = where
+ *  it was typed (person-door.ts placeOf). */
+export async function sendInto(session: string, text: string, q: URLSearchParams, place: string): Promise<Answer | null> {
+  const line = { client: q.get("client") ?? "", session, text, draft: q.get("draft") ?? "", place };
   if (!line.client) return null; // a page from before this way
   let r = await askChat("/send", line, 40_000);
   if (r?.why === "closed") {
@@ -95,12 +114,12 @@ export const seesScreen = async (session: unknown): Promise<boolean> => (await v
 
 /** The person's answer to a question on a screen: ?pick=<n> with the text typed for it, ?key=<name> (Esc leaves any question), or ?allow=1|0 from a page
  *  that knows only yes and no; what it says beside a yes or no goes after it as a line. */
-export async function answerScreen(id: string, q: URLSearchParams, note: string): Promise<Answer> {
+export async function answerScreen(id: string, q: URLSearchParams, note: string, place: string): Promise<Answer> {
   const [, session, ask] = id.split(":");
   if (q.has("key")) return (await askChat("/answer", { session, key: q.get("key"), ...(ask === "raw" ? {} : { ask }) })) ?? NO_LIVE;
   if (q.has("pick")) return (await askChat("/answer", { session, ask, pick: Number(q.get("pick")), text: note })) ?? NO_LIVE;
   const pick = q.get("allow") === "1" ? 0 : (asked((await views()).find((v) => v.session === session))?.picks ?? []).findIndex(isNo);
   const r = (await askChat("/answer", { session, ask, pick })) ?? NO_LIVE;
-  if (r.ok === true && note.trim()) await askChat("/send", { client: randomUUID(), session, text: note.trim() }, 40_000);
+  if (r.ok === true && note.trim()) await askChat("/send", { client: randomUUID(), session, text: note.trim(), place }, 40_000);
   return r;
 }

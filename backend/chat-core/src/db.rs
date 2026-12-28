@@ -15,9 +15,11 @@ struct Api {
     count: unsafe extern "C" fn(P) -> c_int,
     text: unsafe extern "C" fn(P, c_int) -> *const c_char,
     done: unsafe extern "C" fn(P) -> c_int,
+    close: unsafe extern "C" fn(P) -> c_int,
     why: unsafe extern "C" fn(P) -> *const c_char,
 }
 pub struct Db { h: Mutex<usize>, api: Api }
+impl Drop for Db { fn drop(&mut self) { unsafe { (self.api.close)(*self.h.lock().unwrap_or_else(|e| e.into_inner()) as P); } } }
 
 /// One function of the library, as the type the field wants.
 unsafe fn call<T: Copy>(lib: P, name: &CStr) -> Result<T, String> {
@@ -35,7 +37,7 @@ impl Db {
             let wait: unsafe extern "C" fn(P, c_int) -> c_int = call(lib, c"sqlite3_busy_timeout")?;
             let api = Api {
                 prepare: call(lib, c"sqlite3_prepare_v2")?, bind: call(lib, c"sqlite3_bind_text")?, step: call(lib, c"sqlite3_step")?, count: call(lib, c"sqlite3_column_count")?,
-                text: call(lib, c"sqlite3_column_text")?, done: call(lib, c"sqlite3_finalize")?, why: call(lib, c"sqlite3_errmsg")?,
+                text: call(lib, c"sqlite3_column_text")?, done: call(lib, c"sqlite3_finalize")?, close: call(lib, c"sqlite3_close")?, why: call(lib, c"sqlite3_errmsg")?,
             };
             let (at, mut h) = (CString::new(file.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?, null_mut());
             if open(at.as_ptr(), &mut h, 2 | 4 | 0x10000, null()) != 0 { return Err(format!("cannot open {}", file.display())); }

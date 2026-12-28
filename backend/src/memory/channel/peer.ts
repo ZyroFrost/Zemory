@@ -254,7 +254,7 @@ export interface SessionOptions {
     tokenFor: (phoneName: string) => string | null;
     host: string;
     /** Run one UI API call on this machine's own daemon (plan/41 §6a). Absent = the phone gets mail only. */
-    request?: (r: UiCall & { host?: string }) => Promise<UiReply>;
+    request?: (r: UiCall & { host?: string; phone?: string }) => Promise<UiReply>;
     /** The phone's settings blob: read, and keep when `data` is given (plan/41 §6c). */
     prefs?: (phoneName: string, data?: string) => string | null;
   };
@@ -746,6 +746,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           .request({
             method: m.method,
             path: String(m.path ?? ""),
+            ...(remote ? { phone: remote } : {}),
             ...(m.body ? { body: Buffer.from(m.body, "base64") } : {}),
             ...(m.type ? { type: m.type } : {}),
             ...(typeof m.host === "string" && m.host ? { host: m.host.slice(0, 64) } : {}),

@@ -385,7 +385,7 @@ function serveBinary(res: ServerResponse, sub: string, file: string): void {
 }
 import { onPath } from "./util.js";
 import { checkLoopback } from "./util/loopback.js";
-import { NOT_THE_PERSON, fromPerson } from "./auth/person-door.js";
+import { NOT_THE_PERSON, fromPerson, placeOf } from "./auth/person-door.js";
 
 /** Read the package version once (same source the CLI uses). Powers the UI's
  *  version label — was hardcoded "v1.0.0" in the page. */
@@ -2851,7 +2851,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const session = (u.searchParams.get("session") ?? "").trim().slice(0, 128);
       const to = session ? { ...parsed, session } : parsed;
       // a session at a console of this machine gets the line typed into it (plan/45 §6c); anything else is a letter
-      const live = session && sameHost(to.host, hostname()) ? await (await import("./modules/chat/routes.js")).sendInto(session, body, u.searchParams) : null;
+      const live = session && sameHost(to.host, hostname()) ? await (await import("./modules/chat/routes.js")).sendInto(session, body, u.searchParams, placeOf(req.headers)) : null;
       if (live) return json(res, live);
       try {
         const o = { to, body, from: { repo: "user" }, id: u.searchParams.get("client")?.slice(0, 64) };
@@ -2880,7 +2880,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     if (req.method === "POST" && p === "/approval/answer") {
       if (!fromPerson(req.headers)) return json(res, { ok: false, error: NOT_THE_PERSON });
       const note = await readBody(req), id = u.searchParams.get("id") ?? "";
-      if (id.startsWith("screen:")) return json(res, await (await import("./modules/chat/routes.js")).answerScreen(id, u.searchParams, note));
+      if (id.startsWith("screen:")) return json(res, await (await import("./modules/chat/routes.js")).answerScreen(id, u.searchParams, note, placeOf(req.headers)));
       const { answerApproval } = await import("./memory/approvals.js");
       const ok = answerApproval(id, u.searchParams.get("allow") === "1", note);
       return json(res, { ok, ...(ok ? {} : { error: "no longer waiting (answered, or the dialog took over on the machine)" }) });
@@ -3801,12 +3801,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // `letters=1` (the project chat): what the PERSON wrote TO this session from the chat - its own GM thread
       // (mail:to:<session>, mail-gm.ts) - so the chat reads one store, the GM, on every machine and on the phone
       // body only, and only theirs: an agent's letter to the session files under the same thread (mail-gm.ts personLetters)
-      let letters: Array<{ body: string; timestamp: string | null }> = [];
+      // `places`: where they typed the messages of this session, from the same thread
+      let letters: Array<{ body: string; timestamp: string | null }> = [], places: unknown[] = [];
       if (u.searchParams.get("letters") === "1") {
-        const { sessionMailThread, personLetters } = await import("./memory/mail-gm.js");
-        letters = personLetters(getSessionThread(sessionMailThread(String(th.sessionId ?? u.searchParams.get("id"))))?.messages ?? []);
+        const { sessionMailThread, personLetters, placesOf } = await import("./memory/mail-gm.js");
+        const stored = getSessionThread(sessionMailThread(String(th.sessionId ?? u.searchParams.get("id"))))?.messages ?? [];
+        letters = personLetters(stored);
+        places = placesOf(stored);
       }
-      return json(res, { ...th, messages: withAttachments(msgs), total: th.messages.length, letters });
+      return json(res, { ...th, messages: withAttachments(msgs), total: th.messages.length, letters, places });
     }
     if (p === "/recent-messages") {
       // Recall default list (never empty): newest messages, scoped like recall.

@@ -1066,6 +1066,8 @@ export function getMessage(id: number, dbPath: string = currentMemoryDb()) {
 
 export interface ContextMessage {
   id: number;
+  /** the id the message has in its own record (a whole thread carries it) */
+  uuid?: string | null;
   role: string;
   content: string;
   timestamp: string | null;
@@ -1148,8 +1150,8 @@ export function getSessionThread(sessionId: string, dbPath: string = currentMemo
       | undefined;
     if (!s) return null;
     const rows = db
-      .prepare("SELECT id, role, content, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC LIMIT ?")
-      .all(sessionId, THREAD_CAP + 1) as { id: number; role: string; content: string; timestamp: string | null }[];
+      .prepare("SELECT id, uuid, role, content, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC LIMIT ?")
+      .all(sessionId, THREAD_CAP + 1) as { id: number; uuid: string | null; role: string; content: string; timestamp: string | null }[];
     const truncated = rows.length > THREAD_CAP;
     if (truncated) rows.length = THREAD_CAP;
     return {

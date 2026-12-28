@@ -50,7 +50,9 @@ fn call(path: &str, q: &Value, t: &Talk) -> Option<Value> {
             let mine = q["boot"].as_str() == Some(t.hub.boot.as_str());
             let from = |v: &Value| if mine { v.as_u64().unwrap_or(0) } else { 0 };
             let reads: Vec<(String, u64)> = q["reads"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), from(v))).collect()).unwrap_or_default();
-            t.hub.since(from(&q["after"]), &reads, Duration::from_secs(q["wait"].as_u64().unwrap_or(0).min(25)))
+            let mut r = t.hub.since(from(&q["after"]), &reads, Duration::from_secs(q["wait"].as_u64().unwrap_or(0).min(25)));
+            r["placed"] = json!(t.keep.placed); // a message typed later that no line became was typed at the terminal
+            r
         }
         "/views" => t.hub.all(),
         "/send" => t.send(q),

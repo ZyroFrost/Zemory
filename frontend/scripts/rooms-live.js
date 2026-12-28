@@ -3,7 +3,7 @@
 // repeats nothing. Where nobody answers it (the switch is off, another system) the page goes on by letters and the record, as before.
 var zLive = (function () {
   'use strict';
-  var KEEP = 1000, on = false, busy = false, boot = '', at = 0, from = {}, views = {}, said = {}, waits = [], want = [], cut = null, turn = 0, fails = 0, host = '', told = function () {};
+  var KEEP = 1000, on = false, busy = false, boot = '', at = 0, from = {}, views = {}, said = {}, waits = [], want = [], cut = null, turn = 0, fails = 0, host = '', landed = {}, places = {}, placed = 0, told = function () {};
   function low(s) { return String(s || '').toLowerCase(); }
   function seen() { return !document.hidden && !!document.querySelector('.screen.on[data-s="chat"]'); }
   function all() { return on ? Object.keys(views).map(function (s) { return views[s]; }) : []; } // a broken line: what was seen is no longer true
@@ -22,6 +22,8 @@ var zLive = (function () {
       said[s] = l.concat(r.msgs[s].filter(function (m) { return !has[m.uuid]; })).slice(-KEEP);
     });
     want.forEach(function (s) { from[s] = r.n; });
+    (r.landed || []).forEach(function (l) { landed[l.client] = l; places[l.uuid] = { from: l.place, by: r.host || host, on: r.host || host }; });
+    placed = r.placed || placed;
     at = r.n; waits = r.waits || []; host = r.host || host; on = true;
     return { who: first || who() !== was, said: spoke.length > 0 };
   }
@@ -74,6 +76,12 @@ var zLive = (function () {
     },
     /** The lines that wait for memory to open their session: { client, session, text, at }. */
     waits: function () { return waits; },
+    /** The message a line of a page became in its session, by the line's mark: { uuid, at }; nothing until it is found there. */
+    landed: function (client) { return landed[client]; },
+    /** Where a message was typed, when it was typed on a page: { from, by, on }. */
+    place: function (uuid) { return places[uuid]; },
+    /** Since when (ms) this machine keeps that: a later message with no place was typed at the terminal. 0 = not known. */
+    placed: function () { return placed; },
     /** The questions on the screens: with the answers to pick from, or the whole screen where nobody knows what it asks. */
     asks: function () {
       return all().filter(function (v) { return v.ask || v.raw; }).map(function (v) {

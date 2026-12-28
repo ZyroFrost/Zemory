@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use std::{fs::{self, File}, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}};
 
-const START: u64 = 256 * 1024;
+pub(crate) const START: u64 = 256 * 1024;
 
 /// The record of a session: under the folder named after its repo, or wherever it is.
 pub fn file_of(home: &Path, cwd: &str, session: &str) -> Option<PathBuf> {
@@ -24,9 +24,11 @@ pub fn cwd_of(file: &Path) -> Option<String> {
 
 pub struct Tail { file: PathBuf, at: u64, rest: Vec<u8>, cut: bool }
 impl Tail {
-    pub fn new(file: PathBuf) -> Tail {
+    pub fn new(file: PathBuf) -> Tail { Tail::back(file, START) }
+    /// The same from `bytes` before the end.
+    pub fn back(file: PathBuf, bytes: u64) -> Tail {
         let len = fs::metadata(&file).map_or(0, |m| m.len());
-        Tail { file, at: len.saturating_sub(START), rest: vec![], cut: len > START }
+        Tail { file, at: len.saturating_sub(bytes), rest: vec![], cut: len > bytes }
     }
     /// The messages written since the last look.
     pub fn read(&mut self) -> Vec<Value> {

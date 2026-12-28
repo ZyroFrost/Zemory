@@ -1,7 +1,7 @@
 //! What the person does to a session from the page, done to its console the way they would do it at the terminal: write a line, stop the
 //! turn, answer a question, show the window. Every one looks at the screen first, and reads the register right before the keys go in, so
 //! nothing is typed into another session, into a question, or on top of words left in the box.
-use crate::{eye::Eye, hub::Hub, keep::{Keep, Line, now_ms}, live::{Live, Register}, record, win};
+use crate::{eye::Eye, hub::Hub, keep::{Keep, Line, now_ms}, land::{is_line, letters}, live::{Live, Register}, record, win};
 use serde_json::{Value, json};
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::Mutex, thread::sleep, time::{Duration, Instant}};
 
@@ -13,8 +13,6 @@ const ROOM_MB: u64 = 1024; // what a session may take: with less free, its line 
 pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashSet<u32>> }
 
 pub(crate) fn no(why: &str) -> Value { json!({ "ok": false, "why": why }) }
-/// A text by its letters and digits alone: a screen breaks lines and drops spaces where it likes.
-fn letters(s: &str) -> String { s.chars().filter(|c| c.is_alphanumeric()).collect() }
 /// Does the box hold this text? A long one scrolls inside the box and only its end is seen.
 fn holds(draft: &str, text: &str) -> bool {
     let (d, t) = (letters(draft), letters(text));
@@ -83,10 +81,10 @@ impl Talk {
         Err(no("lost"))
     }
 
-    /// A line of the person: { client, session, text, draft?, open?: "resume" | "new" }.
+    /// A line of the person: { client, session, text, draft?, place?, open?: "resume" | "new" }.
     pub fn send(&self, q: &Value) -> Value {
         let word = |k: &str| q[k].as_str().unwrap_or("").to_string();
-        let l = Line { client: word("client"), session: word("session"), text: word("text").replace("\r\n", "\n").trim_end().to_string(), open: word("open"), ..Default::default() };
+        let l = Line { client: word("client"), session: word("session"), text: word("text").replace("\r\n", "\n").trim_end().to_string(), open: word("open"), place: word("place"), ..Default::default() };
         if l.client.is_empty() || l.text.trim().is_empty() { return no("empty"); }
         match self.keep.take(&l) {
             Ok(Some(_)) => { // asked again: the first try, or the one that took over after a crash, says how it went
@@ -120,6 +118,7 @@ impl Talk {
                 (self.open(&cwd, (l.open == "resume").then_some(l.session.as_str())), 25_000)
             }
         };
+        if let Ok(x) = &live && x.session != l.session { self.keep.moved(&l.client, &x.session); }
         match live.and_then(|x| self.type_in(&x, &l.text, seen, wait, || self.keep.mark(&l.client, "typing")).map(|_| x)) {
             Ok(x) => { self.keep.used(x.pid); json!({ "ok": true, "session": x.session }) }
             Err(why) => why,
@@ -134,8 +133,7 @@ impl Talk {
     }
     /// Has this line arrived? By the record, or - for one that waits its turn while the agent works - by the screen.
     fn told(&self, l: &Live, line: &Line) -> bool {
-        let same = |m: &Value| m["role"] == "user" && letters(m["content"].as_str().unwrap_or("")) == letters(&line.text) && m["at"].as_u64().is_none_or(|t| t + 2000 > line.at);
-        if record::file_of(&self.home, &l.cwd, &l.session).is_some_and(|f| record::Tail::new(f).read().iter().any(same)) { return true; }
+        if record::file_of(&self.home, &l.cwd, &l.session).is_some_and(|f| record::Tail::new(f).read().iter().any(|m| is_line(m, line))) { return true; }
         let first = letters(line.text.lines().next().unwrap_or("")).chars().take(60).collect::<String>();
         let v = self.eye.ask(json!({ "op": "look", "pid": l.pid, "fresh": true, "rows": true })).unwrap_or_default();
         v["busy"] == true && v["draft"] == "" && v["rows"].as_array().is_some_and(|r| r.iter().any(|x| letters(x.as_str().unwrap_or("")).starts_with(&first)))

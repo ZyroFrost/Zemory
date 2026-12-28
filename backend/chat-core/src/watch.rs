@@ -1,6 +1,6 @@
 //! The round that keeps the page current: every open session is looked at on a beat - often while its talk is on somebody's screen, seldom
 //! when only its name is listed, not at all when no page is open - and a hidden session nobody uses is put to sleep.
-use crate::{keep::now_ms, live::{Live, Register}, record::{self, Tail}, talk::Talk};
+use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::Talk};
 use serde_json::{Value, json};
 use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, Ordering::SeqCst}}, thread, time::{Duration, Instant}};
 
@@ -24,12 +24,14 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
     let retry = Arc::new(AtomicBool::new(false)); // one hand at the waiting lines at a time
     let mut stale = HashSet::<u32>::new(); // seen and not told yet: the next look answers whole even when nothing moved
     t.hub.waits(t.keep.waits());
+    let mut land = Land::start(&t.keep, &t.hub);
     let mut tails = HashMap::<String, Tail>::new(); // kept when a session ends: one that wakes goes on in the same record
     loop {
         let (page, own) = (t.hub.open_page(), t.keep.own());
         let lives = if page || !own.is_empty() { register.list() } else { vec![] };
         let gone: Vec<String> = seats.iter().filter(|(k, s)| !lives.iter().any(|l| l.session == **k && l.pid == s.live.pid)).map(|(k, _)| k.clone()).collect();
         for k in gone { seats.remove(&k); t.hub.end(&k); }
+        land.round(&t.home, &t.keep, &t.hub); // before the messages go out: a page that gets one knows where it was typed
         let now = Instant::now();
         let mut next = now + Duration::from_secs(if page { 1 } else { 5 });
         for l in lives.into_iter().filter(|l| l.cli) {

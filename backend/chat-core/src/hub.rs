@@ -10,7 +10,7 @@ const FIRST: usize = 200;
 const OPEN: Duration = Duration::from_secs(40);
 
 #[derive(Default)]
-struct State { n: u64, rounds: u64, stirred: bool, waits_at: u64, views: BTreeMap<String, (u64, Value)>, gone: BTreeMap<String, u64>, msgs: HashMap<String, VecDeque<(u64, Value)>>, read: HashMap<String, Instant>, asked: Option<Instant>, waits: Value }
+struct State { n: u64, rounds: u64, stirred: bool, waits_at: u64, views: BTreeMap<String, (u64, Value)>, gone: BTreeMap<String, u64>, msgs: HashMap<String, VecDeque<(u64, Value)>>, read: HashMap<String, Instant>, asked: Option<Instant>, waits: Value, landed: VecDeque<(u64, Value)> }
 pub struct Hub { s: Mutex<State>, news: Condvar, stir: Condvar, since: Instant, pub boot: String }
 
 impl Hub {
@@ -44,6 +44,15 @@ impl Hub {
     pub fn waits(&self, v: Value) {
         let mut s = self.lock();
         if s.waits != v { s.waits = v; s.waits_at = s.n + 1; s.n += 1; self.news.notify_all(); }
+    }
+    /// A line of a page was found in the record of its session (land.rs).
+    pub fn landed(&self, v: Value) {
+        let mut s = self.lock();
+        s.n += 1;
+        let n = s.n;
+        s.landed.push_back((n, v));
+        if s.landed.len() > KEEP { s.landed.pop_front(); }
+        self.news.notify_all();
     }
     /// A session that ended: its view goes, its messages stay readable.
     pub fn end(&self, session: &str) {
@@ -89,9 +98,10 @@ impl Hub {
                 let list: Vec<&Value> = q.iter().skip(if *from == 0 { q.len().saturating_sub(FIRST) } else { 0 }).filter(|(n, _)| n > from).map(|(_, m)| m).collect();
                 (!list.is_empty()).then(|| (r.clone(), json!(list)))
             }).collect();
+            let landed: Vec<&Value> = s.landed.iter().filter(|(n, _)| *n > after).map(|(_, v)| v).collect();
             let left = end.saturating_duration_since(Instant::now());
-            if left.is_zero() || (s.rounds >= due && (fresh || s.waits_at > after || !(views.is_empty() && gone.is_empty() && msgs.is_empty()))) {
-                return json!({ "ok": true, "boot": self.boot, "n": s.n, "views": views, "gone": gone, "msgs": msgs, "waits": s.waits });
+            if left.is_zero() || (s.rounds >= due && (fresh || s.waits_at > after || !(views.is_empty() && gone.is_empty() && msgs.is_empty() && landed.is_empty()))) {
+                return json!({ "ok": true, "boot": self.boot, "n": s.n, "views": views, "gone": gone, "msgs": msgs, "waits": s.waits, "landed": landed });
             }
             s = self.news.wait_timeout(s, left).unwrap_or_else(|e| e.into_inner()).0;
         }

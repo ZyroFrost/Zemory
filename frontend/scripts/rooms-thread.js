@@ -10,15 +10,22 @@ var zThread = (function () {
     var d = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return isNaN(d) ? '' : p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1);
   }
+  /** Where a message of the person was typed: { from: 'page' | 'phone:<name>' | 'terminal' | 'letter', by, on }; nothing when that is not known. */
+  function placeOf(m, c, slips) {
+    var p = zLive.place(m.uuid) || slips[m.uuid], here = zLive.placed();
+    if (p || !m.uuid) return p;
+    return here && time(m.timestamp) > here && String(c.session.host || '').toLowerCase() === zLive.host().toLowerCase() ? { from: 'terminal' } : undefined;
+  }
   function lines(repo, c) {
-    var out = [], open = [], got, end, from, to;
+    var out = [], open = [], slips = {}, got, end, from, to;
     if (!c || !c.session) return out;
     got = (c.thread && c.thread.messages) || [];
+    ((c.thread && c.thread.places) || []).forEach(function (p) { slips[p.placed] = p; });
     got = got.concat(zLive.since(c.session.sessionId, got));
     end = got.reduce(function (n, m) { return Math.max(n, time(m.timestamp)); }, time(c.session.endedAt));
     got.forEach(function (m) {
       var w = zRoomText.read(m);
-      if (w && (w.body || (m.atts && m.atts.length))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts });
+      if (w && (w.body || (m.atts && m.atts.length))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, place: m.role === 'user' && !w.from ? placeOf(m, c, slips) : undefined });
       var u = zRoomText.tools(m);
       if (u && u.calls) out.push({ repo: repo, role: 'steps', body: '', at: m.timestamp, steps: u.calls.map(function (s, i) { s.key = repo + m.timestamp + i; steps[s.key] = s; open.push(s); return s; }) });
       else if (u && open.length) open.shift().out = u.out; // the results come in the order of the calls
@@ -30,14 +37,21 @@ var zThread = (function () {
     to = c.session.newest || zLive.view(c.session.sessionId) ? Infinity : end;
     (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l), at = w && time(w.at); if (w && at >= from && at <= to) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
     // newer than the session's last word: not read yet
-    ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, wait: time(l.timestamp) > end && 'chat.waiting' }); });
+    ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, place: { from: 'letter' }, wait: time(l.timestamp) > end && 'chat.waiting' }); });
     return out;
+  }
+  /** Has this line of the page its own row among `all`? One typed into the session is known by the message it became, whatever its words; a letter
+   *  has no such mark and is known by its words. */
+  function arrived(p, all) {
+    var l = !p.letter && zLive.landed(p.client);
+    if (l) return Date.now() - l.at > 60000 || all.some(function (x) { return x.uuid === l.uuid; }); // a long talk may not show its row any more
+    return p.letter && all.some(function (x) { return x.repo === p.repo && x.role === 'user' && flat(x.body) === flat(p.body) && time(x.at) >= time(p.at) - 60000; });
   }
   /** The rows of a room: `cache` = repo -> { session, thread, mail }, `mine` = the lines on their way, which leave that list once the record has them. */
   function rows(members, cache, mine) {
     var all = [], out = [], ids = {};
     members.forEach(function (m) { all = all.concat(lines(m, cache[m])); });
-    for (var i = mine.length - 1; i >= 0; i--) if (all.some(function (x) { return x.repo === mine[i].repo && x.role === 'user' && flat(x.body) === flat(mine[i].body) && time(x.at) >= time(mine[i].at) - 60000; })) mine.splice(i, 1);
+    for (var i = mine.length - 1; i >= 0; i--) if (arrived(mine[i], all)) mine.splice(i, 1);
     all = all.concat(mine.filter(function (p) { return members.indexOf(p.repo) >= 0; }));
     all.sort(function (a, b) { return time(a.at) - time(b.at); });
     all.forEach(function (x) {
@@ -46,17 +60,22 @@ var zThread = (function () {
       if (x.role === 'steps' && prev && prev.role === 'steps' && prev.repo === x.repo) { prev.steps = prev.steps.concat(x.steps); return; }
       // one line written to several members is shown once, with everyone it went to
       var twin = x.role === 'user' && out.slice(-8).filter(function (y) { return y.role === 'user' && y.body === x.body && y.to.indexOf(x.repo) < 0 && Math.abs(time(y.at) - time(x.at)) < 60000; })[0];
-      if (twin) { twin.to.push(x.repo); twin.wait = twin.wait || x.wait; return; }
-      out.push({ role: x.role, from: x.from, toName: x.toName, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait });
+      if (twin) { twin.to.push(x.repo); twin.wait = twin.wait || x.wait; twin.place = twin.place || x.place; return; }
+      out.push({ role: x.role, from: x.from, toName: x.toName, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait, place: x.place });
     });
     return out.slice(Math.ceil(Math.max(0, out.length - SHOWN) / STEP) * STEP); // cut in steps, so the first row stays the same row for a while
+  }
+  /** The place in words, with the machine that holds the session when the line came from another device. */
+  function placeText(p) {
+    var phone = /^phone:(.*)$/.exec(p.from), key = phone ? 'phone' : p.from, by = phone ? phone[1] : p.by;
+    return t('rm.p_' + key).replace('{n}', by || '').trim() + (p.on && (phone || p.by !== p.on) ? ' → ' + p.on : '');
   }
   function html(x, many, nameOf) {
     if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (many ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + x.steps.map(function (s) {
       return '<details class="fold" data-step="' + esc(s.key) + '"><summary><b>' + esc(s.name) + '</b> ' + esc(s.what) + '</summary></details>';
     }).join('') + '</details>';
     var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (many ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
-    return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.wait ? ' · ' + esc(t(x.wait)) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
+    return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.place ? ' · ' + esc(placeText(x.place)) : '') + (x.wait ? ' · ' + esc(t(x.wait)) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
   }
   // what a step ran and printed is drawn when it is opened: a long talk holds hundreds of them
   document.addEventListener('toggle', function (e) {

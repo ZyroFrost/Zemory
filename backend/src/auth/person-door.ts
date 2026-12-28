@@ -7,7 +7,12 @@ import type { IncomingHttpHeaders } from "node:http";
 export const PHONE_HEADER = "x-zemory-phone";
 /** Known to this process alone: the channel puts it on the call of a phone that has proved its token (memory/channel/index.ts). */
 export const PHONE_KEY = randomUUID();
+/** Beside the key: which phone it is. */
+export const PHONE_NAME = "x-zemory-phone-name";
 export const NOT_THE_PERSON = "only the Chat page and a paired phone write as the person - an agent writes with `zemory msg send`";
+
+/** Where the person typed what this call carries, once `fromPerson` let it in: `page`, or `phone:<name>`. */
+export const placeOf = (headers: IncomingHttpHeaders): string => (headers[PHONE_HEADER] === undefined ? "page" : `phone:${String(headers[PHONE_NAME] ?? "")}`);
 
 /** A browser writes `sec-fetch-site` itself and no script of a page can; a page that a program drives says so itself (zSay in frontend/scripts/core.js). */
 export function fromPerson(headers: IncomingHttpHeaders): boolean {

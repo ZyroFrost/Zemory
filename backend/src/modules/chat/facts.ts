@@ -33,7 +33,7 @@ export function sessionFacts(session: string): Answer {
   const file = transcriptOf(session);
   if (!file) return { ok: false, why: "none" };
   const fd = openSync(file, "r");
-  let text = "";
+  let text: string;
   try {
     const size = fstatSync(fd).size, part = Buffer.alloc(Math.min(size, TAIL));
     readSync(fd, part, 0, part.length, size - part.length);

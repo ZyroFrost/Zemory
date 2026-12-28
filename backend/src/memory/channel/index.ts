@@ -35,7 +35,7 @@ import { PHONE_DRIVE_TICK_MS, listPhones, phoneDriveTick, phonePrefs, savePhoneP
 import { blockIO } from "./p2pio.js";
 import http from "node:http";
 import { uiPort } from "../../core/config.js";
-import { PHONE_HEADER, PHONE_KEY } from "../../auth/person-door.js";
+import { PHONE_HEADER, PHONE_KEY, PHONE_NAME } from "../../auth/person-door.js";
 import { getPeerLastSync, getPeerNames, getPeerSync, setPeerLastSync, setPeerName } from "../../config/settings.js";
 
 /** UI routes a phone may never call through its link: they run commands or hooks, not the interface (plan/41 §6a). */
@@ -72,7 +72,7 @@ export function clusterMachines(): { host: string; self: boolean; linked: boolea
 
 /** Run one UI API call on this machine's own daemon over loopback, exactly as the desktop window would - or, when the phone
  *  names another machine of the cluster, hand it over the live link to that machine. */
-function phoneRequest(r: UiCall & { host?: string }): Promise<UiReply> {
+function phoneRequest(r: UiCall & { host?: string; phone?: string }): Promise<UiReply> {
   if (r.host && r.host.trim().toLowerCase() !== hostname().toLowerCase()) {
     const call = forwardLinks.get(r.host.trim().toLowerCase());
     if (!call) return Promise.resolve({ status: 503, type: "text/plain", body: Buffer.from(`${r.host} is not linked to ${hostname()} right now`) });
@@ -91,7 +91,7 @@ function phoneRequest(r: UiCall & { host?: string }): Promise<UiReply> {
         method: r.method,
         path: r.path,
         // the daemon's loopback guard: a loopback Host and no Origin is what its own window sends; the phone has proved its token
-        headers: { host: `127.0.0.1:${uiPort()}`, [PHONE_HEADER]: PHONE_KEY, ...(r.type ? { "content-type": r.type } : {}), ...(r.body ? { "content-length": String(r.body.length) } : {}) },
+        headers: { host: `127.0.0.1:${uiPort()}`, [PHONE_HEADER]: PHONE_KEY, ...(r.phone ? { [PHONE_NAME]: r.phone } : {}), ...(r.type ? { "content-type": r.type } : {}), ...(r.body ? { "content-length": String(r.body.length) } : {}) },
         timeout: 60_000,
       },
       (res) => {
