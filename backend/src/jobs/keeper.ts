@@ -30,7 +30,8 @@ import { restRecords, type RestRecord } from "./rest.js";
 import { judgeBeat } from "./run-watch.js";
 
 export const KEEPER = "harness-keeper";
-/** The same marks in the same repo are not handed to the agent again before this: a run that could not settle them would only cost again. */
+/** A run that broke off is tried again after this. One that ended and left marks is not: the same marks would only cost again, so the agent
+ *  opens there once the marks have changed. */
 export const AGAIN_MS = 24 * 60 * 60_000;
 /** A session of the repo that did something this recently may be writing the same files. */
 export const QUIET_MS = 10 * 60_000;
@@ -95,7 +96,7 @@ export interface Look { gap: string; note?: KeeperNote; busy: boolean; freeMb: n
 /** Does the agent open for this repo now? Pure: the whole rule of step 3. */
 export function verdict(l: Look, now: number): { go: boolean; why: string } {
   if (!l.gap) return { go: false, why: "nothing an agent can settle" };
-  if (l.note && l.note.gap === l.gap && now - l.note.at < AGAIN_MS) return { go: false, why: `tried within the day: ${l.note.why ?? l.note.end ?? "running"}` };
+  if (l.note && l.note.gap === l.gap && (l.note.end === "left" || now - l.note.at < AGAIN_MS)) return { go: false, why: `tried already: ${l.note.why ?? l.note.end ?? "running"}` };
   if (l.busy) return { go: false, why: "a session of the repo is at work" };
   if (l.runsToday >= RUNS_A_DAY) return { go: false, why: `${RUNS_A_DAY} runs today already` };
   if (l.freeMb < DEFAULT_NEED_MB) return { go: false, why: `${l.freeMb} MB of RAM free` };
