@@ -1,7 +1,7 @@
 ---
 id: Slot_172
 name: design
-version: 3
+version: 4
 path: _Design/
 scope: layout
 checked: [Template_157_Template, Profile_170_Profile, Assets_127_Assets, Frontend_060_Assets]
@@ -48,7 +48,8 @@ _Design\
   file of `_Design\Assets\<Kind>\` is a copy (Logo → `logo/` · Icon → `icons/` · Background → `backgrounds/` · Image →
   `images/` · Font → `fonts/` · Color → `color/`); no list of copies is kept beside them.
 - `Effect\` holds samples to look at, not assets to copy: an app writes the effect again in its own code and never takes the clip.
-  Its `README.md` names for each clip the effect, what it is made with, the original title and the link it came from.
+  Its `README.md` names for each clip the effect, what it is made with, the original title and where its code is (in the
+  video, or a file beside it).
 - A folder SYNCED by Syncthing, NOT a git repo: no `git init`, no push. One per organisation.
 - Not here: a report filled with figures (it belongs to the department repo) · the owner's papers with the organisation
   (`_Profile\`, Profile_170).

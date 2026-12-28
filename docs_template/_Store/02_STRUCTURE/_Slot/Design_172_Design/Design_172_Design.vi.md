@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Design_172_Design design — giao diện dùng chung của tổ chức
@@ -44,7 +44,7 @@ _Design\
   `_Design\Assets\<Loại>\` là bản chép (Logo → `logo/` · Icon → `icons/` · Background → `backgrounds/` · Image → `images/` ·
   Font → `fonts/` · Color → `color/`); không giữ danh sách bản chép nào bên cạnh.
 - `Effect\` giữ mẫu để xem, không phải tài nguyên để chép: app tự viết lại hiệu ứng bằng mã của mình, không lấy clip.
-  `README.md` của nó ghi cho từng clip: hiệu ứng gì, làm bằng gì, tên gốc và link gốc.
+  `README.md` của nó ghi cho từng clip: hiệu ứng gì, làm bằng gì, tên gốc và code nằm ở đâu (trong video hay tệp để cạnh).
 - Thư mục ĐỒNG BỘ bằng Syncthing, KHÔNG phải repo git: không `git init`, không push. Mỗi tổ chức một thư mục.
 - Không nằm ở đây: báo cáo đã điền số (thuộc repo phòng ban) · giấy tờ của chủ máy với tổ chức (`_Profile\`, Profile_170).
 
