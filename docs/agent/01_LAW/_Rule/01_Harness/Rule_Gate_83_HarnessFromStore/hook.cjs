@@ -360,6 +360,8 @@ function check(payload, root, policy) {
     if (CONS.test(e.rel) && e.exists) {
       const diff = shapeDiff(heads(fs.readFileSync(abs, "utf8")), heads(afterText(payload, abs, true)));
       if (diff) return blocked(root, policy, "02-83", e.rel + " fills a constitution frame, and this change alters its sections:" + diff + how);
+      // the harness keeper's own run settles a measured mark in it (Rule_Gate_79 Do 1): the person gave it that work
+      if (process.env.ZEMORY_KEEPER === "1" && payload.tool_name === "Edit") return null;
       // the content of a frame is the user's to approve, every time: an agent once wrote a ban the user never gave into its own
       // constitution, then obeyed it as the user's word (a department repo, 2026-10-29 → 2026-11-01)
       return { flag: "docs_write", subject: e.rel, msg: blocked(root, policy, "02-83", e.rel + " is this repo's constitution: " +
