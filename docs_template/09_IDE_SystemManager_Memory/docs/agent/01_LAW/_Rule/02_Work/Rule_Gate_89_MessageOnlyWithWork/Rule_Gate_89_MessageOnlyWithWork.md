@@ -1,11 +1,11 @@
 ---
 id: Rule_89
 name: message-only-with-work
-version: 9
+version: 10
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_06_HandoffInline, Skill_Harness_Message]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork @v9 #7d5019fb01f6
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork @v10 #a2930b2af034
 ---
 # Rule_Gate_89_MessageOnlyWithWork — A message to another repo's session carries work for it, or answers it
 
@@ -17,11 +17,15 @@ so the project chat holds every word they exchange.
 
 ## When
 - Sending a message to the session of another repo, on this machine or another.
+- A letter of another session was read, and when the work it gave is finished or put off.
 
 ## Do
 1. The recipient must act ⇒ the FIRST line names the work: `Need <repo>: <task>`, the details below it.
 2. The recipient asked this session for something ⇒ answer its letter (`zemory msg send --reply <id>`); keep it to
-   what it asked: done, blocked and why, or what it must do next.
+   what it asked: done, blocked and why, or what it must do next. Every letter that gives work or asks something is answered; no agent is
+   left waiting. The work is finished ⇒ send the closing answer at once: the result, the commit, the measure. It cannot be finished now ⇒
+   answer `Not done yet: <where it stands, when the answer comes>` and keep the item, with the first 8 characters of the letter's id, in
+   `04_TODO.md`; the closing answer is still owed.
 3. News the recipient did not ask for and that concerns it only indirectly (another repo's work, this session's progress, a state it cannot act
    on) ⇒ do not send it; report it in this session.
 4. Several repos are involved ⇒ message each one only about its own part.
@@ -44,6 +48,10 @@ so the project chat holds every word they exchange.
   every `SendMessage` to another session, by name, title, session id or `uds:` address, and names the letter command (Do 6).
 - `zemory msg send` refuses a letter to a repo of this machine unless one of these holds: it answers a letter (`--reply <id>`) · its first line
   matches `Need <repo>: <task>` · a session of that repo has written to this session, so the machine takes the letter as an answer to it (Do 1, 2).
+- `zemory next` refuses to hand the session over while a letter it read has no closing answer, and names each one. A letter counts when its first
+  line is `Need <repo>:` or a line of its own text asks a question; a letter that says nothing is wanted back, the person's and the law review's do not. An answer that opens
+  `Not done yet` lets the hand-over through only when the letter's id stands in `04_TODO.md` (Do 2).
+- The Stop hook holds the end of a turn once for each such letter and names it (Do 2).
 - Do 3, 4, 5; judgment: whether news concerns the recipient, which part is whose, and when a hand-over point is reached, are read from the work.
 
 ## Links

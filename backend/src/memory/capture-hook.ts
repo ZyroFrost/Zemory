@@ -41,7 +41,7 @@ import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, 
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder, withKeys } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { coreBack, readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
-import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
+import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js"; import { owedNotice } from "./mail-owed.js"; // Rule_Gate_89
 import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
 import { letterBy } from "../docs/person-letter.js";
 
@@ -693,7 +693,7 @@ export function handleHook(event: HookEventName, given: any): string {
         step("mail");
         let mail = "";
         try {
-          mail = mailNotice(payload);
+          mail = mailNotice(payload) || owedNotice(payload); // a letter to read first, then one still without an answer
         } catch {
           mail = ""; // fail-open
         }

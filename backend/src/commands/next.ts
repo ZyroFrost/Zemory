@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { clearDir, closeStateOfFile } from "../memory/close-state.js";
+import { owedHere, owedLine } from "../memory/mail-owed.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
 import { closeRun } from "./next-close.js";
 
@@ -86,7 +87,9 @@ export async function cmdNext(args: string[]): Promise<void> {
   const run = closeRun(repo, sid, check || dry);
   let status: string;
   try { status = execFileSync("git", ["-C", repo, "status", "--short"], { encoding: "utf8", windowsHide: true }); } catch (e) { return fail("git status failed in " + repo + ": " + String((e as Error).message).split("\n")[0]); }
-  const gaps = [...closeGaps(text, status), ...run.gaps];
+  let owed: string[] = [];
+  try { owed = owedHere(repo, sid, transcript).map(owedLine); } catch { /* fail-open: a mail store that cannot be read holds nobody */ }
+  const gaps = [...closeGaps(text, status), ...run.gaps, ...owed];
   const live = pr.procs.map((p) => p.pid);
   const others = recs.filter((r) => r.pid !== me.pid && live.includes(r.pid) && sameDir(findProjectRoot(r.cwd) ?? r.cwd, repo));
   const oldName = me.name || launchedName(pr.procs.find((p) => p.pid === me.pid)?.cmd ?? "") || sid;
