@@ -1094,7 +1094,7 @@ export function plugSkills(t: AssemblyTarget, skills: Part[]): PlugResult {
     const dest = join(t.skillsDir, host);
     const destMain = join(dest, MAIN_FILE[SHELF.skills]);
     const ours = existsSync(destMain) && (Boolean(frontMatter(readFileSync(destMain, "utf8"))?.meta.from) || readFileSync(destMain, "utf8") === last);
-    if (existsSync(dest) && !ours) {
+    if (existsSync(dest) && !ours && readdirSync(dest).length) { // an empty one is a sync cut short, not the repo's own (29/12)
       res.skipped.push(host);
       continue;
     }
