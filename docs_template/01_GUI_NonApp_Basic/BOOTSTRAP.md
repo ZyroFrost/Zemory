@@ -134,9 +134,9 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 96 | `docs/agent/01_LAW/_Cons/04_Security/Cons_Gate_14_Access/Cons_Gate_14_Access.md` | 44 |
 | 97 | `docs/agent/01_LAW/_Cons/04_Security/Cons_Gate_14_Access/Cons_Gate_14_Access.vi.md` | 37 |
 | 98 | `docs/agent/01_LAW/_Cons/04_Security/Cons_Gate_14_Access/gate.json` | 3 |
-| 99 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/Rule_Gate_27_HarnessLanguage.md` | 111 |
-| 100 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/Rule_Gate_27_HarnessLanguage.vi.md` | 100 |
-| 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/gate.json` | 799 |
+| 99 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/Rule_Gate_27_HarnessLanguage.md` | 113 |
+| 100 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/Rule_Gate_27_HarnessLanguage.vi.md` | 102 |
+| 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/gate.json` | 856 |
 | 102 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/Rule_Gate_34_DocsFollowChange.md` | 45 |
 | 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/Rule_Gate_34_DocsFollowChange.vi.md` | 38 |
 | 104 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/gate.json` | 43 |

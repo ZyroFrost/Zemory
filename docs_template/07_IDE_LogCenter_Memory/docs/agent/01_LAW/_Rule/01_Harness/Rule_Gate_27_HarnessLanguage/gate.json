@@ -429,6 +429,51 @@
       "policy": {
         "flags_dir": "docs/hooks"
       }
+    },
+    {
+      "note": "chat words in a .json outside resources/",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "config/labels.json",
+        "content": "{\n  \"label\": \"% đơn trả ko phiếu\"\n}\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a quote after a role word and a day in data packed in resources/",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/resources/sql/pbi/sale/page.json",
+        "content": "{\n  \"note\": \"the user 14/11: \\\"nút này ko bấm dc\\\"\"\n}\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "words typed in this session in data packed in resources/",
+      "files": {},
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "nút lưu phải nằm ở góc phải trên của bảng"
+          }
+        }
+      ],
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/resources/sql/pbi/sale/page.json",
+        "content": "{\n  \"note\": \"nút lưu phải nằm ở góc phải trên của bảng\"\n}\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
     }
   ],
   "pass": [
@@ -674,6 +719,18 @@
       "tool_input": {
         "file_path": "backend/src/words.ts",
         "content": "export const NO = \"(?:không|ko|chưa) được làm vậy\";\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the label of a report in data packed in resources/, as its own system has it",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/resources/sql/pbi/sale/page.json",
+        "content": "{\n  \"label\": \"% đơn trả ko phiếu\"\n}\n"
       },
       "policy": {
         "flags_dir": "docs/hooks"

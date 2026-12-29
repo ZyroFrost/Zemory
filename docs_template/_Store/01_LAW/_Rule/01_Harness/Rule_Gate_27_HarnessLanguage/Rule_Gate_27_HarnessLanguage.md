@@ -2,7 +2,7 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 33
+version: 34
 kind: judgment
 code: 01_Harness
 ---
@@ -84,7 +84,9 @@ no script, no commit message.
   shell command, or recorded with `zemory gates learn`: a run in quotes of three words or more that carries the chat words
   people type, or that stands after a role word or a day and a colon; and a run of five words or more that the person typed in
   this session, in a document, a comment, an example or a message. Not judged: the ledgers, plans and archive, `attic/`,
-  `external/`, `data/`, what git ignores; a test may hold a made-up line with chat words. The commit blocks on it too, whoever
+  `external/`, `data/`, what git ignores; a test may hold a made-up line with chat words, and a `.json` under a `resources/`
+  folder the labels of a report as its own system has them: chat words alone are no quote there, while a quote after a role word
+  or a day, and words typed in this session, still are. The commit blocks on it too, whoever
   wrote the file (`precommit-guard.cjs`). The check of HS reads every file of a part, its examples included, and test
   `no-quotes.test.mjs` of zemory sweeps every file git holds but the copies `zemory sync` writes from HS, which is read itself.
   No machine sees words with no quotation marks round them, nor words of an older session that carry none of these signs (Do 4).

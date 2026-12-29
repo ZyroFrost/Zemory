@@ -336,6 +336,7 @@ const PUBLISHED = /\.(?:md|txt|html?|css|scss|[cm]?[jt]sx?|vue|svelte|py|psm?1|s
 const PROSE_FILE = /\.(?:md|txt|html?|s?css)$/i;
 const NOT_JUDGED = /(?:^|\/)0\d_(?:TODO|CHANGES)\.md$|(?:^|\/)(?:archive|attic|external|node_modules|\.harness-state|docs\/plan)\/|(?:^|worktrees\/[^/]+\/)(?:data|dist)\/|Rule_Gate_27_HarnessLanguage\/gate\.json$/;
 const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]+\.py$/i;
+const PACKED_DATA = /(?:^|\/)resources\/.*\.json$/i;
 const HERE_TEXT = /<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2(?!\w)|@(['"])[ \t]*\r?\n([\s\S]*?)\r?\n\5@/g;
 const GIT_COMMIT = /(?<![\w./-])git\b[^\n;&|]*?\bcommit\b/;
 const COMMIT_FILE = /(?<![\w./-])git\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-F|--file)(?:\s+|=)("[^"\n]+"|'[^'\n]+'|[^\s;&|]+)/;
@@ -425,11 +426,11 @@ function typedIn(transcript) {
 function quotesOf(rel, text, older = "", typed = () => "") {
     if (!PUBLISHED.test(rel) || NOT_JUDGED.test(rel))
         return [];
-    const had = plain(older), test = TEST_FILE.test(rel), out = new Set();
+    const had = plain(older), chat = !TEST_FILE.test(rel) && !PACKED_DATA.test(rel), out = new Set();
     for (const { said, note, told } of quotedIn(text, PROSE_FILE.test(rel))) {
         if (had.includes(plain(said)))
             continue;
-        if (told || (!test && MARKED.test(said) && CHAT.test(said)) || ((note || rel.endsWith(".json")) && said.split(" ").length > 4 && typed().includes(plain(said))))
+        if (told || (chat && MARKED.test(said) && CHAT.test(said)) || ((note || rel.endsWith(".json")) && said.split(" ").length > 4 && typed().includes(plain(said))))
             out.add(said);
     }
     return [...out];

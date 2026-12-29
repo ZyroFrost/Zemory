@@ -1,5 +1,5 @@
 ---
-version: 33
+version: 34
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
@@ -76,7 +76,9 @@ ngày một quyết định. Mọi thứ repo đẩy lên đều không trích l
   hay `zemory gates learn`: một đoạn trong ngoặc từ ba từ trở lên có chữ viết tắt khi chat, hoặc đứng sau một từ chỉ vai hay một
   ngày rồi dấu hai chấm; và một đoạn từ năm từ trở lên mà người dùng đã gõ trong phiên này, ở tài liệu, comment, ví dụ hay lời
   nhắn. Không xét: hai sổ, plan, archive, `attic/`, `external/`, `data/`, thứ git bỏ qua; bài test được giữ một câu tự đặt có
-  chữ viết tắt. Lúc commit cũng chặn, dù ai ghi file (`precommit-guard.cjs`). Phép kiểm HS đọc mọi file của một phần, cả ví dụ,
+  chữ viết tắt, và file `.json` trong một thư mục `resources/` được giữ nhãn của báo cáo đúng như hệ gốc viết: ở đó riêng chữ viết
+  tắt không phải là lời trích, còn đoạn trong ngoặc đứng sau một từ chỉ vai hay một ngày, và lời gõ trong phiên này, thì vẫn là
+  lời trích. Lúc commit cũng chặn, dù ai ghi file (`precommit-guard.cjs`). Phép kiểm HS đọc mọi file của một phần, cả ví dụ,
   và test `no-quotes.test.mjs` của zemory quét mọi file git giữ, trừ các bản chép `zemory sync` ghi từ HS, vì chính HS đã được
   đọc. Máy không thấy lời không có dấu ngoặc, và lời của phiên cũ không mang dấu hiệu nào ở trên (Do 4).
 - Cùng hook đó chặn chữ "kho" đứng một mình trong dòng mới của MỌI file văn xuôi repo viết — doc harness, plan, hai sổ, spec của

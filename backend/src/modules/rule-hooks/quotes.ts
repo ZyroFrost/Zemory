@@ -31,6 +31,9 @@ const PROSE_FILE = /\.(?:md|txt|html?|s?css)$/i;
 const NOT_JUDGED = /(?:^|\/)0\d_(?:TODO|CHANGES)\.md$|(?:^|\/)(?:archive|attic|external|node_modules|\.harness-state|docs\/plan)\/|(?:^|worktrees\/[^/]+\/)(?:data|dist)\/|Rule_Gate_27_HarnessLanguage\/gate\.json$/;
 /** A test may need a typed line made up for it, chat words and all: only the words typed in this session are a quote there. */
 const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]+\.py$/i;
+/** Data packed with a repo: the labels of a report stand there as its own system has them, and their makers write chat words too. Those alone sign
+ *  nobody there; a role word or a day before the quote, and the words typed in this session, still do. */
+const PACKED_DATA = /(?:^|\/)resources\/.*\.json$/i;
 
 export const plain = (s: string): string => ` ${s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
@@ -76,10 +79,10 @@ export function typedIn(transcript: string): string {
 /** The words of a person a file would carry: `older` = what it held before, `typed` = what they typed in this session. */
 export function quotesOf(rel: string, text: string, older = "", typed: () => string = () => ""): string[] {
   if (!PUBLISHED.test(rel) || NOT_JUDGED.test(rel)) return [];
-  const had = plain(older), test = TEST_FILE.test(rel), out = new Set<string>();
+  const had = plain(older), chat = !TEST_FILE.test(rel) && !PACKED_DATA.test(rel), out = new Set<string>();
   for (const { said, note, told } of quotedIn(text, PROSE_FILE.test(rel))) {
     if (had.includes(plain(said))) continue;
-    if (told || (!test && MARKED.test(said) && CHAT.test(said)) || ((note || rel.endsWith(".json")) && said.split(" ").length > 4 && typed().includes(plain(said)))) out.add(said);
+    if (told || (chat && MARKED.test(said) && CHAT.test(said)) || ((note || rel.endsWith(".json")) && said.split(" ").length > 4 && typed().includes(plain(said)))) out.add(said);
   }
   return [...out];
 }
@@ -128,5 +131,5 @@ export function commitFed(cmd: string): { bare: string; fed: string[] } {
 
 /** All of it for the hook, which brings fs itself. */
 export const quotesSource = (): string => scriptOf(
-  { OPENED, CHAT, MARKED, BY_PERSON, NEAR_PERSON, ON_DAY, CODE_SIGN, TEMPLATE, QUOTES, PUBLISHED, PROSE_FILE, NOT_JUDGED, TEST_FILE, HERE_TEXT, GIT_COMMIT, COMMIT_FILE, GOES_ON, CMD_END },
+  { OPENED, CHAT, MARKED, BY_PERSON, NEAR_PERSON, ON_DAY, CODE_SIGN, TEMPLATE, QUOTES, PUBLISHED, PROSE_FILE, NOT_JUDGED, TEST_FILE, PACKED_DATA, HERE_TEXT, GIT_COMMIT, COMMIT_FILE, GOES_ON, CMD_END },
   { wordsOf, plain, unquoted, lastCommand, firstCommand }, [typedBy, choicesOf, quotedIn, typedIn, quotesOf, commitFed]);
