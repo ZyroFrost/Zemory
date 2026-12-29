@@ -3052,17 +3052,16 @@ export const PROBES = [
       // (v81, shell 1.33.6, the user 18/11) an amount under the chosen unit steps down to the unit it fills; the bracket form keeps its minus
       const fmt = (f, raw, kind, whole = false, col = '') => {
         const negative = raw < 0, abs = Math.abs(raw); let fixed, suffix = '';
-        // (frame 1.65.0, the user 15/12: no unit ever rounds) a unit only moves the point; money_dp is the least decimals
-        const shift = (p, min) => { const d = Math.round(abs).toFixed(0).padStart(p + 1, '0'), fr = d.slice(-p).replace(/0+$/, '').padEnd(min, '0'); return d.slice(0, -p) + (fr ? '.' + fr : ''); };
+        // (frame 1.85.8) money in a unit shows exactly money_dp decimals; the full figure in dong is never rounded
         if (kind === 'pct') { fixed = (abs * 100).toFixed(f.pct_dp); suffix = '%'; }
         // (v145) no count is rounded to a whole number: count_dp is the least decimals, two at most kept
         else if (kind === 'count') { const [d, fr = ''] = abs.toFixed(whole ? 0 : 2).split('.'), kept = whole ? '' : fr.replace(/0+$/, '').padEnd(f.count_dp, '0'); fixed = d + (kept ? '.' + kept : ''); }
-        else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3}, pow = {bn: 9, m: 6, k: 3};
+        else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3};
           // (v33, Dashboard 20/11, its Cons_Gate_102 §10: one unit for a whole money column) a cell naming its column's unit
           // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down; a unit the person chose wins
           let unit = f.money_unit === 'auto' ? (size[col] ? col : abs >= 1e9 ? 'bn' : abs >= 1e6 ? 'm' : 'vnd') : f.money_unit;
           if (!(f.money_unit === 'auto' && size[col])) while (abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
-          fixed = unit === 'vnd' ? Math.round(abs).toFixed(0) : shift(pow[unit], f.money_dp); if (unit !== 'vnd') suffix = words[unit]; }
+          fixed = unit === 'vnd' ? Math.round(abs).toFixed(0) : (abs / size[unit]).toFixed(f.money_dp); if (unit !== 'vnd') suffix = words[unit]; }
         const [int, frac] = fixed.split('.');
         const sep = f.sep === 'dot' && document.documentElement.lang === 'en' ? 'comma' : f.sep; const group = sep === 'comma' ? ',' : sep === 'space' ? ' ' : '.', point = sep === 'comma' ? '.' : ',';
         const body = int.replace(/\\B(?=(\\d{3})+(?!\\d))/g, group) + (frac ? point + frac : '') + suffix;
