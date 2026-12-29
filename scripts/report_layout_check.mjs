@@ -723,6 +723,8 @@ export const RULES = [
     for (const v of vis()) {
       for (const cell of v.querySelectorAll('table th, table td')) {
         if (!cell.getClientRects().length) continue;
+        // (v112, frame 1.85.9) a column the person narrowed by hand: its words wrap on purpose (data-tight names its place, from 1)
+        if ((cell.closest('table')?.dataset.tight || '').split(' ').includes(String(cell.cellIndex + 1))) continue;
         const el = lab(cell), s = (el.innerText || el.textContent || '').trim();
         if (!s || !el.clientWidth) continue;
         let clamp = false; for (let e = el; e && e !== cell.parentElement; e = e.parentElement) { const c = getComputedStyle(e).webkitLineClamp; if (c && c !== 'none') { clamp = true; break; } }
