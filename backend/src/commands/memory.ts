@@ -783,7 +783,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       // Why the CLI needs this door even though the UI has it: the queue lives in the store, and when the daemon dies
       // the UI dies with it — exactly when people most need to see *"what is waiting for me"*. The same
       // reasoning as every other `channel` verb in this file.
-      const { mirrorDb, listQueue, applyQueued, dismissQueued, scanMirror } = await import("../memory/channel/index.js");
+      const { mirrorDb, listQueue, applyQueued, dismissQueued, scanMirror, peerInventory, tallyAreas } = await import("../memory/channel/index.js");
       const act = rest[1] ?? "list";
       if (act === "list") {
         const scan = scanMirror();
@@ -795,6 +795,17 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
           const byReason = new Map<string, number>();
           for (const s of scan.skipped) byReason.set(s.reason, (byReason.get(s.reason) ?? 0) + 1);
           console.log(`  excluded : ${[...byReason].map(([r, n]) => `${n} ${r}`).join(" · ")}`);
+        }
+        // Each area beside what the paired machine last declared of its own disk: the same hash on both lines = the same files.
+        for (const a of tallyAreas(scan.entries, [])) console.log(`  ${a.area} : ${a.mine} file(s) · ${a.mineHash.slice(0, 12)}`);
+        const { getPeerNames } = await import("../config/settings.js");
+        for (const id of channelStatus().peers) {
+          const inv = peerInventory(id);
+          if (!inv) continue;
+          console.log(`  on ${getPeerNames()[id] ?? id}, as it declared at ${inv.at}`);
+          for (const a of tallyAreas(scan.entries, inv.entries)) {
+            console.log(`    ${a.area} : ${a.theirs} file(s) · ${a.theirsHash.slice(0, 12)} · ${a.differ ? `${a.differ} differ` : "equal"}`);
+          }
         }
         for (const r of rows) {
           const what = r.verdict === "take" ? "take the other side's copy" : r.verdict === "merge" ? "mergeable" : "OVERLAPPING EDITS — must choose";

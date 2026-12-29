@@ -4222,8 +4222,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       try {
         const { theirs, merged, row } = ch.queueBodies(ch.mirrorDb(), id);
         if (!row) return json(res, { ok: false, error: "mục chờ không còn" });
-        const roots = ch.mirrorRoots();
-        const root = roots.find((r) => r.area === row.area);
+        const root = ch.mirrorRootFor(row.area); // where it WILL live: the folder of a repo on its first arrival does not exist yet
         const abs = root ? ch.resolveMirrorPath(root, row.rel) : null;
         let mine: string | null = null;
         let mineBinary = false;

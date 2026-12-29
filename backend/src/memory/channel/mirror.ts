@@ -48,14 +48,22 @@
  * Skipping something must be SAID OUT LOUD.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { selfRepoRoot } from "../../projects.js";
+import {
+  carriedRepos, declaredSecrets, isCarriedArea, isRepoArea, REPO_MARKER, repoPlace, repoStay, throughLink,
+  type MirrorOpts, type RepoArea,
+} from "./mirror-repos.js";
 
-/** The areas of `§9.1`. Attachments are no longer one (HP 18): their bytes are in the db and travel in bundles. */
-export type MirrorArea = "docs" | "docs_visual" | "attic";
+/** The areas of `§9.1`, and the carried repos of `§9.12`. Attachments are no longer one (HP 18): their bytes are in the db and travel in bundles. */
+export type MirrorArea = "docs" | "docs_visual" | "attic" | RepoArea;
 
+/** zemory's own three. A carried repo is an area too, one per repo: `isMirrorArea` knows both. */
 export const MIRROR_AREAS: readonly MirrorArea[] = ["docs", "docs_visual", "attic"] as const;
+
+/** Is this an area this build mirrors? The name comes from the other machine, so a company repo ends here, before any path is built. */
+export const isMirrorArea = (area: string): area is MirrorArea => (MIRROR_AREAS as readonly string[]).includes(area) || isCarriedArea(area);
 
 /** One-file cap. See the comment block at the top of the file: this is a RAM cap, not a protocol cap. */
 export const MAX_MIRROR_FILE_BYTES = 64 * 1024 * 1024;
@@ -153,6 +161,11 @@ export function excludeReason(rel: string, name: string, size: number): string |
   return null;
 }
 
+/** `excludeReason`, and for a carried repo what of it never leaves its machine (§9.12). The scan asks it, and so does the receiving door. */
+export function stayReason(root: MirrorRoot, rel: string, size: number): string | null {
+  return excludeReason(rel, basename(rel), size) ?? (isRepoArea(root.area) ? repoStay(rel, declaredSecrets(root.path)) : null);
+}
+
 /**
  * The four roots ON THIS MACHINE. A root that does not exist is absent — fail-open (constitution article 9): a machine
  * without `docs_visual/` yet can still sync the other three sections.
@@ -161,8 +174,9 @@ export function excludeReason(rel: string, name: string, size: number): string |
  * the store: they are the install's records, living in the repo tree. `files` hangs off the STORE root
  * (`filesRoot`) because it goes with the store (plan/25 §1).
  */
-export function mirrorRoots(opts: { repoRoot?: string; storeRoot?: string } = {}): MirrorRoot[] {
-  return MIRROR_AREAS.map((area) => mirrorRootFor(area, opts)).filter((r): r is MirrorRoot => Boolean(r) && existsSync((r as MirrorRoot).path));
+export function mirrorRoots(opts: MirrorOpts = {}): MirrorRoot[] {
+  const own = MIRROR_AREAS.map((area) => mirrorRootFor(area, opts)).filter((r): r is MirrorRoot => Boolean(r) && existsSync((r as MirrorRoot).path));
+  return [...own, ...carriedRepos(opts)];
 }
 
 /**
@@ -182,7 +196,11 @@ export function mirrorRoots(opts: { repoRoot?: string; storeRoot?: string } = {}
  * must be answerable even when nothing exists yet. `writeFileAtomic` creates the parent folder itself, so the first
  * write is where the folder is born.
  */
-export function mirrorRootFor(area: MirrorArea, opts: { repoRoot?: string; storeRoot?: string } = {}): MirrorRoot | null {
+export function mirrorRootFor(area: MirrorArea, opts: MirrorOpts = {}): MirrorRoot | null {
+  if (isRepoArea(area)) {
+    const place = repoPlace(area, opts);
+    return "path" in place ? { area, path: place.path } : null;
+  }
   const repo = opts.repoRoot ?? selfRepoRoot();
   // If we do not know where the repo is, REFUSE — guessing a place to write into is worse than not writing.
   return repo ? { area, path: join(repo, area) } : null;
@@ -197,6 +215,7 @@ const hashCache = new Map<string, { size: number; mtimeMs: number; hash: string 
 export function scanArea(root: MirrorRoot): ScanResult {
   const entries: MirrorEntry[] = [];
   const skipped: ScanResult["skipped"] = [];
+  const carried = isRepoArea(root.area);
 
   const walk = (dir: string): void => {
     const here = { entries: [] as MirrorEntry[], skipped: [] as ScanResult["skipped"] };
@@ -210,18 +229,23 @@ export function scanArea(root: MirrorRoot): ScanResult {
       const abs = join(dir, name);
       let st;
       try {
-        st = statSync(abs);
+        // a link inside a carried repo is not followed: what it leads to may be another repo's
+        st = carried ? lstatSync(abs) : statSync(abs);
       } catch {
         continue;
       }
       const rel = relative(root.path, abs).split(sep).join("/");
       if (st.isDirectory()) {
         if (SKIP_DIRS.has(name)) continue;
-        walk(abs);
+        const stays = carried ? repoStay(rel) : null;
+        // a folder that stays is one line, not one per file: `external` alone holds hundreds
+        if (stays && !stays.startsWith("harness copy")) here.skipped.push({ rel: `${rel}/`, reason: stays, size: 0 });
+        else walk(abs);
         continue;
       }
+      if (st.isSymbolicLink()) here.skipped.push({ rel, reason: "a link, its target may lie outside the repo", size: 0 });
       if (!st.isFile()) continue;
-      const reason = excludeReason(rel, name, st.size);
+      const reason = stayReason(root, rel, st.size);
       if (reason) {
         here.skipped.push({ rel, reason, size: st.size });
         continue;
@@ -241,12 +265,15 @@ export function scanArea(root: MirrorRoot): ScanResult {
     skipped.push(...here.skipped);
   };
   walk(root.path);
-  entries.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  // The marker of a carried repo goes last, files are sent in this order: once it lands, the other machine has the whole repo and may let
+  // `zemory sync` build the harness around it. Landing earlier, a sync midway would seed blank constitution files under the real ones.
+  const last = (e: MirrorEntry): number => (carried && e.rel === REPO_MARKER ? 1 : 0);
+  entries.sort((a, b) => last(a) - last(b) || (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
   return { entries, skipped };
 }
 
-/** Scans all four sections. */
-export function scanMirror(opts: { repoRoot?: string; storeRoot?: string } = {}): ScanResult {
+/** Scans every area: zemory's own three and the carried repos. */
+export function scanMirror(opts: MirrorOpts = {}): ScanResult {
   const entries: MirrorEntry[] = [];
   const skipped: ScanResult["skipped"] = [];
   for (const root of mirrorRoots(opts)) {
@@ -288,5 +315,6 @@ export function resolveMirrorPath(root: MirrorRoot, rel: string): string | null 
   // the OTHER machine. An old-generation machine still carries `.allow-push` over, so the receiver must refuse on its own — the same reason
   // `resolveMirrorPath` checks `../` itself instead of trusting the peer's header.
   if (isConsentFlag(rel.replace(/\\/g, "/"), basename(abs))) return null;
+  if (isRepoArea(root.area) && (repoStay(rel) || throughLink(root.path, rel))) return null;
   return abs;
 }

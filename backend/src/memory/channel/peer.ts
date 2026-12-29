@@ -15,7 +15,8 @@
  */
 import tls, { type TLSSocket } from "node:tls";
 import { peerDeviceId, sameDeviceId, type ChannelIdentity } from "./identity.js";
-import { hashBytes, MIRROR_AREAS, type MirrorArea, type MirrorEntry } from "./mirror.js";
+import { hashBytes, isMirrorArea, type MirrorArea, type MirrorEntry } from "./mirror.js";
+import { isRepoArea } from "./mirror-repos.js";
 import { asEnvelope, sameHost as sameMailHost } from "../mail.js";
 import { takeLetter, type MailHooks } from "../mail-hooks.js";
 import type { ForwardHub, UiCall, UiReply } from "./links.js";
@@ -125,6 +126,8 @@ export interface MirrorHooks {
   converged?: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
   /** This machine just CARRIED this version out — that version coming back is our own, not new work. */
   sent?: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
+  /** Does this machine take carried repos (§9.12)? Absent ⇒ not declared, and the other side tells it of none. */
+  repos?: () => boolean;
 }
 
 /**
@@ -402,9 +405,6 @@ export function mirrorBudgetMs(sessionTimeoutMs: number): number {
 /** Key of a file on the wire. Entry + path, never an absolute path. */
 const fileKey = (area: string, rel: string): string => `${area}/${rel}`;
 
-/** Valid entries. Built FROM the list of `mirror.ts` — typing it by hand a second time lets the two places drift apart. */
-const MIRROR_AREA_SET: ReadonlySet<string> = new Set<string>(MIRROR_AREAS);
-
 /** Drive a session over a socket that has finished the TLS handshake. Shared by both the caller and the listener. */
 function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Promise<SyncOutcome> {
   return new Promise((resolve) => {
@@ -429,6 +429,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     // ── MIRROR layer (plan/24 §9) — its own books, its own ending ──────────────────────────
     /** Did the other machine declare it knows mirror. No `hello` received yet ⇒ not known yet ⇒ nothing sent yet. */
     let peerMirror = false;
+    /** Did it declare that it takes carried repos (§9.12)? */
+    let peerRepos = false;
     let mSentDone = false;
     let mGotDone = false;
     /** Timer to open the next round on the permanent link — see `tryFinish`. */
@@ -452,6 +454,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     let pendingFile: { area: MirrorArea; rel: string; hash: string; size: number } | null = null;
     /** Does our mirror layer run in this session — BOTH ends must know it. */
     const mirrorOn = (): boolean => Boolean(o.mirror) && peerMirror;
+    /** What THIS peer is told of and sent: the inventory without the carried repos when it does not take them. */
+    const inventoryForPeer = (): MirrorEntry[] => (o.mirror?.inventory() ?? []).filter((e) => peerRepos || !isRepoArea(e.area));
 
     // ── Agent MAIL (plan/40) - its own ledger, never part of a round ──────────────────────────────
     let peerMail = false;
@@ -675,7 +679,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       if (!mirrorOn()) return;
       let entries: MirrorEntry[];
       try {
-        entries = o.mirror?.inventory() ?? [];
+        entries = inventoryForPeer();
       } catch (e) {
         // A failed scan must NOT kill the block-carrying round — the mirror layer is an EXTRA layer (constitution article 9).
         o.log?.(`[channel] mirror: quét thư mục thất bại (${e instanceof Error ? e.message : "?"}) — bỏ pha mirror lượt này`);
@@ -781,6 +785,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         // Capabilities are declared BEFORE everything else, so by the time the store is declared we already know whether to run the
         // mirror phase. The old version had no such field ⇒ `undefined` ⇒ off, exactly as it should be.
         peerMirror = m.mirror === true;
+        peerRepos = m.repos === true;
         peerMail = m.mail === true;
         peerName = typeof m.name === "string" ? m.name.slice(0, 64) : "";
         const [a, b] = initiator ? [myNonce, peerNonce] : [peerNonce, myNonce];
@@ -996,7 +1001,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           o.mirror.declared(
             peerId,
             m.entries
-              .filter((e) => MIRROR_AREA_SET.has(e.a))
+              .filter((e) => isMirrorArea(e.a))
               .map((e) => ({ area: e.a as MirrorArea, rel: e.p, size: e.s, mtimeMs: 0, ...(e.h ? { hash: e.h } : {}) })),
           );
         }
@@ -1008,12 +1013,12 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         // The header must NOT be trusted: `p` comes from the other machine. The path-escape block lives in
         // `resolveMirrorPath` on the `mirrorstate` side, but the entry is checked right here — an unknown
         // entry means two versions drifting apart in protocol, and guessing on means writing to a place no one declared.
-        if (!MIRROR_AREA_SET.has(m.a)) {
+        if (!isMirrorArea(m.a)) {
           o.log?.(`[channel] mirror: bỏ qua mục lạ "${m.a}"`);
           pendingFile = null;
           return;
         }
-        pendingFile = { area: m.a as MirrorArea, rel: m.p, hash: m.h, size: m.s };
+        pendingFile = { area: m.a, rel: m.p, hash: m.h, size: m.s };
         return;
       }
       if (m.t === "mdone") {
@@ -1183,7 +1188,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         let shipped = 0;
         let left = 0;
         const until = Date.now() + mirrorBudgetMs(o.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-        for (const e of o.mirror.inventory()) {
+        for (const e of inventoryForPeer()) {
           const k = fileKey(e.area, e.rel);
           const has = theirs.has(k);
           if (has && theirs.get(k) === (e.hash ?? "")) {
@@ -1347,6 +1352,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         nonce: myNonce,
         initiator,
         mirror: Boolean(o.mirror),
+        repos: o.mirror?.repos?.() === true,
         mail: Boolean(o.mail),
         proto: P2P_PROTO,
         ...(o.hostName ? { name: o.hostName } : {}),

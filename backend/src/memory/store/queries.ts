@@ -107,6 +107,8 @@ export const Q = {
   knownStores: "SELECT store_root AS root, source FROM known_stores",
   attachmentIdBySha: "SELECT id FROM attachment WHERE sha256 = ?",
   deletePeerFileQueued: "DELETE FROM peer_file_queue WHERE id=?",
+  // the files of carried repos (plan/24 §9.12) a machine and this one matched on
+  carriedRepoMarks: "SELECT area, rel, base_hash AS hash FROM peer_file_state WHERE peer_id = ? AND area LIKE 'repo/%' AND base_hash IS NOT NULL",
   // HP 18: an attachment's bytes live in the db (`blob`). A row whose bytes still sit in the legacy files/ folder has
   // `blob` NULL and `src_path` = its path there; `ref` rows keep the source URL in `src_path` and no bytes.
   attachmentsOnLegacyDisk:

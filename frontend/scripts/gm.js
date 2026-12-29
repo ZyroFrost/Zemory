@@ -512,6 +512,8 @@
   // the changes lie still in the store and the user has no way to know something is waiting.
   //
   // Empty ⇒ disappears ENTIRELY, the title included (§F0: the default of every element is NOT TO BE THERE).
+  // A file of a carried repo (plan/24 §9.12) is named from the repo's own folder: its whole path below Workspace pushes the file name off the card.
+  function mirPath(area,rel){return (area.indexOf('repo/')===0?area.split('/').pop():area)+'/'+rel;}
   function renderQueue(r){
     var box=zid('p2pQueue'), badge=zid('p2pQBadge');
     if(!box)return;
@@ -533,7 +535,7 @@
       if(q.peerName)why=t('mir.from').replace('{m}',q.peerName)+' · '+why;
       d.innerHTML='<div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap">'
         +'<span style="font-size:11.5px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
-        +stdEsc(q.area+'/'+q.rel)+'</span>'
+        +stdEsc(mirPath(q.area,q.rel))+'</span>'
         +'<span class="muted" style="font-size:10.5px;margin-left:auto;flex:0 0 auto">'+stdEsc(why)+'</span></div>';
       var bar=document.createElement('div');
       bar.style.cssText='display:flex;gap:6px;margin-top:7px;flex-wrap:wrap';
@@ -637,7 +639,7 @@
         return '<option value="'+stdEsc(m.id)+'"'+(pol.machine&&pol.machine.replace(/-/g,'').toUpperCase()===m.id.replace(/-/g,'').toUpperCase()?' selected':'')+'>'+stdEsc(m.name+(m.me?' · '+t('p2p.thisMachine'):''))+'</option>';}).join('')+'</select>';
       var log=(r&&r.log)||[];
       var logHtml=log.length?'<div class="section-t" style="margin-top:12px">'+stdEsc(t('mir.autoLogH'))+'</div>'+log.map(function(a){
-        return '<div class="muted" style="font-size:11px;padding:2px 0">'+stdEsc(a.area+'/'+a.rel)+' · '+stdEsc(t(a.choice==='mine'?'mir.autoKeptMine':a.choice==='merged'?'mir.autoMerged':'mir.autoTookTheirs'))+(a.stash?' · '+stdEsc(t('mir.autoStashed')):'')+' · '+stdEsc(zAgo(a.at))+'</div>';}).join(''):'';
+        return '<div class="muted" style="font-size:11px;padding:2px 0">'+stdEsc(mirPath(a.area,a.rel))+' · '+stdEsc(t(a.choice==='mine'?'mir.autoKeptMine':a.choice==='merged'?'mir.autoMerged':'mir.autoTookTheirs'))+(a.stash?' · '+stdEsc(t('mir.autoStashed')):'')+' · '+stdEsc(zAgo(a.at))+'</div>';}).join(''):'';
       var body=opt('ask',t('mir.autoAsk'),'')+opt('author',t('mir.autoAuthor'),t('mir.autoAuthorSub'))+opt('fixed',t('mir.autoFixed'),'')+sel+logHtml;
       zDialog({size:'sm',title:t('mir.autoTitle'),bodyHtml:body,okLabel:t('mir.autoSave'),onOk:function(){
         var ch=document.querySelector('input[name="mirAuto"]:checked');var mode=ch?ch.value:'ask';

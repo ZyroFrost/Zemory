@@ -42,6 +42,11 @@ export interface HelloMessage {
    * adding a key is safe one way; missing key ⇒ treated as NOT present ⇒ the mirror phase is dropped entirely.
    */
   mirror?: boolean;
+  /**
+   * This machine takes CARRIED REPOS (plan/24 §9.12). Absent (an older build, or no tree root to put one under) = it is told of no repo
+   * and sent none: it would drop each file as an unknown area and be sent it again every round.
+   */
+  repos?: boolean;
   /** Machine name (hostname) — so the other machine prints a NAME instead of a fingerprint when they cannot see each other on the LAN. Old versions do not send it. */
   name?: string;
   /**

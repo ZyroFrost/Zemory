@@ -38,15 +38,18 @@ import { channelIdentity } from "./index.js";
 import { writeFileAtomic } from "../../util/fs-atomic.js";
 import { merge3 } from "../../docs/standard.js";
 import {
-  excludeReason, hashBytes,
+  hashBytes,
   MAX_TEXT_MERGE_BYTES,
   MIRROR_AREAS,
   mirrorRootFor,
   resolveMirrorPath,
   scanMirror,
+  stayReason,
   type MirrorArea,
   type MirrorEntry,
 } from "./mirror.js";
+import { isRepoArea, REPO_MARKER, repoPlace, takesRepos, type MirrorOpts } from "./mirror-repos.js";
+import { registerNewRepo } from "../../repo-list.js";
 import { Q } from "../store/queries.js";
 import { mirrorInventoryCached } from "./mirror-scan.js";
 import { mergedText, splitLines } from "./mirror-merge.js";
@@ -181,7 +184,7 @@ export function enqueue(
 export function listQueue(
   db: MemoryDB,
   peerId?: string,
-  opts: { freshen?: boolean; repoRoot?: string; storeRoot?: string } = {},
+  opts: MirrorOpts & { freshen?: boolean } = {},
 ): QueueRow[] {
   const sql =
     "SELECT id, peer_id, area, rel, verdict, their_hash, mine_hash, LENGTH(their_body) AS size, created_at, dismissed_at FROM peer_file_queue" +
@@ -226,7 +229,7 @@ export function listQueue(
  * So the verdict is only a cache; the truth is `classify(base, disk-now, theirs)`. Every READ door (the front)
  * and every WRITE door (`applyQueued`) goes through here first — two doors, one rule.
  */
-export function freshenRow(db: MemoryDB, row: QueueRow, opts: { repoRoot?: string; storeRoot?: string } = {}): QueueRow | null {
+export function freshenRow(db: MemoryDB, row: QueueRow, opts: MirrorOpts = {}): QueueRow | null {
   if (!row.theirHash) return row;
   const root = mirrorRootFor(row.area, opts);
   if (!root) return row;
@@ -328,7 +331,7 @@ export function applyQueued(
   db: MemoryDB,
   id: number,
   choice: ApplyChoice,
-  opts: { repoRoot?: string; storeRoot?: string } = {},
+  opts: MirrorOpts = {},
   /** The verdict the clicker HAS SEEN on screen — differs from the disk now ⇒ refuse. Absent ⇒ compare with the stored verdict. */
   seen?: string,
 ):
@@ -382,7 +385,22 @@ export function applyQueued(
   // 3 of 24 runs with both machines editing). Mark = theirs ⇒ next round we differ and they do not ⇒ `push` ⇒ ours goes to them.
   if (row.theirHash) writeBase(db, row.peerId, row.area, row.rel, row.theirHash, theirs && isMergeableText(theirs) ? theirs : null);
   db.prepare(Q.deletePeerFileQueued).run(id);
+  if (body) repoArrived(row.area, row.rel, root.path);
   return { ok: true, wrote: Boolean(body), path: abs };
+}
+
+/**
+ * The marker of a carried repo was just written here. It travels last, so the whole repo is on this disk: enter it in this machine's
+ * repo list, as `zemory init` does for a new one. From there the daemon treats it as any repo of the machine - it measures it behind
+ * HS and runs `zemory sync`, which builds the harness copies that do not travel (jobs/repo-autoupdate.ts).
+ */
+function repoArrived(area: MirrorArea, rel: string, root: string): void {
+  if (!isRepoArea(area) || rel !== REPO_MARKER) return;
+  try {
+    registerNewRepo(root);
+  } catch {
+    /* the files are here; opening a session in the repo registers it too */
+  }
 }
 
 /**
@@ -414,6 +432,8 @@ export interface IncomingResult {
   applied: boolean;
   /** Put into the queue waiting for a person to approve. */
   queued: boolean;
+  /** A rule keeps this file out of this machine, whatever its content: the sender is told to stop offering it. */
+  refused?: boolean;
   error?: string;
 }
 
@@ -440,14 +460,22 @@ export function receiveFile(
   area: MirrorArea,
   rel: string,
   body: Buffer,
-  opts: { autoApply?: boolean; repoRoot?: string; storeRoot?: string } = {},
+  opts: MirrorOpts & { autoApply?: boolean } = {},
 ): IncomingResult {
   // RECEIVE ⇒ the root "WHERE IT WILL LIVE". This IS EXACTLY where it broke: a machine without `docs_visual/` refused every
   // file of that entry, so the folder was never born (see `mirrorRootFor`).
   const root = mirrorRootFor(area, opts);
-  if (!root) return { verdict: "none", applied: false, queued: false, error: `không xác định được chỗ đặt mục ${area} trên máy này` };
+  const none = { verdict: "none" as const, applied: false, queued: false };
+  if (!root) {
+    const place = isRepoArea(area) ? repoPlace(area, opts) : null;
+    if (place && "refused" in place) return { ...none, refused: true, error: `refused: ${place.refused}` };
+    return { ...none, error: `không xác định được chỗ đặt mục ${area} trên máy này` };
+  }
+  // the scan's rules hold on the way in too: a peer on an old build still sends what they keep out (13/12)
+  const why = stayReason(root, rel, body.length);
+  if (why) return { ...none, refused: true, error: `refused: ${why}` };
   const abs = resolveMirrorPath(root, rel);
-  if (!abs) return { verdict: "none", applied: false, queued: false, error: "đường dẫn bị từ chối" }; const why = excludeReason(rel, rel.split("/").pop() ?? rel, body.length); if (why) return { verdict: "none", applied: false, queued: false, error: `refused: ${why}` }; // the scan's rules hold on the way in too: a peer on an old build still sends them (13/12)
+  if (!abs) return { ...none, refused: true, error: "đường dẫn bị từ chối" };
 
   const theirHash = hashBytes(body);
   const mine = safeRead(abs);
@@ -462,7 +490,10 @@ export function receiveFile(
   }
   if (verdict === "none" || verdict === "push") return { verdict, applied: false, queued: false };
 
-  if (opts.autoApply) {
+  // A file of a carried repo this machine never had replaces nothing, so it is taken without a click whatever the machine's setting: a repo
+  // arrives as dozens of files, and its marker must land after the rest (§9.12). An edit of a file already here still follows the setting.
+  const fresh = verdict === "take" && !mine && isRepoArea(area);
+  if (opts.autoApply || fresh) {
     // ONE-WAY pair, target side: the source wins, no asking. `§9.7` case 5 requires the UI to say BEFOREHAND it will be overwritten —
     // that is the surface's job when setting the direction, not a reason for this place to silently write nothing.
     try {
@@ -471,6 +502,7 @@ export function receiveFile(
       return { verdict, applied: false, queued: false, error: e instanceof Error ? e.message : "ghi thất bại" };
     }
     writeBase(db, peerId, area, rel, theirHash, isMergeableText(body) ? body : null);
+    repoArrived(area, rel, root.path);
     return { verdict, applied: true, queued: false };
   }
 
@@ -534,7 +566,7 @@ export function mirrorDb(): MemoryDB {
  * Declared along with `pending` ⇒ the sender skips exactly that version; once that version changes hash it is carried again and RE-CONSIDERED.
  * Kept in process memory: a restart costs exactly one round of re-carrying and then it declares again by itself.
  */
-const declined = new Map<string, Map<string, string>>();
+const declined = new Map<string, Map<string, { area: string; rel: string; hash: string }>>();
 
 /**
  * Two memories against "asking again about our own version" (user 25/09 — once the other machine approved, this machine was
@@ -576,11 +608,11 @@ function noteDeclined(peerId: string, area: string, rel: string, theirHash: stri
     return;
   }
   if (!m) declined.set(peerId, (m = new Map()));
-  m.set(k, theirHash);
+  m.set(k, { area, rel, hash: theirHash }); // the pair itself: the area of a carried repo has slashes, the key cannot be cut back into two
 }
 
-export function mirrorHooks(opts: {
-  repoRoot?: string; storeRoot?: string; db?: MemoryDB; peerSync?: PeerSyncLookup;
+export function mirrorHooks(opts: MirrorOpts & {
+  db?: MemoryDB; peerSync?: PeerSyncLookup;
   /** Injected by gates (two fake machines in one process); production reads the machine's own setting and identity. */
   mirrorAuto?: () => MirrorAuto; selfId?: () => string;
 } = {}): {
@@ -592,6 +624,7 @@ export function mirrorHooks(opts: {
   pending: (peerId: string) => Array<{ area: string; rel: string; hash: string }>;
   converged: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
   sent: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
+  repos: () => boolean;
 } {
   // Look up the sync direction. Injectable because the gate builds TWO "machines" in ONE process, while the config
   // is only one — without injection both fake machines read the same direction and the `one-way` case
@@ -602,23 +635,35 @@ export function mirrorHooks(opts: {
   const invFile = opts.storeRoot ?? opts.repoRoot ? join((opts.storeRoot ?? opts.repoRoot) as string, "peer-inventory.json") : inventoryPath();
   const sentFile = opts.storeRoot ?? opts.repoRoot ? join((opts.storeRoot ?? opts.repoRoot) as string, "mirror-sent.json") : join(currentMemoryDir(), "mirror-sent.json");
   loadSent(sentFile);
+  const inventory = (): MirrorEntry[] => {
+    // Production (no injected roots): the inventory a worker keeps fresh (mirror-scan.ts) - a scan on the event loop
+    // froze the daemon for seconds per round. Not ready yet ⇒ throw: the session skips the mirror phase this round
+    // (an empty list would tell the peer we hold nothing, and it would ship everything again).
+    if (!opts.repoRoot && !opts.storeRoot) {
+      const cached = mirrorInventoryCached();
+      if (!cached) throw new Error("the mirror inventory is still being built - mirror skipped this round");
+      return cached;
+    }
+    try {
+      return scanMirror(opts).entries;
+    } catch {
+      return [];
+    }
+  };
+  /**
+   * What already landed of a repo still on its way (§9.12): this machine lists a repo once its marker is here, and the marker comes last.
+   * Undeclared, a repo larger than one round's budget was sent from its first file again every round, and its marker never came.
+   */
+  const landed = (db: MemoryDB, peerId: string): Array<{ area: string; rel: string; hash: string }> => {
+    const marks = db.prepare(Q.carriedRepoMarks).all(peerId) as Array<{ area: string; rel: string; hash: string }>;
+    if (!marks.length) return marks;
+    const listed = new Set<string>(inventory().map((e) => e.area));
+    return marks.filter((m) => !listed.has(m.area));
+  };
   return {
-    inventory: () => {
-      // Production (no injected roots): the inventory a worker keeps fresh (mirror-scan.ts) - a scan on the event loop
-      // froze the daemon for seconds per round. Not ready yet ⇒ throw: the session skips the mirror phase this round
-      // (an empty list would tell the peer we hold nothing, and it would ship everything again).
-      if (!opts.repoRoot && !opts.storeRoot) {
-        const cached = mirrorInventoryCached();
-        if (!cached) throw new Error("the mirror inventory is still being built - mirror skipped this round");
-        return cached;
-      }
-      try {
-        return scanMirror(opts).entries;
-      } catch {
-        return [];
-      }
-    },
+    inventory,
     declared: (peerId, entries) => rememberPeerInventory(peerId, entries, invFile),
+    repos: () => takesRepos(opts),
     // The SAME `opts` as `inventory` — that is the whole point of the read living here and not in
     // the wire layer: one root, one answer to *"where does this file live"*.
     read: (area, rel) => {
@@ -658,8 +703,8 @@ export function mirrorHooks(opts: {
             }
           }
         }
-        // Deliberately not taken (our version newer · we deleted it) ⇒ remember to declare it; every other outcome ⇒ forget.
-        const skip = !r.applied && !r.queued && !r.error && (r.verdict === "push" || r.verdict === "none");
+        // Deliberately not taken (our version newer · we deleted it · a rule keeps it out) ⇒ remember to declare it; every other outcome ⇒ forget.
+        const skip = !r.applied && !r.queued && (r.refused || (!r.error && (r.verdict === "push" || r.verdict === "none")));
         noteDeclined(peerId, area, rel, skip ? hashBytes(body) : null);
         return { applied: r.applied, queued: r.queued, error: r.error, verdict: r.verdict };
       } catch (e) {
@@ -678,14 +723,11 @@ export function mirrorHooks(opts: {
      */
     pending: (peerId) => {
       try {
-        const queued = listQueue(opts.db ?? mirrorDb(), peerId)
+        const db = opts.db ?? mirrorDb();
+        const queued = listQueue(db, peerId)
           .filter((r) => r.theirHash)
           .map((r) => ({ area: r.area, rel: r.rel, hash: r.theirHash as string }));
-        const skipped = [...(declined.get(peerId) ?? new Map<string, string>())].map(([k, hash]) => {
-          const i = k.indexOf("/");
-          return { area: k.slice(0, i), rel: k.slice(i + 1), hash };
-        });
-        return [...queued, ...skipped];
+        return [...queued, ...(declined.get(peerId)?.values() ?? []), ...landed(db, peerId)];
       } catch {
         return [];
       }
@@ -773,15 +815,36 @@ export function forgetPeerMirror(db: MemoryDB, peerId: string): { queue: number;
  * source's first push carry the INCOMPLETE copy over the complete one, and nothing errors.
  */
 export function divergentCount(mine: MirrorEntry[], theirs: MirrorEntry[]): number {
-  const key = (e: MirrorEntry): string => `${e.area}/${e.rel}`;
-  // only the areas this version mirrors: an older peer's inventory may still list `files/` (HP 18 took it out)
-  const areas = new Set<string>(MIRROR_AREAS);
-  const t = new Map(theirs.filter((e) => areas.has(e.area)).map((e) => [key(e), e.hash ?? ""]));
-  const m = new Map(mine.filter((e) => areas.has(e.area)).map((e) => [key(e), e.hash ?? ""]));
-  let n = 0;
-  for (const [k, h] of m) if (t.get(k) !== h) n++;
-  for (const k of t.keys()) if (!m.has(k)) n++;
-  return n;
+  // Only the areas this version mirrors: an older peer's inventory may still list `files/` (HP 18 took it out). A carried repo counts
+  // once both machines have it: on a peer that takes no repo it is not a file still to come.
+  return tallyAreas(mine, theirs)
+    .filter((a) => MIRROR_AREAS.includes(a.area) || (isRepoArea(a.area) && a.mine > 0 && a.theirs > 0))
+    .reduce((n, a) => n + a.differ, 0);
+}
+
+export interface AreaTally {
+  area: MirrorArea;
+  mine: number;
+  theirs: number;
+  /** Files with another content on the other side, or on one side only. */
+  differ: number;
+  /** One hash over every path and content of a side: equal hashes = the same files. */
+  mineHash: string;
+  theirsHash: string;
+}
+
+/** The two inventories side by side, area by area. */
+export function tallyAreas(mine: Array<Pick<MirrorEntry, "area" | "rel" | "hash">>, theirs: Array<Pick<MirrorEntry, "area" | "rel" | "hash">>): AreaTally[] {
+  const files = (l: typeof mine, area: MirrorArea): Map<string, string> => new Map(l.filter((e) => e.area === area).map((e) => [e.rel, e.hash ?? ""]));
+  const one = (m: Map<string, string>): string => hashBytes(Buffer.from([...m].map(([rel, h]) => `${rel}\u0000${h}\n`).sort().join("")));
+  return [...new Set([...mine, ...theirs].map((e) => e.area))].sort().map((area) => {
+    const m = files(mine, area);
+    const t = files(theirs, area);
+    let differ = 0;
+    for (const [rel, h] of m) if (t.get(rel) !== h) differ++;
+    for (const rel of t.keys()) if (!m.has(rel)) differ++;
+    return { area, mine: m.size, theirs: t.size, differ, mineHash: one(m), theirsHash: one(t) };
+  });
 }
 
 // ── PEER INVENTORY + DIRECTION CHANGE (plan/24 §9.2 check ①) ─────────────────────────────
@@ -997,14 +1060,14 @@ export function autoResolve(
   db: MemoryDB,
   policy: MirrorAuto,
   selfId: string,
-  opts: { peerId?: string; repoRoot?: string; storeRoot?: string; inventoryFile?: string; logFile?: string; stashRoot?: string; peerSync?: PeerSyncLookup } = {},
+  opts: MirrorOpts & { peerId?: string; inventoryFile?: string; logFile?: string; stashRoot?: string; peerSync?: PeerSyncLookup } = {},
 ): AutoResult {
   const out: AutoResult = { applied: [], left: 0, errors: 0 };
   if (policy.mode === "ask") {
     out.left = listQueue(db, opts.peerId).filter((r) => !r.dismissedAt).length;
     return out;
   }
-  for (const row of listQueue(db, opts.peerId, { freshen: true, repoRoot: opts.repoRoot, storeRoot: opts.storeRoot })) {
+  for (const row of listQueue(db, opts.peerId, { ...opts, freshen: true })) {
     if (row.dismissedAt) continue;
     const pair = (opts.peerSync ?? getPeerSync)(row.peerId);
     if (pair.direction !== "two-way") { out.left++; continue; }
