@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SHIPS = ["backend", "frontend", ":!backend/test", ":!*.md"]; // tests and words are no build
+const SHIPS = ["backend", "frontend", ":!backend/test", ":!backend/scripts", ":!*.md"]; // tests, build scripts and words are no part of the app
 const number = (text) => { try { return String(JSON.parse(text).version || ""); } catch { return ""; } };
 
 /** Why the code at `root` may not go out under its number, "" when it may. `commit`: what is staged is judged, else the whole tree. Not judged: a linked

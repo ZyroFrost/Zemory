@@ -28,6 +28,12 @@ function cut(procs, app) {
   }
   return out;
 }
+/** The app that runs now, null when none does. One that is only busy answers late (over 10 s, 29/12): its process says it is there, never a second one is started. */
+async function running() {
+  for (let i = 0; i < 6; i++) { try { return await get("/ping"); } catch { await rest(2000); } }
+  const p = processes().find((x) => /^(zemory|node)/.test(x.name) && /cli\.js"? ui\b/.test(x.cmd));
+  return p ? { pid: p.pid, version: "an app that does not answer" } : null;
+}
 const views = async () => (await get("/chat/events?after=0&wait=0", 15_000)).views ?? [];
 
 function build() {
@@ -56,7 +62,7 @@ async function moment() {
 }
 
 async function main() {
-  const number = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version, was = await get("/ping").catch(() => null);
+  const number = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version, was = await running();
   const why = staleNumber(ROOT) || (was?.version === number ? `the app runs ${number} already: a new build gets a new number` : "");
   if (why) { say(`REFUSED: ${why}`); return 1; }
   say(`${was?.version ?? "no app"} -> ${number}`);
