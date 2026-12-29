@@ -100,16 +100,21 @@ var zRooms = (function () {
     el('rmTerm').disabled = !!v && !v.own && (v.state !== 'idle' || tucking === v.session); // one in a terminal of the person moves out of it at rest only
     el('rmTerm').title = say + (v && !v.own ? '. ' + t('rm.tuckTip') : '');
     el('rmPane').classList.toggle('ro', !!r.p); // nobody writes to an agent here: it takes its work by a handoff, and the reviewer of the laws takes no orders
-    el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
+    el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : v && v.state === 'working' ? 'rm.phQueue' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
   }
 
-  /** What the members do now: how long, how many tokens, and a stop for each. The row stays while its words change, so a click on it is never lost. */
+  /** The one session the box works for: the live one, or a closed one of this machine, which the next line opens again. */
+  function seat1() {
+    var r = room(), m = r.members[0], v = r.members.length === 1 && live(m), s = !r.p && r.members.length === 1 && session(m);
+    return v || (s && zLive.on() && !zLive.away(s.host) ? { session: s.sessionId, can: true, state: 'off', asleep: true } : undefined);
+  }
+  /** What the members do now: how long, how many tokens; in a room of several each has a stop, for one alone the button of the box is it. The row stays while its words change, so a click on it is never lost. */
   function drawNow() {
     var r = room(), box = el('rmNow'), at = r.members.filter(function (m) { var v = live(m); return v && v.state === 'working'; });
     var sig = at.map(function (m) { return session(m).sessionId; }).join();
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
-      box.innerHTML = at.map(function (m) { return '<div><span class="chat-busy on"></span><button class="icb" data-stop="' + esc(session(m).sessionId) + '" aria-label="' + esc(t('rm.stop')) + '" title="' + esc(t('rm.stop')) + '">' + ZICON.stop + '</button></div>'; }).join('');
+      box.innerHTML = at.map(function (m) { return '<div><span class="chat-busy on"></span>' + (r.members.length < 2 ? '' : '<button class="icb" data-stop="' + esc(session(m).sessionId) + '" aria-label="' + esc(t('rm.stop')) + '" title="' + esc(t('rm.stop')) + '">' + ZICON.stop + '</button>') + '</div>'; }).join('');
     }
     at.forEach(function (m, i) {
       var w = live(m).work || {}, s = w.secs, time = s == null ? '' : s < 60 ? t('rm.secs').replace('{s}', s) : t('rm.mins').replace('{m}', Math.floor(s / 60)).replace('{s}', s % 60);
@@ -144,7 +149,8 @@ var zRooms = (function () {
     }).concat(away()), STEWARD, reads());
   }
   /** What moves with every word of the talk on screen. */
-  function drawLive() { var ms = room().members, v = ms.length === 1 && live(ms[0]); drawNow(); drawTalk(); zSend.follow(v && v.far ? null : v); zInfo.show(v ? v.session : '', v); zBox.show(); }
+  function said() { var ms = room().members; return zThread.rows(ms, cache, []).filter(function (x) { return x.role === 'user' && x.body; }).map(function (x) { return zRoomText.sent(x.body).text; }).concat(zSend.sent(ms[0])).reverse().filter(function (x, i, l) { return x && l.indexOf(x) === i; }); }
+  function drawLive() { var ms = room().members, v = ms.length === 1 && live(ms[0]); drawNow(); drawTalk(); zSend.follow(v && v.far ? null : v); v = seat1(); zInfo.show(v ? v.session : '', v); zBox.show(); zSend.face(); }
   function draw() {
     reads().forEach(sit);
     zLive.read(reads().map(session).filter(Boolean));
@@ -257,7 +263,7 @@ var zRooms = (function () {
     if (e.key === 'Escape' && document.querySelector('.screen.on[data-s="chat"] .rm-mid.co.open') && !document.querySelector('.dlg-back.on,.zpop:not([hidden])')) look('co');
   }, true);
   zAsk.start(refresh);
-  zBox.start({ view: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); } });
+  zBox.start({ view: seat1, said: said, stop: function (id) { tell(id, '/chat/stop?session=' + encodeURIComponent(id)); } });
   zFiles.start(function () { var ms = room().members, s = ms.length === 1 && session(ms[0]); return s ? s.sessionId : ''; });
   /** Another session of the repo takes the place on screen: one just opened, or the one the person picked. */
   function took(repo, id) { delete chosen[repo]; delete tails[repo]; seat(repo, id, ''); draw(); refresh(); }
@@ -267,7 +273,7 @@ var zRooms = (function () {
     pick: function (repo, s) { chosen[repo] = s.sessionId; delete tails[repo]; cache[repo] = { session: s, thread: {}, mail: (cache[repo] || {}).mail }; draw(); refresh(); },
   });
   zSend.start({
-    members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
+    live: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); }, members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
     /** A line opened a new session: its talk takes the place of the closed one's. */
     moved: took,
   });

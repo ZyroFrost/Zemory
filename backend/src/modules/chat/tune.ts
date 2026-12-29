@@ -10,7 +10,7 @@ import { modelName } from "./facts.js";
 
 const ORDER = ["model", "effort", "mode"]; // the levels of effort hang on the model
 const EVERY = 3000, KEEP_MS = 12 * 60 * 60_000;
-const NOT_NOW = /^(working|asking|busy|draft|screen|late|gone)$/;
+const NOT_NOW = /^(working|asking|busy|draft|screen|late|gone|closed)$/;
 
 interface Later { what: string; to: string; at: number }
 interface Asks { chat: (path: string, body: Answer, ms: number) => Promise<Answer | null>; views: () => Promise<Answer[]> }
@@ -37,12 +37,12 @@ function drop(session: string, what: string): void {
   if (left.length) later.set(session, left); else later.delete(session);
 }
 
-/** Sets one thing. `later` = it is kept until the session rests, or until the words left in the terminal's box are gone. */
+/** Sets one thing. `later` = it is kept until the session is open and rests, with no words left in the terminal's box. */
 export async function tune(session: string, what: string, to: string, by: Asks = { chat: askChat, views }): Promise<Answer | null> {
   const r = await by.chat("/tune", { session, what, to }, 30_000);
   if (!r) return r;
   if (r.ok === true) drop(session, what); // the newest pick stands
-  if (r.ok === true || !ORDER.includes(what) || !/^(working|asking|busy|draft)$/.test(String(r.why))) return r;
+  if (r.ok === true || !ORDER.includes(what) || !NOT_NOW.test(String(r.why))) return r;
   drop(session, what);
   later.set(session, [...(later.get(session) ?? []), { what, to, at: Date.now() }].sort((a, b) => ORDER.indexOf(a.what) - ORDER.indexOf(b.what)));
   if (!timer) (timer = setInterval(() => void settle(), EVERY)).unref();
@@ -58,7 +58,7 @@ export async function settle(by: Asks = { chat: askChat, views }): Promise<void>
     for (const [session, list] of [...later]) {
       const v = seen.find((x) => x.session === session);
       for (const x of [...list]) {
-        const over = (seen.length && !v) || Date.now() - x.at > KEEP_MS;
+        const over = Date.now() - x.at > KEEP_MS;
         if (!over && v?.state !== "idle") break;
         const r = over ? { ok: false, why: "closed" } : await by.chat("/tune", { session, what: x.what, to: x.to }, 30_000);
         if (!later.get(session)?.includes(x)) continue; // another pick came meanwhile

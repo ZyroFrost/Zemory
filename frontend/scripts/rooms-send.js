@@ -2,7 +2,8 @@
 // plan/45 §6c) - and what comes back when it did not go. Each line has a mark of its own, so one sent again after a broken link is not taken twice.
 var zSend = (function () {
   'use strict';
-  var X = null, line = zPasteBox('rmIn'), mine = [];
+  var X = null, line = zPasteBox('rmIn'), mine = [], sent = {};
+  var left = 0; // when a line last went: a second click on it never stops the turn it began
   var took = '', told = ''; // the words of the terminal's box: as they stand here untouched · as the person was shown them after a line was turned back
   function el(id) { return document.getElementById(id); }
   function low(s) { return String(s || '').toLowerCase(); }
@@ -50,6 +51,13 @@ var zSend = (function () {
       X.draw();
     }
   }
+  /** The one button of the box, as VS Code has it: it sends what is written, and stops the turn while nothing is. */
+  function face() {
+    var v = X.live(), stop = !!v && v.state === 'working' && !el('rmIn').value.trim() && !zBox.held() && Date.now() - left > 900, b = el('rmGo'), key = stop ? 'rm.stop' : 'chat.send';
+    if (stop) b.dataset.stop = v.session; else delete b.dataset.stop;
+    if (b.dataset.i18nAria === key) return;
+    b.dataset.i18nAria = b.dataset.i18nTitle = key; b.innerHTML = ZICON[stop ? 'stop' : 'send']; b.title = t(key); b.setAttribute('aria-label', t(key));
+  }
   function send() {
     var text = [line.text(), zBox.held()].filter(Boolean).join(' '), members = X.members(), draft = took || told;
     if (!text) return;
@@ -57,17 +65,22 @@ var zSend = (function () {
     if (!to.length) { zToast(t('rm.noOne'), 'warn'); return; }
     if (lost.length) { zToast(t('rm.noSess').replace('{n}', lost.map(X.nameOf).join(', ')), 'warn'); return; }
     line.put(''); zBox.empty(); took = told = '';
-    to.forEach(function (m) { go(m, text, draft); });
+    to.forEach(function (m) { var w = zRoomText.sent(zRoomText.plain(text)).text; if (w) (sent[m] = sent[m] || []).push(w); go(m, text, draft); });
+    left = Date.now(); face(); setTimeout(face, 1000);
     X.draw();
     el('rmList').scrollTop = el('rmList').scrollHeight;
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#rmGo')) send(); });
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'rmIn') face(); });
   document.addEventListener('keydown', function (e) {
     if (e.target && e.target.id === 'rmIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
   return {
     addressed: addressed,
-    /** What the page gives: { members(), session(repo), nameOf, moved(repo, session), draw, refresh }. */
+    face: face,
+    /** What went to this repo from here, oldest first: a long talk on screen may hold none of it. */
+    sent: function (repo) { return sent[repo] || []; },
+    /** What the page gives: { live() = the session on screen, members(), session(repo), nameOf, moved(repo, session), draw, refresh }. */
     start: function (x) { X = x; },
     /** The lines on their way, with those the machine holds until it has the memory to open their session. */
     mine: function (repoOf) {

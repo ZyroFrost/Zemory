@@ -205,11 +205,12 @@
                 <div id="rmNow" class="rm-now"></div>
                 <div class="rm-send" id="rmSend">
                   <div id="rmWords" class="zpop ri-pop rm-words" role="listbox" data-i18n-aria="rx.words" aria-label="Gợi ý" hidden></div>
+                  <div id="rmActs" class="zpop ri-pop rm-words" hidden><input id="raFind" class="tin" data-i18n-ph="ra.filter" data-i18n-aria="ra.filter" placeholder="Lọc lệnh…" aria-label="Lọc lệnh…" autocomplete="off"><div id="raList" role="listbox" data-i18n-aria="rx.slash" aria-label="Lệnh và skill"></div></div>
                   <input id="rmFile" type="file" multiple hidden>
                   <div id="rmQuota" class="rm-quota"></div>
                   <div id="rmPics" class="atts"></div>
                   <textarea id="rmIn" class="tin" rows="1" data-i18n-aria="rm.write" aria-label="Viết tin"></textarea>
-                  <div class="rm-tools"><button class="icb" id="rmClip" data-icon="plus" data-i18n-aria="rx.clipTip" data-i18n-title="rx.clipTip" aria-label="Gửi kèm ảnh hoặc tệp, tối đa 12 MB" title="Gửi kèm ảnh hoặc tệp, tối đa 12 MB"></button><button class="icb" id="rmSlash" data-icon="slash" data-i18n-aria="rx.slash" data-i18n-title="rx.slash" aria-label="Lệnh và skill" title="Lệnh và skill"></button><div id="rmInfo" class="rm-info"></div><div id="rmMode" class="rm-info"></div><button class="icb" id="rmGo" data-icon="send" data-i18n-aria="chat.send" data-i18n-title="chat.send" aria-label="Gửi" title="Gửi"></button></div>
+                  <div class="rm-tools"><button class="icb" id="rmClip" data-icon="plus" data-i18n-aria="rx.clipTip" data-i18n-title="rx.clipTip" aria-label="Gửi kèm ảnh hoặc tệp, tối đa 12 MB" title="Gửi kèm ảnh hoặc tệp, tối đa 12 MB"></button><button class="icb" id="rmSlash" aria-haspopup="listbox" aria-expanded="false" data-icon="slash" data-i18n-aria="rx.slash" data-i18n-title="rx.slash" aria-label="Lệnh và skill" title="Lệnh và skill"></button><div id="rmInfo" class="rm-info"></div><div id="rmMode" class="rm-info"></div><button class="icb" id="rmGo" data-icon="send" data-i18n-aria="chat.send" data-i18n-title="chat.send" aria-label="Gửi" title="Gửi"></button></div>
                 </div>
               </div>
             </div>
@@ -777,7 +778,7 @@
 <script src="/scripts/harness.js"></script>
 <script src="/scripts/chat.js"></script><script src="/scripts/room-text.js"></script>
 <script src="/scripts/company-plan.js"></script><script src="/scripts/company-art.js"></script><script src="/scripts/company-words.js"></script><script src="/scripts/company-life.js"></script><script src="/scripts/company-build.js"></script><script src="/scripts/company-scene.js"></script><script src="/scripts/company.js"></script>
-<script src="/scripts/reviews.js"></script><script src="/scripts/room-view.js"></script><script src="/scripts/rooms-live.js"></script><script src="/scripts/rooms-ask.js"></script><script src="/scripts/rooms-thread.js"></script><script src="/scripts/rooms-send.js"></script><script src="/scripts/rooms-info.js"></script><script src="/scripts/rooms-box.js"></script><script src="/scripts/rooms-files.js"></script><script src="/scripts/rooms-past.js"></script><script src="/scripts/rooms.js"></script>
+<script src="/scripts/reviews.js"></script><script src="/scripts/room-view.js"></script><script src="/scripts/rooms-live.js"></script><script src="/scripts/rooms-ask.js"></script><script src="/scripts/rooms-thread.js"></script><script src="/scripts/rooms-send.js"></script><script src="/scripts/rooms-info.js"></script><script src="/scripts/rooms-box.js"></script><script src="/scripts/rooms-acts.js"></script><script src="/scripts/rooms-files.js"></script><script src="/scripts/rooms-past.js"></script><script src="/scripts/rooms.js"></script>
 <script src="/scripts/phone.js"></script>
 <script src="/scripts/system.js"></script>
 <script src="/scripts/chrome.js"></script>

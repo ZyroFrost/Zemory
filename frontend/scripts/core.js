@@ -48,6 +48,10 @@
     hide:'<path d="M2 8s2.2-3.9 6-3.9S14 8 14 8s-2.2 3.9-6 3.9S2 8 2 8z"/><path d="M3 13 13 3"/>',
     slash:'<rect x="2.6" y="2.6" width="10.8" height="10.8" rx="2"/><path d="M9.6 5.2 6.4 10.8"/>',
     send:'<path d="M8 13V3.4M4 7.2l4-4 4 4"/>',
+    hand:'<path d="M5 8.4V4.2a1 1 0 0 1 2 0V7M7 7V3.2a1 1 0 0 1 2 0V7M9 7V3.9a1 1 0 0 1 2 0v5.3c0 2.6-1.5 4.2-3.6 4.2-1.7 0-2.6-.8-3.4-2.2L2.9 9a.9.9 0 0 1 1.5-1L5 8.8"/>',
+    code:'<path d="M5.6 4.6 2.4 8l3.2 3.4M10.4 4.6 13.6 8l-3.2 3.4"/>',
+    plan:'<path d="M3 4.4h.1M3 8h.1M3 11.6h.1M5.6 4.4H13M5.6 8H13M5.6 11.6H13"/>',
+    bolt:'<path d="M9 2.2 3.8 9H8l-1 4.8L12.2 7H8z"/>',
     stop:'<rect x="4.4" y="4.4" width="7.2" height="7.2" rx="1" fill="currentColor"/>',
     copy:'<rect x="5.6" y="5.6" width="7.6" height="7.6" rx="1.3"/><path d="M10.4 5.6V4c0-.7-.5-1.2-1.2-1.2H4c-.7 0-1.2.5-1.2 1.2v5.2c0 .7.5 1.2 1.2 1.2h1.6"/>',
     done:'<path d="M3.4 8.4l3.2 3 6-6.6"/>',
@@ -93,7 +97,7 @@
     zset('zDlgCancel',o.cancelLabel||t('addp.cancel'));
     // a second way on beside OK (`altLabel` + `onAlt`); none ⇒ the button is not there
     var alt=zid('zDlgAlt');if(alt)alt.remove();
-    if(o.altLabel){alt=document.createElement('button');alt.id='zDlgAlt';alt.className='btn sm';alt.textContent=o.altLabel;alt.onclick=function(){zDlgClose();o.onAlt();};ok.parentNode.insertBefore(alt,ok);}
+    if(o.altLabel){alt=document.createElement('button');alt.id='zDlgAlt';alt.className='btn sm';alt.textContent=o.altLabel;alt.addEventListener('click',function(){zDlgClose();o.onAlt();});ok.parentNode.insertBefore(alt,ok);}
     // THE IDENTITY MARK of a dialog. A caller needing to know "is the open box mine" reads
     // this, NEVER comparing the title text on screen: that text goes through i18n, so changing the language or a
     // label breaks the comparison SILENTLY. One place did that (`/🚫|Đã bỏ qua|Ignored/`), patched in the same round.

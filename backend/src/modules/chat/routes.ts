@@ -52,7 +52,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
   if (p === "/chat/edits") return edits(session);
   if (p === "/chat/file") return fileOf(session, q.get("path") ?? "", q.get("diff") === "1");
   if (p === "/chat/words") {
-    const cwd = (await views()).find((v) => v.session === session)?.cwd;
+    const cwd = (await views()).find((v) => v.session === session)?.cwd ?? cwdOf(session);
     return typeof cwd === "string" ? words(cwd) : { ok: false, why: "closed" };
   }
   if (p === "/chat/launch") return req.method !== "POST" || req.headers[PHONE_HEADER] !== undefined ? { ok: false, why: "phone" } : (await openFor(req)) ?? NO_LIVE;
@@ -97,6 +97,12 @@ function endsClosed(text: string): boolean {
     else if (said.trim() && !/^\s*(<(command-|local-command|task-notification|system-reminder)|\[Request interrupted)/.test(said)) closed = false;
   }
   return closed;
+}
+/** Where a closed session worked, by the end of its own record. */
+function cwdOf(session: string): string | undefined {
+  const file = transcriptOf(session), size = file ? statSync(file).size : 0;
+  const last = size ? tailOf(file, size, Math.min(size, 512 * 1024)).match(/"cwd":"(?:[^"\\]|\\.)*"/g)?.pop() : undefined;
+  return last ? (JSON.parse(`{${last}}`) as { cwd: string }).cwd : undefined;
 }
 const TAIL = 16 * 1024 * 1024; // a close stands at the end of a record
 function wasClosed(session: string): boolean {

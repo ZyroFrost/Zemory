@@ -2,7 +2,7 @@
 // line as @path (a picture stands above the words, not its path); and what it suggests while a word is typed: the files of the repo after @, its commands and skills after / at the start.
 var zBox = (function () {
   'use strict';
-  var SHOWN = 50, MAX = 12 * 1024 * 1024, X = null, known = {}, list = [], at = 0, word = null, sending = 0, held = {}, drawn = '', was = '';
+  var SHOWN = 50, MAX = 12 * 1024 * 1024, X = null, known = {}, list = [], at = 0, word = null, sending = 0, held = {}, drawn = '', was = '', back = { i: -1, text: '' };
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   /** The one live session a line goes to; only that one can read a file of this machine. */
@@ -48,20 +48,30 @@ var zBox = (function () {
     if (on) on.scrollIntoView({ block: 'nearest' });
   }
   function shut() { if (word || list.length) { word = null; list = []; draw(); } }
+  /** The names of the repo of the session on screen, asked for at most once a minute; `then` runs when they came. */
+  function names(s, then) {
+    if (known[s] && Date.now() - known[s].at <= 60000) return;
+    var k = known[s] = known[s] || { files: [], commands: [] };
+    k.at = Date.now(); k.asking = true;
+    zGet(zLive.url(s, '/chat/words?session=' + encodeURIComponent(s))).then(function (r) {
+      k.asking = false;
+      if (r && r.ok) { k.files = r.files.map(function (f) { return { name: f }; }); k.commands = r.commands; } else k.at = 0; // asked again at the next key
+      then();
+    }).catch(function () { k.at = 0; k.asking = false; then(); });
+  }
+  /** What the person sent before, one line further back or forth, while the box is empty or still shows such a line. */
+  function recall(by) {
+    var b = el('rmIn'), said = X.said(), i = b.value && b.value !== back.text ? null : (b.value ? back.i : -1) + by;
+    if (i === null || i >= said.length || i < -1) return false;
+    back = { i: i, text: i < 0 ? '' : said[i] };
+    b.value = back.text; b.setSelectionRange(b.value.length, b.value.length); zSend.face();
+    return true;
+  }
   function look() {
     var v = here(), box = el('rmIn'), s = v && v.session;
     word = v ? asked(box.value, box.selectionStart) : null;
     if (!word) return shut();
-    if (!known[s] || Date.now() - known[s].at > 60000) {
-      var k = known[s] = known[s] || { files: [], commands: [] };
-      k.at = Date.now(); k.asking = true;
-      zGet(zLive.url(s, '/chat/words?session=' + encodeURIComponent(s))).then(function (r) {
-        k.asking = false;
-        if (!r || !r.ok) { k.at = 0; draw(); return; } // asked again at the next key
-        k.files = r.files.map(function (f) { return { name: f }; }); k.commands = r.commands;
-        if (document.activeElement === box) look();
-      }).catch(function () { k.at = 0; k.asking = false; draw(); });
-    }
+    names(s, function () { if (document.activeElement === box) look(); else draw(); });
     list = fit(word.mark === '@' ? known[s].files : known[s].commands, word.text); at = 0;
     draw();
   }
@@ -75,11 +85,12 @@ var zBox = (function () {
   }
 
   /** The + of the box, as the extension of VS Code has it: a file of this computer, or one of the repo named in the line. */
+  function mention() { var b = el('rmIn'); b.focus(); type((b.selectionStart && !/\s$/.test(b.value.slice(0, b.selectionStart)) ? ' ' : '') + '@'); look(); }
   function menu() {
     var b = el('rmIn');
     word = { mark: '', text: '', from: 0 }; at = 0;
     list = [{ name: t('rx.attach'), note: t('rx.attachNote'), act: function () { el('rmFile').click(); } },
-      { name: t('rx.mention'), note: t('rx.mentionNote'), act: function () { b.focus(); type((b.selectionStart && !/\s$/.test(b.value.slice(0, b.selectionStart)) ? ' ' : '') + '@'); look(); } }];
+      { name: t('rx.mention'), note: t('rx.mentionNote'), act: mention }];
     b.focus(); draw();
   }
 
@@ -117,26 +128,34 @@ var zBox = (function () {
   document.addEventListener('click', function (e) {
     var q = function (s) { return e.target.closest && e.target.closest(s); }, b = el('rmIn');
     if (q('[data-unpic]')) { held[sid()].splice(Number(q('[data-unpic]').dataset.unpic), 1); show(); b.focus(); return; }
-    if (!q('#rmClip,#rmSlash')) return;
+    if (!q('#rmClip')) return;
     if (!here()) { zToast(t('rx.noLive'), 'warn'); return; }
-    if (was === (q('#rmClip') ? '+' : '/')) return; // a second press closes it
-    if (q('#rmClip')) menu(); else { b.focus(); if (b.value[0] !== '/') { b.setSelectionRange(0, 0); type('/'); } else look(); } // a command stands at the start of the line
+    if (was !== '+') menu(); // a second press closes it
   });
   // asked first (capture): with names on show Enter takes one, it does not send
   document.addEventListener('keydown', function (e) {
-    if (!list.length || !e.target || e.target.id !== 'rmIn' || e.isComposing) return;
-    var k = e.key;
+    if (!e.target || e.target.id !== 'rmIn' || e.isComposing) return;
+    var k = e.key, v;
+    if (!list.length) {
+      if ((k === 'ArrowUp' || k === 'ArrowDown') && !e.shiftKey && here() && recall(k === 'ArrowUp' ? 1 : -1)) e.preventDefault();
+      else if (k === 'Escape' && (v = here()) && v.state === 'working' && !document.querySelector('.ri-pop:not([hidden]),.dlg-back.on')) { X.stop(v.session); e.preventDefault(); e.stopImmediatePropagation(); } // as at the terminal
+      return;
+    }
     if (k === 'ArrowDown' || k === 'ArrowUp') { at = (at + (k === 'ArrowDown' ? 1 : list.length - 1)) % list.length; draw(); }
     else if (k === 'Escape') shut();
-    else if (k === 'Tab' || (k === 'Enter' && !e.shiftKey && !(word.text === list[at].name))) take(at);
+    else if ((k === 'Tab' && !e.shiftKey) || (k === 'Enter' && !e.shiftKey && !(word.text === list[at].name))) take(at);
     else return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopImmediatePropagation();
   }, true);
-  return { asked: asked, fit: fit, files: files, show: show,
+  return { asked: asked, fit: fit, files: files, show: show, here: here, mention: mention, own: own,
+    /** The commands and skills known now; `then` runs when more came. */
+    commands: function (then) { var s = sid(); if (s) names(s, then); return (known[s] || {}).commands || []; },
+    /** Puts words at the start of the line. */
+    lead: function (text) { var b = el('rmIn'); b.focus(); b.setSelectionRange(0, 0); type(text); },
     /** The files that go with the next line, as it names them. */
     held: function () { return (held[sid()] || []).map(function (f) { return at_(f.path); }).join(' '); },
     empty: function () { delete held[sid()]; show(); },
     /** A line given back: its files stand above the box again, the words are returned. */
     lift: function (text) { var s = zRoomText.sent(text); if (!here()) return text; keep(s.files); return s.text; },
-    /** `x.view()` = the live session on screen, when it is one alone. */ start: function (x) { X = x; } };
+    /** `x.view()` = the session on screen, when it is one alone; `said()` = what was sent to it, newest first; `stop(id)`. */ start: function (x) { X = x; } };
 })();
