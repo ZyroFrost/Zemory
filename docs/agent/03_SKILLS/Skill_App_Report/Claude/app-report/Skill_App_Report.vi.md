@@ -1,5 +1,5 @@
 ---
-version: 110
+version: 111
 lang: vi
 ---
 
@@ -168,7 +168,7 @@ lang: vi
   report) thì cuộn ngang ma trận trong khung riêng của nó, không bao giờ tràn ra ngoài panel (v16).
 - **Số trong bảng theo định dạng số của từng người** (v9): Cài đặt > Số của khung chung (đơn vị, số lẻ, làm tròn, dấu phân cách, số âm), lưu trên
   `<html data-num-format>`. Ô số nói nó là gì (`data-rp-num` = `money` · `count` · `pct`) và giá trị gốc (`data-rp-raw`), và
-  hiện đúng định dạng đó (`fmtNum` của khung); số đếm có phần lẻ thì giữ phần lẻ, tối đa hai chữ số (v89: 0,08 từng hiện 0), số lẻ người xem chọn cho số đếm là mức hiện ít nhất; số âm tô đỏ mang `text-danger`. Theo khung 1.33.6 (v24, 18/11): số nhỏ hơn đơn vị đã chọn hạ xuống đơn vị nó đủ lớn (275.000 khi chọn `tr` hiện `275 N`), kiểu ngoặc vẫn giữ dấu trừ `(-132)`, số đếm nguyên theo luật (số người) mang `data-rp-whole` và không có phần lẻ. Chart và card KPI giữ cách hiện riêng. [rp-num-format]
+  hiện đúng định dạng đó (`fmtNum` của khung); số đếm có phần lẻ thì giữ phần lẻ, tối đa hai chữ số (v89: 0,08 từng hiện 0), số lẻ người xem chọn cho số đếm là mức hiện ít nhất; số âm tô đỏ mang `text-danger`. Theo khung 1.33.6 (v24, 18/11): số nhỏ hơn đơn vị đã chọn hạ xuống đơn vị nó đủ lớn (275.000 khi chọn `tr` hiện `275 N`), kiểu ngoặc vẫn giữ dấu trừ `(-132)`, số đếm nguyên theo luật (số người) mang `data-rp-whole` và không có phần lẻ, tiền theo đơn vị hiện đúng số lẻ đã chọn, xem theo đồng thì không làm tròn (v111, khung 1.85.8). Chart và card KPI giữ cách hiện riêng. [rp-num-format]
 - **Bảng hiện ít nhất mười dòng**, phần còn lại cuộn trong khung của chính nó, và vẫn nằm chung trang với các hình khác (v7);
   mười dòng theo chiều cao thật - dòng hai hàng chữ cao hơn - không phải chiều cao cố định. [rp-table-rows-cap] Bảng duy nhất của trang được cao hết trang, trong khung thật sự cuộn được (v16).
   Mười dòng là sàn, không phải trần: bảng còn phải cuộn thì giãn hết phần màn hình trống dưới trang, tới đáy màn hình - không
