@@ -265,8 +265,6 @@ export const Q = {
   // a waiter wakes on every letter that LANDED after it started, read or not: another reader must not starve it
   mailLandedSinceRepo: "SELECT json, received_at, read_at FROM inbox WHERE received_at > ? AND to_repo = ? ORDER BY received_at",
   mailLandedSinceAll: "SELECT json, received_at, read_at FROM inbox WHERE received_at > ? ORDER BY received_at",
-  // the changes of the shared rooms, from the thread of every machine (rooms-gm.ts)
-  roomRows: "SELECT content FROM messages WHERE session_id >= 'rooms:' AND session_id < 'rooms;' ORDER BY id",
   // every letter this machine holds, sent and received, for the GM backfill (mail-gm.ts)
   mailAllInbox: "SELECT json FROM inbox ORDER BY received_at",
   mailAllOutbox: "SELECT json FROM outbox ORDER BY queued_at",
