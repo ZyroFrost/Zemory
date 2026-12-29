@@ -1,11 +1,11 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 19
+version: 20
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v19 #0486e4bd1634
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v20 #e22d4195896f
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -112,7 +112,8 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
 - HS outside such a folder and the other harness files above also need the one-use flag `.allow-docs-write`, which the agent makes only when the requester has
   approved (Do 1, 2). An Edit of an existing plan or `Cons.md` in the keeper's own run needs no flag; a new file, a Write over
-  one and a shell write still do. That it left the meaning alone is read from the change (Do 1).
+  one and a shell write still do. Its own run is the session the app opened for it and wrote down in its own data, for that repo, while that run lives: the
+  variable the app sets opens nothing alone, so a child session an agent starts with it is as any other. That it left the meaning alone is read from the change (Do 1).
 - The reply door of the guard (`reply-door.cjs`, before each call) and the Stop hook (at the end of the turn, once) block a line that says the
   person approved, gave or settled something and quotes no words they typed: the quote is looked up in this session, in the picks of its question dialogs, and in the
   session the line or a relayed letter names. A question, a condition, a denial and a quoted sentence are no claim. No flag; the line passes once it is written again the right way: with their words quoted, or with the claim taken back. The machine checks that the

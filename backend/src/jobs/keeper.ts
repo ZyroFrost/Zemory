@@ -10,6 +10,7 @@
  * run left are not tried again. No cap in dollars (a run cut half-way leaves a repo half repaired) and none on the runs of a day: with one,
  * the keeper stood still for the rest of the day while marks were waiting.
  */
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -188,12 +189,25 @@ export function keeperTitle(repo: string, now = new Date()): string {
   return `${titleRepo(repo)}_Keeper_${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}_${two(now.getHours())}${two(now.getMinutes())}`;
 }
 
+const runFile = (): string => join(dir(), "run.json");
+/** Writes the run down where the guard looks for it (guard/keeper-run-src.ts), and gives the id its session has to carry. */
+export function openRun(root: string, session: string = randomUUID()): string {
+  mkdirSync(dir(), { recursive: true });
+  writeJsonAtomic(runFile(), { session, root: resolve(root), pid: process.pid });
+  return session;
+}
+export function closeRun(session: string): void {
+  try { if ((JSON.parse(readFileSync(runFile(), "utf8")) as { session?: string }).session === session) writeJsonAtomic(runFile(), {}); } catch { /* none was open */ }
+}
+
 type Ran = { stdout: string; status: number | null };
 function runAgent(root: string, prompt: string): Ran {
   const t = listTemplates().find((x) => x.name === KEEPER);
   if (!t) return { stdout: `no template ${KEEPER} on HS`, status: 1 };
-  const r = spawnSync("claude", ["-p", "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
+  const session = openRun(root);
+  const r = spawnSync("claude", ["-p", "--session-id", session, "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
     "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ZEMORY_AGENT_LEAF: "1", ZEMORY_KEEPER: "1" } });
+  closeRun(session);
   return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };
 }
 

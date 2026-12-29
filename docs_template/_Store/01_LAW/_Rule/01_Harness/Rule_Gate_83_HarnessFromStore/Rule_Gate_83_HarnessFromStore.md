@@ -1,7 +1,7 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 27
+version: 28
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness

@@ -10,8 +10,9 @@
 // harness (sed -i, a redirect, Set-Content, a copy) is judged like a Write.
 import { hook } from "./shared.js";
 import { SHELL_WRITES } from "./shell-writes.js";
+import { KEEPER_RUN_SRC } from "../guard/keeper-run-src.js";
 
-export default hook("02-83_harness-from-store.cjs", SHELL_WRITES + String.raw`
+export default hook("02-83_harness-from-store.cjs", SHELL_WRITES + KEEPER_RUN_SRC + String.raw`
 const CI = process.platform === "win32" ? "i" : "";
 const HARNESS = new RegExp(/(^|\/)docs\/agent\/(01_LAW|02_STRUCTURE|03_SKILLS)\/|(^|\/)\.claude\/skills\//.source, CI);
 const CONS = new RegExp(/(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?[^\/]+\/Cons(?:\.[a-z]{2})?\.md$/.source, CI);
@@ -57,7 +58,7 @@ function check(payload, root, policy) {
       const diff = shapeDiff(heads(fs.readFileSync(abs, "utf8")), heads(afterText(payload, abs, true)));
       if (diff) return blocked(root, policy, "02-83", e.rel + " fills a constitution frame, and this change alters its sections:" + diff + how);
       // the harness keeper's own run settles a measured mark in it (Rule_Gate_79 Do 1): the person gave it that work
-      if (process.env.ZEMORY_KEEPER === "1" && payload.tool_name === "Edit") return null;
+      if (payload.tool_name === "Edit" && keeperRun(root, String(payload.session_id || ""))) return null;
       // the content of a frame is the user's to approve, every time: an agent once wrote a ban the user never gave into its own
       // constitution, then obeyed it as the user's word (a department repo, 2026-10-29 → 2026-11-01)
       return { flag: "docs_write", subject: e.rel, msg: blocked(root, policy, "02-83", e.rel + " is this repo's constitution: " +
