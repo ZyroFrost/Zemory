@@ -1,5 +1,5 @@
 // The sessions of a repo on the Chat page (plan/45 §4a): the older ones to read or go on in, and a new one. A line written into a closed session
-// opens it again (rooms-send.js); a run no person sat at is not in the list.
+// opens it again (rooms-send.js); a run no person sat at is not in the list. And the mark that says whether the last one left its work in the books.
 var zPast = (function () {
   'use strict';
   var X = null, repo = '', list = null;
@@ -52,5 +52,9 @@ var zPast = (function () {
     if (q('#rsNew')) return fresh();
     if ((b = q('[data-past]'))) { zDlgClose(); X.pick(repo, list[Number(b.dataset.past)]); }
   });
-  return { /** What the page gives: { repo() = the one repo on screen, now(repo) = its session shown, nameOf, pick(repo, session), opened(repo, id) }. */ start: function (x) { X = x; } };
+  /** `b` = what the daemon measured of the last session of a repo (modules/agents/books.ts); no mark while that is not known. */
+  function mark(b) {
+    return !b ? '' : b.owed ? zMark('rm.unbooked', [b.session, t('rm.owed').replace('{n}', zN(b.owed)), new Date(b.at).toLocaleString()].join(' · ')) : zMark('rm.booked');
+  }
+  return { mark: mark, /** What the page gives: { repo() = the one repo on screen, now(repo) = its session shown, nameOf, pick(repo, session), opened(repo, id) }. */ start: function (x) { X = x; } };
 })();

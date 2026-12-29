@@ -7,7 +7,7 @@
 var zRooms = (function () {
   var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000;
   var treeAt = 0, tails = {}, chosen = {}; // when the Projects tree was read · repo -> how many messages are read · repo -> the session the person picked to read
-  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '', tucking = '', ending = '';
+  var open = [], books = {}, cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '', tucking = '', ending = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
@@ -63,10 +63,12 @@ var zRooms = (function () {
   /** A repo with an open session shows that one, and stays with it while it is open. */
   function sit(repo) { var v = zLive.of(repo)[0]; if (v && !live(repo) && !chosen[repo]) seat(repo, v.session, v.name); }
 
-  /** One row of the panel: the mark of its state, its name. `key` = the word of the state, where it is not that of a session. */
-  function entry(attr, name, st, key) {
-    return '<button class="rm-row" data-st="' + st + '" ' + attr + '>' + zMark(key || zState(st)) + '<span class="rm-name" title="' + esc(name) + '">' + esc(name) + '</span></button>';
+  /** One row of the panel: the mark of its state, its name. `key` = the word of the state, where it is not that of a session; `end` = the mark after the name. */
+  function entry(attr, name, st, key, end) {
+    return '<button class="rm-row" data-st="' + st + '" ' + attr + '>' + zMark(key || zState(st)) + '<span class="rm-name" title="' + esc(name) + '">' + esc(name) + '</span>' + (end || '') + '</button>';
   }
+  /** At the end of the row of a repo: is its work in the books, whatever its session does now. */
+  function booked(repo) { var p = who(repo); return p && !p.a ? zPast.mark(books[p.n.root]) : ''; }
   /** The one panel of the page: every room with its state. */
   function drawRooms() {
     var now = zRoomView.reading() ? room().id : '', last = '', h = '';
@@ -74,7 +76,7 @@ var zRooms = (function () {
       if (r.grp !== last && r.grp !== 'top') h += '<div class="rm-sep" role="separator"></div>';
       last = r.grp;
       var on = r.id === now;
-      var row = entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.p && agNow(r.p.n, r.p.a).key);
+      var row = entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.p && agNow(r.p.n, r.p.a).key, booked(r.members[0]));
       h += r.p ? '<div class="rm-in">' + row + '</div>' : row;
       if (on && r.members.length > 1) h += '<div class="rm-in">' + r.members.map(function (m) {
         return entry('data-at="' + esc(m) + '" title="' + esc(t('rm.atTip')) + '"', nameOf(m), stateOf(m));
@@ -204,7 +206,7 @@ var zRooms = (function () {
     loading = true;
     // the states go first and are drawn on their own: the cheapest answer, and the daemon serves one request at a time
     var tree = Date.now() - treeAt < 60000 && Z.agentTree && Z.agentTree.tree ? null : loadAgentTree().then(function () { treeAt = Date.now(); });
-    var states = Promise.all([tree, zGet('/agents/room?mem=0').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {})]).then(function () { looked = !!(Z.agentTree && Z.agentTree.tree); drawRooms(); drawCompany(); });
+    var states = Promise.all([tree, zGet('/agents/room?mem=0&books=1').then(function (d) { if (d && d.ok) { open = d.sessions || []; books = d.books || books; known = true; } }).catch(function () {})]).then(function () { looked = !!(Z.agentTree && Z.agentTree.tree); drawRooms(); drawCompany(); });
     // first look at a room: its thread is asked for beside the lists, not after them
     var first = reads().filter(function (m) { return !cache[m]; });
     if (first.length) Promise.all(first.map(pull)).then(draw);

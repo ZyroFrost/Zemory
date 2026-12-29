@@ -69,13 +69,14 @@
     web:'<rect x="2.2" y="3" width="11.6" height="7.8" rx="1.2"/><path d="M5.6 13.4h4.8M8 10.8v2.6"/>',
     phone:'<rect x="4.6" y="2" width="6.8" height="12" rx="1.4"/><path d="M7.4 11.8h1.2"/>',
     mail:'<rect x="2.2" y="3.6" width="11.6" height="8.8" rx="1.2"/><path d="M2.8 4.8 8 8.8l5.2-4"/>',
+    pen:'<path d="M12 7V5.4L9.2 2.6H4v10.8h2.6"/><path d="M9.2 2.6v2.8H12"/><path d="M8.6 13.4l.4-1.9 3.4-3.4 1.5 1.5-3.4 3.4z"/>',
     shield:'<path d="M8 2.2 3.2 4v3.7c0 3 2.1 5.2 4.8 6.1 2.7-.9 4.8-3.1 4.8-6.1V4z"/>',
     shieldOff:'<path d="M8 2.2 3.2 4v3.7c0 3 2.1 5.2 4.8 6.1 2.7-.9 4.8-3.1 4.8-6.1V4z"/><path d="M2.4 2.4l11.2 11.2"/>'
   });
   /** One small picture with its words in the tip alone: no word stands where a picture says it (the person, 29/12). */
   function zTip(icon,tip,tone){var w=stdEsc(tip).replace(/"/g,'&quot;');return '<span class="zst" data-m="'+icon+'" data-c="'+(tone||'')+'" role="img" aria-label="'+w+'" title="'+w+'">'+(ZICON[icon]||'')+'</span>';}
   // The state of a session, a run or a review as ONE mark, the same on every page: the key of its word -> [picture, colour]. `spin`, `dot` and `ring` are drawn by the style.
-  var ZMARK={'ag.ss_working':['spin','ok'],'ag.ss_waiting':['ask','warn'],'ag.ss_stuck':['warn','warn'],'ag.ss_idle':['dot'],'rm.off':['ring'],'chat.loading':['ring'],'chat.need':['ask','warn'],
+  var ZMARK={'ag.ss_working':['spin','ok'],'ag.ss_waiting':['ask','warn'],'ag.ss_stuck':['warn','warn'],'ag.ss_idle':['dot'],'rm.off':['ring'],'rm.booked':['std','ok'],'rm.unbooked':['pen','warn'],'chat.loading':['ring'],'chat.need':['ask','warn'],
     'ag.idle':['ring'],'ag.st_waiting':['clock'],'ag.st_running':['spin','ok'],'ag.st_stalled':['warn','warn'],'ag.st_done':['done','ok'],'ag.st_failed':['close','bad'],'ag.st_budget':['warn','warn'],'ag.st_stopped':['stop'],'ag.st_rejected':['close'],
     'ag.vMatched':['gates','ok'],'ag.vBack':['undo','warn'],
     'rv.waiting':['clock'],'rv.running':['spin','ok'],'rv.asking':['ask','warn'],'rv.returned':['undo','warn'],'rv.noword':['ask'],'rv.aside':['pause','warn'],'rv.passed':['done','ok'],'rv.merged':['health','ok'],'rv.undone':['undo']};
