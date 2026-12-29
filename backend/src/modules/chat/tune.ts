@@ -2,12 +2,11 @@
  * plan/45 §4a - the model, the effort and the permission mode picked on the Chat page. `zemory-chat` sets them through Claude Code's own tables,
  * which open only while the session rests; what is picked while it works is kept here and set as soon as it can be, page open or not.
  */
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
-import { currentMemoryDir } from "../../memory/db.js";
-import { writeJsonAtomic } from "../../util/fs-atomic.js";
 import { askChat, views, type Answer } from "./core.js";
-import { sessionFacts } from "./facts.js";
+import { modelName } from "./facts.js";
 
 const ORDER = ["model", "effort", "mode"]; // the levels of effort hang on the model
 const EVERY = 3000, KEEP_MS = 12 * 60 * 60_000;
@@ -18,30 +17,32 @@ interface Asks { chat: (path: string, body: Answer, ms: number) => Promise<Answe
 const later = new Map<string, Later[]>(), done = new Map<string, Record<string, { name: string; at: number }>>(), failed = new Map<string, { what: string; why: string }>();
 let timer: NodeJS.Timeout | null = null, at = false;
 
-/** The choices last read off a table: the models are the machine's, the levels belong to one model. */
-const shelf = (): string => join(currentMemoryDir(), "chat", "choices.json");
-const keyOf = (session: string, what: string): string => (what === "effort" ? `effort:${String(sessionFacts(session).model ?? "")}` : what);
-function known(): Record<string, Answer[]> { try { return JSON.parse(readFileSync(shelf(), "utf8")) as Record<string, Answer[]>; } catch { return {}; } }
-function learn(key: string, list: Answer[]): void {
-  mkdirSync(join(currentMemoryDir(), "chat"), { recursive: true });
-  writeJsonAtomic(shelf(), { ...known(), [key]: list.map((x) => ({ name: x.name, note: x.note })) });
+/** The choices a list shows, at once and whatever the session is doing: never asked of the session. Models: the newest of each family that Claude Code
+ *  itself lists on this machine (~/.claude.json), so a new one shows by itself; one the session does not have is told when it is set. */
+const LEVELS = ["low", "medium", "high", "xhigh", "max"], FAMILIES = ["opus", "fable", "sonnet", "haiku"];
+export function choices(current: { model?: unknown; effort?: unknown } = {}, file = join(homedir(), ".claude.json")): { model: string[]; effort: string[] } {
+  let ids: string[] = [];
+  try { ids = Object.keys((JSON.parse(readFileSync(file, "utf8")) as { additionalModelCostsCache?: object }).additionalModelCostsCache ?? {}); } catch { /* the names below */ }
+  const model = FAMILIES.flatMap((f) => {
+    const at = (id: string): number => { const m = /-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id); return m ? Number(m[1]) * 100 + Number(m[2] ?? 0) : 0; };
+    const best = ids.filter((id) => id.startsWith(`claude-${f}-`)).sort((a, b) => at(b) - at(a))[0];
+    return best ? [modelName(best)] : [];
+  });
+  if (!model.length) model.push("Opus 5.6", "Fable 5.2", "Sonnet 5.6", "Haiku 5.5");
+  const withNow = (list: string[], now: unknown): string[] => (typeof now === "string" && now && !list.includes(now) ? [now, ...list] : list);
+  return { model: withNow(model, current.model), effort: withNow(LEVELS, current.effort) };
 }
 function drop(session: string, what: string): void {
   const left = (later.get(session) ?? []).filter((x) => x.what !== what);
   if (left.length) later.set(session, left); else later.delete(session);
 }
 
-/** Sets one thing, or with no `to` tells its choices. `later` = it is kept until the session rests. */
-export async function tune(session: string, what: string, to: string | null, by: Asks = { chat: askChat, views }): Promise<Answer | null> {
-  const r = await by.chat("/tune", { session, what, ...(to === null ? {} : { to }) }, 30_000);
+/** Sets one thing. `later` = it is kept until the session rests, or until the words left in the terminal's box are gone. */
+export async function tune(session: string, what: string, to: string, by: Asks = { chat: askChat, views }): Promise<Answer | null> {
+  const r = await by.chat("/tune", { session, what, to }, 30_000);
   if (!r) return r;
-  if (r.ok === true && Array.isArray(r.list)) learn(keyOf(session, what), r.list as Answer[]);
-  if (r.ok === true && to !== null) drop(session, what); // the newest pick stands
-  if (r.ok === true || !ORDER.includes(what) || !/^(working|asking|busy)$/.test(String(r.why))) return r;
-  if (to === null) {
-    const list = known()[keyOf(session, what)];
-    return list ? { ok: true, list, old: true } : { ok: false, why: "nolist" };
-  }
+  if (r.ok === true) drop(session, what); // the newest pick stands
+  if (r.ok === true || !ORDER.includes(what) || !/^(working|asking|busy|draft)$/.test(String(r.why))) return r;
   drop(session, what);
   later.set(session, [...(later.get(session) ?? []), { what, to, at: Date.now() }].sort((a, b) => ORDER.indexOf(a.what) - ORDER.indexOf(b.what)));
   if (!timer) (timer = setInterval(() => void settle(), EVERY)).unref();

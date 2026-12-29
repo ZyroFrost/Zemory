@@ -20,7 +20,7 @@ import { far } from "./far.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
 import { openFor, openNew } from "./sessions.js";
-import { picked, tune } from "./tune.js";
+import { choices, picked, tune } from "./tune.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
 
@@ -48,7 +48,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
   if (p === "/chat/far") return far(req, q);
-  if (p === "/chat/facts") return { ...sessionFacts(session), ...picked(session) };
+  if (p === "/chat/facts") { const f = sessionFacts(session); return { ...f, ...picked(session), choices: choices(f) }; }
   if (p === "/chat/edits") return edits(session);
   if (p === "/chat/file") return fileOf(session, q.get("path") ?? "", q.get("diff") === "1");
   if (p === "/chat/words") {
@@ -61,7 +61,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
   if (p === "/chat/new") return (await openNew(session)) ?? NO_LIVE;
   if (p === "/chat/attach") return attach(req, q.get("name") ?? "");
   if (p === "/chat/set") {
-    const what = q.get("what") ?? "", to = q.get("to");
+    const what = q.get("what") ?? "", to = q.get("to") ?? "";
     // what a session may do unasked is loosened at the machine alone
     if (what === "mode" && req.headers[PHONE_HEADER] !== undefined) return { ok: false, why: "phone" };
     return (await tune(session, what, to)) ?? NO_LIVE;
