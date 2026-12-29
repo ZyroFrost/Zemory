@@ -176,25 +176,19 @@ const VM_DATA_FOLDERS = ["01_raw", "02_processing", "03_output"];
  * `_SharePoint*.url`, plus reference/ (kept on the PC AND copied to the VM as its backup); 02_processing is empty once a
  * trial is looked at (Skill_Task_VmAutomation; 07/12 in a department repo: a trial's inputs stayed in 02_processing/_input unseen).
  */
-export function vmTaskDataFindings(root: string): string[] {
-  const out: string[] = [];
-  for (const t of taskNames(root)) {
-    if (!existsSync(join(root, "tasks", t, "vm_deploy.json"))) continue;
-    for (const f of VM_DATA_FOLDERS) {
-      const d = join(root, "data", t, f);
-      let ents: string[];
-      try {
-        ents = readdirSync(d, { withFileTypes: true })
-          .filter((e) => f === "02_processing" || (!(e.isFile() && /^_SharePoint(_\d+)?\.url$/.test(e.name)) && !(e.isDirectory() && e.name === "reference")))
-          .map((e) => e.name);
-      } catch {
-        continue;
-      }
-      if (ents.length) out.push(`data/${t}/${f}/: ${ents.slice(0, 3).join(", ")}${ents.length > 3 ? ` (+${ents.length - 3})` : ""}`);
+export function vmTaskLeftovers(root: string): { task: string; folder: string; names: string[] }[] {
+  return taskNames(root).filter((t) => existsSync(join(root, "tasks", t, "vm_deploy.json"))).flatMap((task) => VM_DATA_FOLDERS.map((folder) => {
+    try {
+      return { task, folder, names: readdirSync(join(root, "data", task, folder), { withFileTypes: true })
+        .filter((e) => folder === "02_processing" || (!(e.isFile() && /^_SharePoint(_\d+)?\.url$/.test(e.name)) && !(e.isDirectory() && e.name === "reference")))
+        .map((e) => e.name) };
+    } catch {
+      return { task, folder, names: [] };
     }
-  }
-  return out;
+  })).filter((x) => x.names.length);
 }
+export const vmTaskDataFindings = (root: string): string[] =>
+  vmTaskLeftovers(root).map(({ task, folder, names }) => `data/${task}/${folder}/: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` (+${names.length - 3})` : ""}`);
 
 /** A .stignore line as a test on a repo path (Syncthing: a name without `/` matches any path segment, one with `/` is
  *  anchored at the folder root; `*` stays inside a segment, `**` crosses them). Comments, negations and `#include` give null. */

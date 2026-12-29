@@ -16,12 +16,11 @@
 // belongs to the agent/reader. A machine guessing semantics would spawn a NEW layer of unverified
 // claims, exactly what it was built to kill.
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { basename, extname, join, posix, relative, sep } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, posix, relative, sep } from "node:path";
 import { harnessPathsAt } from "../core/config.js";
 import { readTextFile } from "../util/read-text.js";
-import { listDir } from "../util/list-dir.js";
+import { blameLineTimes, filesByName, findFile, findInSource, findRoute, lastCommitTime, loadSourceBlob, onceHere } from "./todo-lookup.js";
 
 export type TodoStatus = "open" | "doing" | "done";
 
@@ -54,61 +53,15 @@ export interface TodoFinding {
   detail: string;
 }
 
-/** Epoch seconds of the last commit touching `file`; 0 = could not look up (not committed / no git). */
-function lastCommitTime(root: string, file: string): number {
-  try {
-    const out = execFileSync("git", ["log", "-1", "--format=%ct", "--", file], { windowsHide: true,
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-    return Number(out) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-/**
- * Epoch seconds of the last commit touching EACH LINE of a file (1-based).
- *
- * One `git blame` for the whole file instead of one command per line — with 57 items that is the difference
- * between "runs inside the gate" and "no one turns it on".
- */
-function blameLineTimes(root: string, file: string): Map<number, number> {
-  const out = new Map<number, number>();
-  let text: string;
-  try {
-    text = execFileSync("git", ["blame", "--line-porcelain", "--", file], { windowsHide: true,
-      cwd: root,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return out; // no git / file not committed ⇒ drop the time axis, do not make things up
-  }
-  let line = 0;
-  let time = 0;
-  for (const ln of text.split(/\r?\n/)) {
-    const head = /^[0-9a-f]{7,40}\s+\d+\s+(\d+)/.exec(ln);
-    if (head) {
-      line = Number(head[1]);
-      time = 0;
-      continue;
-    }
-    const at = /^author-time (\d+)$/.exec(ln);
-    if (at) time = Number(at[1]);
-    if (ln.startsWith("\t") && line) out.set(line, time);
-  }
-  return out;
-}
-
 export interface TodoVerifyReport {
   file: string;
   items: TodoItem[];
   /** An item with at least one checkable ref. */
   checkable: number;
   findings: TodoFinding[];
+  /** Named, not in the repo, and git never held it: a file still to be written, another repo's, a route of another app, a command of
+   *  the chat. The machine cannot tell which, so it is printed and never counted (as docs/paths.ts does for a path it cannot prove). */
+  unproven: TodoFinding[];
 }
 
 // ── Pulling out CHECKABLE references ────────────────────────────────────────────────
@@ -118,80 +71,6 @@ export interface TodoVerifyReport {
 const RE_FILE = /`([A-Za-z0-9_@][A-Za-z0-9_./-]*\.(?:ts|tsx|mjs|cjs|js|py|md|json|toml))`/g;
 const RE_SYMBOL = /`([A-Za-z_][A-Za-z0-9_]{3,})\(\)`|`([A-Z][A-Z0-9_]{4,})`/g;
 const RE_ENDPOINT = /`(\/[a-z][a-z0-9-]{2,})`/g;
-
-/** A file mentioned in short form (`commands/memory.ts`) ⇒ matched by the path SUFFIX. */
-function findFile(root: string, needle: string): string {
-  const want = needle.replace(/\\/g, "/").toLowerCase();
-  // A path written in full from the repo root is looked up as it stands, before the walk and its SKIP list: measured
-  // 26/11 on the PC (music_video_flow), `attic/projects_py_2026-06-11.py` was reported dead although the file is there -
-  // the walk never enters `attic`.
-  const direct = join(root, needle);
-  if (needle.includes("/") && existsSync(direct) && !statSync(direct).isDirectory()) return needle.replace(/\\/g, "/");
-  // `.claude/` and `docs_template/` ARE repo content (skills, templates) — skipping them makes
-  // `SKILL.md`/`conventions.md` wrongly reported dead. `data/` is really skipped: it is runtime,
-  // gitignored, and holds a model cache of thousands of files.
-  const SKIP = new Set(["node_modules", ".git", "dist", "attic", "data"]);
-  let hit = "";
-  const walk = (dir: string, depth: number): void => {
-    if (hit || depth > 6) return;
-    for (const { name, abs, isDir } of listDir(dir) ?? []) {
-      if (hit) return;
-      if (SKIP.has(name)) continue;
-      if (isDir) {
-        walk(abs, depth + 1);
-        continue;
-      }
-      const rel = relative(root, abs).split(sep).join(posix.sep).toLowerCase();
-      if (rel === want || rel.endsWith(`/${want}`)) hit = relative(root, abs).split(sep).join(posix.sep);
-    }
-  };
-  walk(root, 0);
-  return hit;
-}
-
-/**
- * The repo's source, read once - symbols/endpoints are then looked up with `includes`.
- *
- * BOUNDED, and it must be. Measured 2026-11-17: the ERP/Dashboard repo keeps 342 MB of JSON data in `exports/` (65 files,
- * up to 30 MB each) - the `.json` suffix let it in; V8 holds Vietnamese text at 2 bytes a char (~680 MB) and an unused
- * `join` doubled it (GC log: 681 -> 1366 MB). The repo sweep runs this in a daemon worker, and a worker out of heap
- * took the WHOLE daemon down: 154 crashes since 14/11, one every ~8 minutes. A file over `SOURCE_MAX_FILE` is not
- * hand-written code (data, bundle, lockfile) and is skipped; past `SOURCE_MAX_TOTAL` reading stops. A lookup that misses
- * reports nothing - it never invents a finding - which beats killing the daemon.
- */
-const SOURCE_MAX_FILE = 512 * 1024;
-const SOURCE_MAX_TOTAL = 48 * 1024 * 1024;
-function loadSourceBlob(root: string): { byFile: Map<string, string> } {
-  const byFile = new Map<string, string>();
-  const SKIP = new Set(["node_modules", ".git", "dist", "attic", "data", "docs", "docs_visual", ".venv", "venv", "__pycache__"]);
-  const EXT = new Set([".ts", ".mjs", ".js", ".py", ".json"]);
-  let total = 0;
-  const walk = (dir: string, depth: number): void => {
-    if (depth > 6 || total >= SOURCE_MAX_TOTAL) return;
-    for (const { name, abs, isDir } of listDir(dir) ?? []) {
-      if (SKIP.has(name)) continue;
-      if (isDir) {
-        walk(abs, depth + 1);
-      } else if (EXT.has(extname(name))) {
-        try {
-          const size = statSync(abs).size;
-          if (size > SOURCE_MAX_FILE || total + size > SOURCE_MAX_TOTAL) continue;
-          byFile.set(relative(root, abs).split(sep).join(posix.sep), readFileSync(abs, "utf8"));
-          total += size;
-        } catch {
-          /* an unreadable file is skipped - it is no evidence either way */
-        }
-      }
-    }
-  };
-  walk(root, 0);
-  return { byFile };
-}
-
-function findInSource(src: { byFile: Map<string, string> }, needle: string): string {
-  for (const [file, text] of src.byFile) if (text.includes(needle)) return file;
-  return "";
-}
 
 /** Splits `05_TODO.md` into checklist items, gathering indented continuation lines too. */
 export function parseTodoItems(md: string): TodoItem[] {
@@ -276,7 +155,7 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
   const file = todoPath ?? harnessPathsAt(root).todo;
   if (!existsSync(file)) throw new Error(`Not found: ${file}`);
   const items = parseTodoItems(readTextFile(file));
-  const src = loadSourceBlob(root);
+  const src = loadSourceBlob(root), files = filesByName(root), wasHere = onceHere(root);
 
   const lineTimes = blameLineTimes(root, relative(root, file).split(sep).join(posix.sep));
   const fileTimeCache = new Map<string, number>();
@@ -292,7 +171,7 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
     };
     for (const m of it.body.matchAll(RE_FILE)) {
       const raw = m[1];
-      if (!fileCache.has(raw)) fileCache.set(raw, findFile(root, raw));
+      if (!fileCache.has(raw)) fileCache.set(raw, findFile(root, files, raw));
       const at = fileCache.get(raw) ?? "";
       if (at && !fileTimeCache.has(at)) fileTimeCache.set(at, lastCommitTime(root, at));
       push(raw, "file", at);
@@ -305,12 +184,12 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
     }
     for (const m of it.body.matchAll(RE_ENDPOINT)) {
       const raw = m[1];
-      if (!symCache.has(raw)) symCache.set(raw, findInSource(src, `"${raw}"`));
+      if (!symCache.has(raw)) symCache.set(raw, findRoute(src, raw));
       push(raw, "endpoint", symCache.get(raw) ?? "");
     }
   }
 
-  const findings: TodoFinding[] = [];
+  const findings: TodoFinding[] = [], unproven: TodoFinding[] = [];
   for (const it of items) {
     if (isDeferred(it) || !it.refs.length) continue;
 
@@ -323,18 +202,21 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
     const sentences = markdownSentences(it.body);
     const negated = (raw: string): boolean => sentences.some((s) => s.includes(`\`${raw}\``) && NEG.test(s));
 
-    // ① DEAD REF — a ref mentioned in the AFFIRMATIVE voice that the repo does not have.
+    // ① DEAD REF — a ref mentioned in the AFFIRMATIVE voice that the repo no longer has. "No longer" needs a witness: git removed or
+    //    renamed a file of that name. A route has no witness that is cheap to read, so a missing one is only listed.
     //    Only counts refs with a `/` (the doc is claiming a LOCATION) or endpoints; bare names
     //    (`MEMORY.md`, `graph.json`) are skipped because they often point outside the repo / are files generated at runtime.
-    const dead = it.refs.filter(
+    const missing = it.refs.filter(
       (r) => !r.exists && !negated(r.raw) && (r.kind === "endpoint" || r.raw.includes("/")),
     );
+    const dead = missing.filter((r) => r.kind === "file" && wasHere(r.raw)), never = missing.filter((r) => !dead.includes(r));
+    if (never.length) unproven.push({ line: it.line, title: it.title, kind: "dead-ref", detail: never.map((r) => r.raw).join(" · ") });
     if (dead.length) {
       findings.push({
         line: it.line,
         title: it.title,
         kind: "dead-ref",
-        detail: `the ledger names it as something that exists, the repo does not have it: ${dead.map((d) => d.raw).join(" · ")}`,
+        detail: `the ledger names it as something that exists, git shows it was removed or renamed: ${dead.map((d) => d.raw).join(" · ")}`,
       });
     }
 
@@ -347,7 +229,7 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
     for (const m of it.body.matchAll(/`([A-Za-z0-9_./-]+\.(?:ts|mjs|js|py))`\s*0 match\s*`([A-Za-z0-9_]+)`/g)) {
       const [, fileRaw, term] = m;
       measured.add(fileRaw);
-      const at = fileCache.get(fileRaw) ?? findFile(root, fileRaw);
+      const at = fileCache.get(fileRaw) ?? findFile(root, files, fileRaw);
       const text = at ? src.byFile.get(at) : undefined;
       if (text && text.includes(term)) {
         findings.push({
@@ -409,7 +291,7 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
     }
   }
 
-  return { file, items, checkable: items.filter((i) => i.refs.length > 0).length, findings };
+  return { file, items, checkable: items.filter((i) => i.refs.length > 0).length, findings, unproven };
 }
 
 export function formatTodoVerify(r: TodoVerifyReport): string {
@@ -437,6 +319,10 @@ export function formatTodoVerify(r: TodoVerifyReport): string {
       out.push(`\n  ⏱ CODE NEWER THAN THE LEDGER (${newer.length}) — the file an item names was changed AFTER its line was written (measure again, then update the ledger):`);
       for (const f of newer) out.push(`    ${base}:${f.line}  ${f.title}\n        ${f.detail}`);
     }
+  }
+  if (r.unproven.length) {
+    out.push(`\n  ? CANNOT TELL (${r.unproven.length}) — not in the repo, and git never held it (still to be written · another repo's · another app's route); not counted:`);
+    for (const f of r.unproven) out.push(`    ${base}:${f.line}  ${f.detail}`);
   }
   // the ledger by its own name (`base`): a fixed "05_TODO.md" stayed here after the folder harness renumbered it 04_TODO.md
   out.push(

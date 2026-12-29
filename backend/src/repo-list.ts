@@ -11,7 +11,7 @@ import { isScratchRoot, rememberProject } from "./projects.js";
  *  list (opened by session-launch). Findings leave exit 1, the repo is still set up - so the marker decides, not the code. */
 export function registerNewRepo(root: string): void {
   if (!existsSync(join(root, "docs", ".harness.json"))) return;
-  rememberProject(root);
+  rememberProject(root, true);
   if (addToRepoList(root)) console.log(`  ✔ added to the machine repo list: ${repoListFile()}`);
 }
 

@@ -9,6 +9,7 @@ import { listKnownProjects } from "../projects.js";
 import { syncCheck } from "./adopt.js";
 import { repoKit } from "./kit-apply.js";
 import { kitBehind } from "./kit-sync.js";
+import { noteInSweep } from "./repo-sweep.js";
 import { applyStandard, isStandardSource, skillDiff, standardDiff } from "./standard.js";
 
 export interface HarnessStaleRow {
@@ -22,7 +23,7 @@ export interface HarnessStaleRow {
 }
 
 export function harnessStaleRows(): HarnessStaleRow[] {
-  const stale: HarnessStaleRow[] = [];
+  const stale: HarnessStaleRow[] = [], edited = new Map<string, number>();
   try {
     // the "check other repos" switch off ⇒ no repo round, the chip speaks for zemory alone
     for (const proj of getRepoStdCheck() ? listKnownProjects() : []) {
@@ -33,6 +34,7 @@ export function harnessStaleRows(): HarnessStaleRow[] {
       const kb = kitBehind(proj.local);
       if (kb) {
         const { missing, drift, manual } = kb, guardStale = kb.guardStale.length;
+        edited.set(proj.root, manual);
         if (missing || drift || manual || guardStale) {
           stale.push({ root: proj.root, name: proj.name, missing, guardStale, drift, manual, locked: !missing && !drift && !guardStale && manual > 0 });
         }
@@ -57,6 +59,7 @@ export function harnessStaleRows(): HarnessStaleRow[] {
         stale.push({ root: proj.root, name: proj.name, missing: r.missing.length, guardStale: r.guardStale.length, drift, manual, locked });
       }
     }
+    noteInSweep((r) => (edited.get(r.root) || r.edited ? { edited: { count: edited.get(r.root) ?? 0 } } : {})); // no sync settles these: the keeper does
   } catch {
     /* fail-open — a reminder surface must not die */
   }

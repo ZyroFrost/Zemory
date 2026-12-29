@@ -29,6 +29,10 @@ export interface SweepRow {
   conform?: SweepCheck;
   validate?: SweepCheck;
   todo?: SweepCheck;
+  /** For the keeper (jobs/keeper.ts), the chips have their own columns: gates the repo should run and does not (docs/repo-gates.ts) · parts of HS
+   *  edited by hand here (docs/harness-updates.ts). */
+  gates?: SweepCheck;
+  edited?: SweepCheck;
   /** A check that threw — reported as such, never read as "clean". */
   failed?: string[];
 }
@@ -76,6 +80,14 @@ export function loadRepoSweep(file = repoSweepFile()): SweepState | null {
   }
 }
 
+/** The chips measure every few minutes, the sweep every six hours: what a chip just measured goes into the stored rows, so the keeper sees a mark as
+ *  soon as the person does. Read right before it is written: the keeper and the sweep write this file too. */
+export function noteInSweep(measured: (row: SweepRow) => Partial<SweepRow>, file = repoSweepFile()): void {
+  const s = loadRepoSweep(file), rows = s?.rows.map((r) => ({ ...r, ...measured(r) }));
+  if (s && JSON.stringify(rows) !== JSON.stringify(s.rows)) writeJsonAtomic(file, { ...s, rows });
+}
+const gateCheck = (g: RepoGates): SweepCheck => ({ count: g.gaps, ...(g.gaps ? { first: repoGateLines(g)[0] } : {}) });
+
 /** Sweep one repo. Every check runs on its own: one that throws is named in `failed`, the others still report. */
 export function sweepRepo(root: string, name: string): SweepRow | null {
   if (!readMarker(root)) return null;
@@ -99,6 +111,12 @@ export function sweepRepo(root: string, name: string): SweepRow | null {
     row.todo = { count: f.length, ...(f[0] ? { first: `${f[0].title} — ${f[0].detail}` } : {}) };
   } catch (e) {
     failed.push(`todo verify: ${(e as Error).message}`);
+  }
+  try {
+    const g = repoGates(root, name);
+    if (g) row.gates = gateCheck(g);
+  } catch (e) {
+    failed.push(`gates: ${(e as Error).message}`);
   }
   if (failed.length) row.failed = failed;
   return row;
@@ -143,7 +161,7 @@ export type RepoGateRow = RepoGates & { lines: string[]; sweep: SweepRow | null 
  * (measured 2026-10-20), all synchronous file reads — the daemon runs it in a worker so the cockpit never freezes on it.
  */
 export function repoGateRows(): RepoGateRow[] {
-  const rows: RepoGateRow[] = [];
+  const rows: RepoGateRow[] = [], gates = new Map<string, SweepCheck>();
   const swept = new Map((loadRepoSweep()?.rows ?? []).map((r) => [r.root, r]));
   for (const proj of listKnownProjects()) {
     if (!existsSync(proj.local)) continue;
@@ -152,7 +170,9 @@ export function repoGateRows(): RepoGateRow[] {
     // null = not swept yet (new repo, or the first sweep has not run) — shown as "—", never as clean. The UI labels the row
     // through i18n; `lines` keeps the English CLI text for `zemory gates`-style readers.
     rows.push(joinSweep(g, swept.get(proj.root) ?? null));
+    gates.set(proj.root, gateCheck(g));
   }
+  noteInSweep((r) => (gates.has(r.root) ? { gates: gates.get(r.root) } : {}));
   return rows;
 }
 

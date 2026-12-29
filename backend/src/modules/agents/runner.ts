@@ -7,6 +7,7 @@
  */
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { selfRepoRoot } from "../../projects.js";
 import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
@@ -20,8 +21,12 @@ const HEARTBEAT = "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryR
 const BASIS = "a claude -p run prints nothing until it ends: a beat every 60 s, 15 min with no output and no cpu = stalled";
 
 export const runLabel = (run: Pick<Run, "id">): string => `agent-${run.id}`;
-/** Where heartbeat.mjs writes the beats of a run started in `root`: that repo's state folder. */
-export const beatPath = (root: string, label: string): string => join(root, "docs", ".harness-state", "heartbeat", `${label}.beat`);
+/** Where heartbeat.mjs writes the beats of a run started in `root`: that repo's state folder, or the temp folder for a repo without one (its harness is
+ *  kept outside `docs/`; 29/12: the keeper took such a run for dead while it worked). */
+export function beatPath(root: string, label: string): string {
+  const state = join(root, "docs", ".harness-state");
+  return join(existsSync(state) ? join(state, "heartbeat") : join(tmpdir(), "zemory-heartbeat"), `${label}.beat`);
+}
 export const beatFile = (run: Pick<Run, "id" | "toRoot">): string => beatPath(run.toRoot, runLabel(run));
 
 /** A command of this CLI: a node and the script this process runs, or the packed executable itself. The name of the executable does not tell them

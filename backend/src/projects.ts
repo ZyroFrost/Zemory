@@ -86,8 +86,8 @@ export interface ProjectEntry {
   root: string;
   /** User pinned it — always visible on the tab bar. */
   pinned?: boolean;
-  /** ISO timestamp of the last visit — drives "recent" ordering. */
-  lastSeen?: string;
+  lastSeen?: string; // ISO timestamp of the last visit — drives "recent" ordering
+  removed?: boolean; // the person took it out (forgetProject): kept in the file, so a visit does not bring it back
 }
 
 export interface KnownProject extends ProjectEntry {
@@ -211,18 +211,15 @@ function write(list: ProjectEntry[]): void {
   writeFileSync(FILE, JSON.stringify({ version: 2, projects: list }, null, 2) + "\n");
 }
 
-/** Record a project root (idempotent). Refreshes `lastSeen` on every visit. */
-export function rememberProject(root: string): void {
+/** Record a project root (idempotent). Refreshes `lastSeen` on every visit. One the person took out stays out: a status or a sync run there
+ *  is no word of theirs. `back`: `zemory init` there is, and so is pinning it (the Add button). */
+export function rememberProject(root: string, back = false): void {
   if (isScratchRoot(root)) return;
-  const list = read();
-  const k = key(root);
-  const now = new Date().toISOString();
-  const hit = list.find((e) => key(e.root) === k);
-  if (hit) {
-    hit.lastSeen = now;
-  } else {
-    list.push({ root, lastSeen: now });
-  }
+  const list = read(), now = new Date().toISOString();
+  const hit = list.find((e) => key(e.root) === key(root));
+  if (hit) hit.lastSeen = now;
+  else list.push({ root, lastSeen: now });
+  if (hit && back) delete hit.removed;
   write(list);
 }
 
@@ -233,7 +230,7 @@ export function rememberProject(root: string): void {
  */
 export function listKnownProjects(): KnownProject[] {
   return read()
-    .filter((e) => isConnected(e.root))
+    .filter((e) => !e.removed && isConnected(e.root))
     .map((e) => {
       const self = isSelfRoot(e.root);
       // HARD-pinned, not reading the flag in the registry: even if the file is hand-edited to `pinned:false`
@@ -255,24 +252,23 @@ export function listKnownProjects(): KnownProject[] {
  */
 export function pinProject(root: string, pinned: boolean): boolean {
   if (isSelfRoot(root)) return false;
-  const list = read();
-  const hit = list.find((e) => key(e.root) === key(root));
+  const list = read(), hit = list.find((e) => key(e.root) === key(root));
   if (!hit) return false;
   hit.pinned = pinned;
+  if (pinned) delete hit.removed;
   write(list);
   return true;
 }
 
 /**
- * Drop a project from the picker. This only edits zemory's own list — the project
- * folder, its docs and its memory data are left untouched.
+ * Take a project out of zemory: nothing measures, syncs or repairs it any more. This only edits
+ * zemory's own list — the project folder, its docs and its memory data are left untouched.
  */
 export function forgetProject(root: string): boolean {
-  const list = read();
-  const k = key(root);
-  const next = list.filter((e) => key(e.root) !== k);
-  if (next.length === list.length) return false;
-  write(next);
+  const list = read(), hit = list.find((e) => key(e.root) === key(root) && !e.removed);
+  if (!hit) return false;
+  Object.assign(hit, { pinned: false, removed: true });
+  write(list);
   return true;
 }
 
@@ -281,8 +277,7 @@ export function forgetProject(root: string): boolean {
  * answers whether the entry exists. An entry already present for the target is kept and the old one dropped.
  */
 export function renameProject(from: string, to: string, apply = true): boolean {
-  const list = read();
-  const hit = list.find((e) => key(e.root) === key(from));
+  const list = read(), hit = list.find((e) => key(e.root) === key(from));
   if (!hit || !apply) return !!hit;
   const target = list.find((e) => key(e.root) === key(to));
   if (target) {
@@ -300,8 +295,7 @@ export function renameProject(from: string, to: string, apply = true): boolean {
  * Returns how many were removed. Advisory cleanup — never touches the folders.
  */
 export function pruneDeadProjects(): number {
-  const list = read();
-  const next = list.filter((e) => !isDeadEntry(e.root));
+  const list = read(), next = list.filter((e) => !isDeadEntry(e.root));
   if (next.length === list.length) return 0;
   write(next);
   return list.length - next.length;

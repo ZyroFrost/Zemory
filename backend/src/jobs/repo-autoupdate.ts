@@ -4,7 +4,7 @@
 // repo at a time, each in a child process so the daemon's loop never waits on it (the button runs it on the loop).
 //
 // What it never does:
-//   · a repo whose only gap is files edited by hand (`locked`) - a sync cannot settle them, a person does;
+//   · a repo whose only gap is files edited by hand (`locked`) - a sync cannot settle them, the keeper does (keeper-script.ts);
 //   · the same repo again for the same gap within RETRY_MS - a repo a sync leaves behind (a conflict) is not hammered
 //     every measure; the gap stays visible on the chip, which is the honest state;
 //   · anything while switched off (`autoRepoUpdate: false` in config.json).
@@ -46,7 +46,7 @@ export function autoUpdateTargets(stale: StaleRepo[], tried: Map<string, { gap: 
 const tried = new Map<string, { gap: string; at: number; told?: boolean }>();
 let running = false;
 
-function cliEntry(): string {
+export function cliEntry(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "..", "cli.js");
 }
 

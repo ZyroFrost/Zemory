@@ -581,7 +581,7 @@ function emptyGitDir(): string | null {
  * "once alive" evidence, making up for the first scan of a newly linked repo — when no scan has yet recorded
  * it alive. Measured 2026-09-17 on `_Warehouse_Old`: 264 paths, 1.3 s. Not git ⇒ empty.
  */
-function gitDeletedEver(root: string): Set<string> {
+export function gitDeletedEver(root: string): Set<string> {
   try {
     const r = execFileSync("git", ["log", "--no-renames", "--diff-filter=D", "--name-only", "--pretty=format:"], { windowsHide: true,
       cwd: root, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"],
