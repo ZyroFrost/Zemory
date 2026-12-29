@@ -115,9 +115,13 @@ const OS_FILE = /^(?:desktop\.ini|\.ds_store|thumbs\.db|~\$.*)$/i;
 const glob = (p: string): RegExp => new RegExp(`^${p.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`, "i");
 const SECRET = SECRET_DEFAULTS.map(glob);
 const SECRET_SAMPLE = SECRET_ALLOW_DEFAULTS.map(glob);
-/** The names every repo's guard keeps out of git, and those this repo declares of its own. */
-const isSecret = (name: string, declared: readonly string[]): boolean =>
-  !SECRET_SAMPLE.some((re) => re.test(name)) && (SECRET.some((re) => re.test(name)) || declared.some((p) => glob(p).test(name)));
+/** The names every repo's guard keeps out of git, and those this repo declares of its own: a name, or a path matched at any depth. */
+const isSecret = (segs: readonly string[], declared: readonly string[]): boolean =>
+  segs.some((name, i) => {
+    if (SECRET_SAMPLE.some((re) => re.test(name))) return false;
+    const endingHere = (p: string): string => segs.slice(Math.max(0, i + 1 - p.split("/").length), i + 1).join("/");
+    return SECRET.some((re) => re.test(name)) || declared.some((p) => glob(p).test(endingHere(p)));
+  });
 
 const HARNESS = /^(?:docs\/agent\/(?:01_LAW|02_STRUCTURE|03_SKILLS)|\.claude\/skills)\//i;
 const CONS = /^docs\/agent\/01_LAW\/_Cons\/(?:[^/]+\/)?[^/]+\/Cons(?:\.[a-z]{2})?\.md$/i;
@@ -135,7 +139,7 @@ export function repoStay(rel: string, declared: readonly string[] = []): string 
   if (!plain(rel)) return "not a plain path";
   const kept = segs.find((s) => STAY.has(s.toLowerCase()));
   if (kept) return `${kept.toLowerCase()} stays on its machine`;
-  if (segs.some((s) => isSecret(s, declared))) return "secret file";
+  if (isSecret(segs, declared)) return "secret file";
   if (/\.local\./i.test(name)) return "settings of one machine";
   if (/^attic\/harness-bak\//i.test(rel)) return "backup of a harness move";
   if (OS_FILE.test(name)) return "file of the operating system";
@@ -150,9 +154,9 @@ export function declaredSecrets(root: string): string[] {
   const hit = secretsOf.get(root);
   if (hit && Date.now() - hit.at < SECRETS_FOR_MS) return hit.names;
   const marked = readMarker(root)?.data.secretNames;
-  const names = [...(Array.isArray(marked) ? marked : []), ...consColumn(join(root, "docs", "agent"), "Cons_Gate_14_Access", "File")].filter(
-    (s): s is string => typeof s === "string" && s.trim() !== "",
-  );
+  const names = [...(Array.isArray(marked) ? marked : []), ...consColumn(join(root, "docs", "agent"), "Cons_Gate_14_Access", "File")]
+    .filter((s): s is string => typeof s === "string" && s.trim() !== "")
+    .map((s) => s.trim().replace(/\\/g, "/").replace(/^\.?\/|\/+$/g, ""));
   secretsOf.set(root, { at: Date.now(), names });
   return names;
 }
