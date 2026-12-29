@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_21_WhatEntersGit — Những thứ không bao giờ vào git
@@ -14,6 +14,7 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
 - Sắp stage hay commit một file.
 - Viết cấu hình cần mật khẩu, khoá hay chuỗi kết nối.
 - Thêm dữ liệu hay file nhị phân nặng vào repo.
+- Đưa một repo, hay một file của nó, sang máy khác.
 
 ## Phải làm gì
 1. Bí mật thật (mật khẩu · khoá · chuỗi kết nối · két · `.env`) không lên git, kể cả khi đã mã hoá.
@@ -35,6 +36,9 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
       login của két vào repo.
 4. Sang máy khác: `.env` của repo chỉ đi theo mục `secrets` của manifest deploy; `_ConfigVault` không bao giờ đi qua công cụ đồng bộ, mang bằng
    tay qua đường an toàn (một lệnh như `scp` do người dùng chạy hoặc yêu cầu chạy). Không bao giờ qua git.
+   Kênh máy-tới-máy của zemory, khi chở thư mục của một repo, không bao giờ lấy `.git` · `.env` hay file bí mật nào khác · `data/` · `exports/` ·
+   `external/` · file cơ sở dữ liệu · trạng thái của guard (`docs/.harness-state`). Repo nằm dưới `Workspace/Company/`, thuộc bộ nào cũng vậy,
+   không đi bằng kênh này cho tới khi người dùng mở đích danh repo đó. Repo nào đi đường nào: `Workspace_143_Workspace` § Đồng bộ.
 5. Dữ liệu thật (nguồn · extract · dữ liệu khách) không lên git. Repo chỉ giữ mẫu nhỏ, giả, đủ để mở sản phẩm. Chỗ đặt: slot dữ
    liệu và slot mẫu của `02_STRUCTURE`.
 6. Nhị phân nặng (`.pbix` · `.twb` · `.fig` · `.psd` · trọng số model) không commit thẳng; đi theo khai LFS trong `.gitattributes`.
@@ -66,10 +70,13 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
 - Hook của guard `hook_lfs.cjs`: `git add` hay `git commit <đường>` nêu một file nhị phân nặng (`.pbix` · `.twb` · `.fig` · `.psd` ·
   trọng số model như `.onnx` `.safetensors` `.gguf`) trong repo mà `.gitattributes` không có dòng `filter=lfs` cho đuôi đó thì bị
   chặn; lời commit trong ngoặc không bị đọc (Do 6).
+- Kênh của zemory chở gì là do mã của chính kênh quyết định; mã đó phải từ chối, cả lúc gửi lẫn lúc nhận, những thứ Do 4 giữ lại;
+  không hook nào của luật này thấy được (Do 4).
 - `_ConfigVault` nằm ngoài mọi repo nên git không thấy; ghi vào đó là ghi ra ngoài dự án (`Rule_Gate_44_RepoScope`).
 - Bí mật nằm đúng một trong hai nhà (`_ConfigVault` · `.env`) hay không là phán đoán.
 
 ## Liên kết
 - Repo khai: `Cons_Gate_14_Access` — repo khai bí mật và quyền truy cập
 - Liên quan: `ConfigVault_151_ConfigVault` — két của máy, nhà của thông tin đăng nhập
-- Thi hành: `Skill_Harness_SyncPath` — bí mật sang máy thứ hai
+- Thi hành: `Skill_Harness_SyncPath` — bí mật và repo sang máy thứ hai
+- Liên quan: `Workspace_143_Workspace` — mỗi loại repo đi đường nào
