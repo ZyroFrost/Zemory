@@ -79,6 +79,7 @@ var zCompany = (function () {
   /** The library is here, or this machine cannot draw: then the page says so, and the other view still works. */
   function begin(ok) {
     ready = ok && view.start(document.getElementById('rmCo3'), cv, function () { held = true; }) ? 1 : -1;
+    if (ready > 0 && view.back()) held = true;
     laid = false; size();
   }
 
@@ -211,7 +212,7 @@ var zCompany = (function () {
   }
 
   /** Back to the picture as it opens, after the person moved it. */
-  function whole() { held = false; aim(); wake(); }
+  function whole() { held = false; view.forget(); aim(); wake(); }
 
   return {
     feed: feed, mail: mail, papers: papers, whole: whole,

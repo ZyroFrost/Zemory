@@ -3,7 +3,7 @@
 // instanced meshes, one per part of the body, so forty people cost as much as one. three.js is fetched the first time the view is shown.
 var zCompanyScene = (function () {
   'use strict';
-  var T = null, ren = null, scene = null, cam = null, ctl = null, ground = null, parts = {}, ring = null, beam = null, drones = [], arcs = [], plan = null, W = 0, H = 0, side = 0, slid = 0, slide = 0, goal = null, stir = 0, last = 0;
+  var T = null, ren = null, scene = null, cam = null, ctl = null, ground = null, parts = {}, ring = null, beam = null, drones = [], arcs = [], plan = null, W = 0, H = 0, side = 0, slid = 0, slide = 0, goal = null, stir = 0, last = 0, from = '', later = 0;
   var SHIRT = ['#2f62ff', '#e2705f', '#2fa27c', '#9a6be0', '#d98a3a', '#2f9fb5', '#d05a92', '#6f7fb5'], HAIR = ['#2b2745', '#4a2f22', '#1d2233', '#7a5230', '#b98a4c'], SKIN = ['#f2dfcf', '#edbb93', '#d79f75', '#b77b53'];
   var SCREEN = { working: '#5c8dff', idle: '#2c4483', waiting: '#e0a42b', stuck: '#e05340', off: '#10131f' }, FACE = { '-y': 0, '+y': Math.PI, '+x': -Math.PI / 2, '-x': Math.PI / 2 };
   var TALL = 1.12, NEAR = 26, VIEW = [.56, .62, .56], mats = null; // the size of a person · how close the camera comes to one · where it looks from
@@ -34,9 +34,10 @@ var zCompanyScene = (function () {
     ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.18;
     scene = new T.Scene(); scene.fog = new T.Fog('#0d1540', 110, 230); cam = new T.PerspectiveCamera(26, 1, 1, 500);
     ctl = new T.OrbitControls(cam, input);
-    Object.assign(ctl, { enableDamping: true, dampingFactor: .1, minDistance: 12, maxDistance: 190, minPolarAngle: .2, maxPolarAngle: 1.3 });
-    ctl.addEventListener('start', function () { goal = null; stir = performance.now(); moved(); });
+    Object.assign(ctl, { enabled: false, enableDamping: true, dampingFactor: .1, minDistance: 12, maxDistance: 190, minPolarAngle: .2, maxPolarAngle: 1.3 });
+    ctl.addEventListener('start', function () { goal = null; stir = performance.now(); if (!later) from = place(); clearTimeout(later); moved(); });
     ctl.addEventListener('change', function () { if (!goal) stir = performance.now(); });
+    ctl.addEventListener('end', function () { clearTimeout(later); later = setTimeout(keep, 400); });
     mats = { cloth: new T.MeshLambertMaterial({ flatShading: true }), plain: new T.MeshBasicMaterial({ toneMapped: false }) };
     scene.add(new T.HemisphereLight('#a9b8f5', '#3a2f3a', 1.6), new T.AmbientLight('#ffc9a0', .9));
     var sun = new T.DirectionalLight('#c8d2ff', 1.5); sun.position.set(-10, 26, 14); scene.add(sun);
@@ -74,6 +75,7 @@ var zCompanyScene = (function () {
   function lay(p) {
     if (ground) drop(ground);
     drones.forEach(drop); drones = []; plan = p; ground = zCompanyBuild(T, p);
+    ctl.enabled = true; // not before: a click would hold a picture that was never aimed at anything, and it stayed empty
     arcs = p.clusters.slice(1).map(function (c) { // the way through the air to another machine
       var a = p.clusters[0], q = new T.QuadraticBezierCurve3(V(a.x, .6, a.y), V((a.x + c.x) / 2, 15, (a.y + c.y) / 2), V(c.x, .6, c.y));
       var l = new T.Line(new T.BufferGeometry().setFromPoints(q.getPoints(80)), new T.LineDashedMaterial({ color: '#ffb27a', dashSize: .6, gapSize: .4 }));
@@ -101,6 +103,19 @@ var zCompanyScene = (function () {
   /** Keep a place of the ground, [x, y], out from under the talk; none, or one in sight: the picture stands where it was. */
   function clear(p) { var q = p && side ? at(p[0], p[1], 1) : null; slide = q ? Math.max(0, Math.min(side, q[0] + slid - (W - side) + 80)) : 0; }
   function stand(t, d, dir) { cam.position.copy(t).addScaledVector(dir, d); cam.lookAt(t); cam.updateMatrixWorld(); }
+  /** The place the person turned the picture to is there again after a reload, until they ask for the whole of it. A click turns nothing and keeps nothing. */
+  function place() { return JSON.stringify(cam.position.toArray().concat(ctl.target.toArray()).map(function (v) { return Math.round(v * 100) / 100; })); }
+  function keep() {
+    if (performance.now() - stir < 400) { later = setTimeout(keep, 400); return; } // let go of, it glides on for a moment
+    later = 0; if (place() !== from) try { localStorage.setItem('co.view', place()); } catch (x) { /* it opens as a whole */ }
+  }
+  function forget() { try { localStorage.removeItem('co.view'); } catch (x) { /* none */ } }
+  function back() {
+    var v = null; try { v = JSON.parse(localStorage.getItem('co.view')); } catch (x) { /* none */ }
+    if (!Array.isArray(v) || v.length !== 6 || !v.every(isFinite)) return false;
+    cam.position.fromArray(v); ctl.target.fromArray(v, 3); cam.lookAt(ctl.target); cam.updateMatrixWorld(); goal = null;
+    return true;
+  }
   /** Where the camera sees every island. */
   function whole() {
     var dir = V(VIEW[0], VIEW[1], VIEW[2]).normalize(), t = V((plan.x0 + plan.x1) / 2, 0, (plan.y0 + plan.y1) / 2), d = 90, pos = cam.position.clone(), turn = cam.quaternion.clone(), pts = [], was = slid;
@@ -119,6 +134,7 @@ var zCompanyScene = (function () {
   /** Turn to a place of the ground, [x, y], or to the whole of it; at once, or gliding there. */
   function aim(at, jump) {
     if (!plan || !W) return;
+    clearTimeout(later); later = 0; // from here on it is not the person who moves it
     goal = at ? { t: V(at[0], .6, at[1]), d: Math.max(NEAR, NEAR * 1.1 * H / Math.max(200, W)) } : whole();
     if (jump) { ctl.target.copy(goal.t); stand(goal.t, goal.d, goal.dir || V(VIEW[0], VIEW[1], VIEW[2]).normalize()); goal = null; }
   }
@@ -202,7 +218,7 @@ var zCompanyScene = (function () {
     ren.render(scene, cam);
   }
 
-  return { load: load, start: start, look: look, lay: lay, size: size, aim: aim, clear: clear, at: at, scale: scale, draw: draw,
+  return { back: back, forget: forget, load: load, start: start, look: look, lay: lay, size: size, aim: aim, clear: clear, at: at, scale: scale, draw: draw,
     /** The camera is under way, or was turned a moment ago: the picture is wanted at once, not at the next beat. */
     busy: function () { return !!goal || slid !== slide || performance.now() - stir < 700; } };
 })();
