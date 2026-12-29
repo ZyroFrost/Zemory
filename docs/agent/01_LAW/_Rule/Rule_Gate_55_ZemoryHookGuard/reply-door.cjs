@@ -18,7 +18,7 @@ const ASK_OK = /(\bpush|đẩy|(?<![\p{L}])x[oó][áa](?![\p{L}])|\bdelete\b|\b[
 const TEMP_THING = /(?<![\p{L}])(?:file|tệp|thư mục|folder|đồ|bản) tạm(?! ứng)(?![\p{L}])|_scratch_|\bscratchpad\b|\bscratch (?:file|folder)|\btemp(?:orary)? (?:file|folder|director)/iu;
 const TEMP_DEL = /(?<![\p{L}])(?:x[oó][áa]|dọn)(?![\p{L}])|\b(?:delete|remove|clean up)\b/iu;
 const TEMP_WAITS = /(?<![\p{L}])(?:bạn|anh|chị|anh\/chị) (?:phải |có |mới )?(?:cho phép|đồng ý|duyệt|gật)(?![\p{L}])/iu;
-const TEMP_THEIRS = /(?<![\p{L}])của (?:bạn|anh|chị|phiên|repo|máy|người|phòng|ai)(?![\p{L}])|(?:không|chưa) (?:phải|rõ|biết|chắc)(?![\p{L}])|(?:không|khỏi|ko) (?:cần |phải )?(?:hỏi|xin|bạn|anh|chị)(?![\p{L}])|(?<![\p{L}])tự (?:x[oó][áa]|dọn)|\b(?:not mine|another session|without asking)\b/iu;
+const TEMP_THEIRS = /(?<![\p{L}])của (?:bạn|anh|chị|phiên|repo|máy|người|phòng|ai)(?![\p{L}])|(?:không|chưa) (?:phải|rõ|biết|chắc)(?![\p{L}])|(?:không|khỏi|ko) (?:(?:cần |phải )?(?:hỏi|xin)|cần (?:bạn|anh|chị))(?![\p{L}])|(?<![\p{L}])tự (?:x[oó][áa]|dọn)|\b(?:not mine|another session|without asking)\b/iu;
 const prose = (s) => s.replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l));
 function replyVocab(text) {
     const prose = text.replace(/```[\s\S]*?```/g, "");
@@ -72,7 +72,7 @@ function replyTempAsk(reply) {
     const said = (l) => l.replace(/"[^"\n]*"|\u201c[^\u201d\n]*\u201d/g, "");
     const bad = prose(reply).filter((l) => {
         const o = said(l), words = o.replace(/`[^`\n]*`/g, "");
-        return TEMP_THING.test(o) && TEMP_DEL.test(words) && (ASKING.test(words) || TEMP_WAITS.test(words)) && !TEMP_THEIRS.test(words);
+        return TEMP_THING.test(o) && TEMP_DEL.test(words) && (ASKING.test(words.replace(/ (?:bạn|anh|chị)(?=\s*\?)/giu, "")) || TEMP_WAITS.test(words)) && !TEMP_THEIRS.test(words);
     });
     if (!bad.length)
         return null;
