@@ -13,6 +13,8 @@ status: written
   `channel-quarantine/` before they are cut (`memory/channel-tail.ts`).
 - `data/state/accounts/` — the register of agent accounts and the usage log (append-only); `_ConfigVault/zemory/credentials/accounts/` —
   the token of each account (`plan/42`).
+- `Workspace\Personal\<group>\<repo>` of a personal repo that is not on GitHub: files received from the person's other machine, over the
+  zemory channel (`plan/24` §9.12).
 
 ## Structure changes only through
 The migration functions of `backend/src/memory/db.ts`, run when GM is opened; tables are never changed by hand.

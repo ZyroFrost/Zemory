@@ -12,6 +12,7 @@ lang: vi
   `channel-quarantine/` của máy rồi mới cắt (`memory/channel-tail.ts`).
 - `data/state/accounts/` — sổ tài khoản agent và nhật ký mức dùng (chỉ ghi thêm); `_ConfigVault/zemory/credentials/accounts/` —
   token của từng tài khoản (`plan/42`).
+- `Workspace\Personal\<nhóm>\<repo>` của repo cá nhân không có GitHub: file nhận từ máy kia của bạn, qua kênh Zemory (`plan/24` §9.12).
 
 ## Đổi cấu trúc chỉ qua
 Hàm migration của `backend/src/memory/db.ts`, chạy lúc mở GM; không sửa bảng bằng tay.
