@@ -5,7 +5,8 @@ var zInfo = (function () {
   'use strict';
   var EVERY = 15000, QUOTA = 60000, NEAR = 95, // the ring shows the figures at any time: only a quota about to run out is said
     MODES = ['manual', 'accept edits', 'plan', 'auto'], LOOSE = 'bypass permissions', PIC = { manual: 'hand', 'accept edits': 'code', plan: 'plan', auto: 'bolt', 'bypass permissions': 'shieldOff' },
-    BASE = { model: ['Opus 5.6', 'Fable 5.2', 'Sonnet 5.6', 'Haiku 5.5'], effort: ['low', 'medium', 'high', 'xhigh', 'max'] }; // until the machine has told its own: a list never opens empty
+    BASE = { model: ['Opus 5.6', 'Fable 5.2', 'Sonnet 5.6', 'Haiku 5.5'], older: ['Opus 5.5', 'Sonnet 5.5', 'Fable 5.1', 'Haiku 4.5', 'Sonnet 5', 'Opus 5', 'Fable 5', 'Opus 4.8', 'Opus 4.7', 'Opus 4.6', 'Sonnet 4.6'],
+      few: { 'Haiku 4.5': [] }, effort: ['low', 'medium', 'high', 'xhigh', 'max'] }; // until the machine has told its own: a list never opens empty
   var sid = '', view = null, facts = {}, set = {}, open = '', quota = null, readAt = 0, quotaAt = 0, last = {}, hushed = kept(), rested = true;
   var going = null, drag = false, aim = '', aimed = 0, modes = {}; // what is being set · the slider is held · the mode Shift+Tab stands on · the mode last seen of each session
   function kept() { try { return localStorage.getItem('ri.hushed') || ''; } catch (x) { return ''; } }
@@ -20,7 +21,7 @@ var zInfo = (function () {
     var s = sid;
     if (!s || Date.now() - readAt < EVERY) return;
     readAt = Date.now();
-    zGet(zLive.url(s, '/chat/facts?session=' + encodeURIComponent(s))).then(function (r) { if (s !== sid || !r || !r.ok) return;
+    zGet(zLive.url(s, '/chat/facts?session=' + encodeURIComponent(s))).then(function (r) { if (s !== sid || !r || !(r.ok || r.choices)) return; // a session with no answer yet has its choices all the same
       facts = r;
       Object.keys(r.done || {}).forEach(function (k) { if (!set[s + k] || set[s + k].at < r.done[k].at) set[s + k] = r.done[k]; });
       if (r.failed) zToast(t('ri.' + r.failed.what) + ': ' + why(r.failed.why), 'warn');
@@ -40,6 +41,12 @@ var zInfo = (function () {
   function stop(what) { return view.far ? 'far' : what === 'mode' && window.ZB ? 'phone' : ''; }
   function free(mode) { return String(mode || '').indexOf('bypass') >= 0; }
   function later(what) { return (facts.later || {})[what] || ''; }
+  /** What the machine of this session offers; one of an older build tells the newest models alone. */
+  function offered() { var c = facts.choices || {}; return Object.assign({}, c.model ? { older: [], few: {} } : BASE, c); }
+  /** The levels of the model picked, or in use: an older one has fewer, or none. */
+  function levels() { var c = offered(); return c.few[later('model') || (going && going.what === 'model' && going.to) || now('model')] || c.effort; }
+  /** A level that model lacks runs as the next lower one it has, as Claude Code does it. */
+  function fit(level) { var all = offered().effort; return levels().filter(function (x) { return all.indexOf(x) <= all.indexOf(level); }).pop() || ''; }
   /** The modes this session can walk through; the loose one only where it was seen in it, as Claude Code itself offers it. */
   function ring_() {
     var seen = [], m = modes[sid] || '';
@@ -48,26 +55,27 @@ var zInfo = (function () {
     var l = MODES.concat(seen.indexOf(sid) >= 0 ? [LOOSE] : []);
     return l.concat(m && l.indexOf(m) < 0 ? [m] : []);
   }
-  function row(what, name, on) {
-    var mode = what === 'mode', n = note(mode ? 'ri.d_' + name.replace(/ /g, '_') : 'ri.n_' + name.split(' ')[0].toLowerCase());
+  function row(what, name, on, bare) {
+    var mode = what === 'mode', n = bare ? '' : note(mode ? 'ri.d_' + name.replace(/ /g, '_') : 'ri.n_' + name.split(' ')[0].toLowerCase());
     return '<button class="ri-o pick" role="option" aria-selected="' + on + '" data-ri-to="' + esc(name) + '">' + (mode ? ZICON[PIC[name] || 'shield'] : '') + '<span class="ri-w"><b>' + esc(mode ? modeName(name) : name) + '</b>' + (n ? '<span class="muted">' + esc(n) + '</span>' : '') + '</span>' + (on ? ZICON.done : '') + '</button>';
   }
-  /** How hard it thinks, on a line to drag or click. */
+  /** How hard it thinks, on a line to drag or click; nothing for a model that has no levels. */
   function effort() {
-    var l = (facts.choices || BASE).effort, cur = later('effort') || now('effort');
-    return '<label class="ri-eff"><span>' + esc(t('ri.effort')) + ' <small>' + esc(cur) + '</small></span><input type="range" min="0" max="' + (l.length - 1) + '" step="1" value="' + Math.max(0, l.indexOf(cur)) + '" aria-valuetext="' + esc(cur) + '" data-ri-eff></label>';
+    var l = levels(), cur = fit(later('effort') || now('effort'));
+    return !l.length ? '' : '<label class="ri-eff"><span>' + esc(t('ri.effort')) + ' <small>' + esc(cur) + '</small></span><input type="range" min="0" max="' + (l.length - 1) + '" step="1" value="' + Math.max(0, l.indexOf(cur)) + '" aria-valuetext="' + esc(cur) + '" data-ri-eff></label>';
   }
   function pop(what, head, key, body) {
-    return '<span class="zpop ri-pop" role="dialog" aria-label="' + esc(head) + '"><span class="ri-h"><b>' + esc(head) + '</b><span class="muted">' + esc(key) + '</span></span>' + (view.state !== 'idle' ? '<span class="muted ri-tip">' + esc(t(view.asleep ? 'ri.sleepTip' : 'ri.laterTip')) + '</span>' : '') + '<span class="ri-list" role="listbox" aria-label="' + esc(head) + '">' + body + '</span>' + effort() + '</span>';
+    return '<span class="zpop ri-pop ri-pick" role="dialog" aria-label="' + esc(head) + '"><span class="ri-h"><b>' + esc(head) + '</b><span class="muted">' + esc(key) + '</span></span>' + (view.state !== 'idle' ? '<span class="muted ri-tip">' + esc(t(view.asleep ? 'ri.sleepTip' : 'ri.laterTip')) + '</span>' : '') + '<span class="ri-list" role="listbox" aria-label="' + esc(head) + '">' + body + '</span>' + effort() + '</span>';
   }
   function pill(what, text, extra, tip, more) {
     return '<button class="ri-b ' + what + (more || '') + '" data-ri="' + what + '" aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + text + (extra ? '<span class="ri-next">→ ' + esc(extra) + '</span>' : '') + '</button>';
   }
   /** Model and effort are one button. */
   function model() {
-    var to = going && going.what, m = to === 'model' ? going.to : now('model'), e = to === 'effort' ? going.to : now('effort'), next = [later('model'), later('effort')].filter(Boolean).join(' '), on = later('model') || m;
+    var to = going && going.what, m = to === 'model' ? going.to : now('model'), e = fit(to === 'effort' ? going.to : now('effort')), next = [later('model'), later('effort')].filter(Boolean).join(' '), on = later('model') || m, c = offered();
+    function rows(names, bare) { return names.map(function (n) { return row('model', n, n === on, bare); }).join(''); }
     return '<span class="ri-c">' + pill('model', '<span>' + esc(m || t('ri.model')) + '</span>' + (e ? '<span class="ri-e">' + esc(e) + '</span>' : ''), next, t('ri.pick') + (m ? ' (' + m + (e ? ' · ' + e : '') + ')' : '')) +
-      (open === 'model' ? pop('model', t('ri.pick'), '', (facts.choices || BASE).model.map(function (n) { return row('model', n, n === on); }).join('')) : '') + '</span>';
+      (open === 'model' ? pop('model', t('ri.pick'), '', rows(c.model) + (c.older.length ? '<span class="ri-old" role="group" aria-label="' + esc(t('ri.older')) + '">' + rows(c.older, true) + '</span>' : '')) : '') + '</span>';
   }
   function mode() {
     var m = aim || (going && going.what === 'mode' ? going.to : modes[sid]), next = aim ? '' : later('mode'), on = aim || next || m;
@@ -84,9 +92,10 @@ var zInfo = (function () {
   }
   function put(id, h) { // nothing moved: a list that is open stays under the pointer
     if (h === last[id] || drag) return;
-    var a = document.activeElement, box = el(id), was = a && box.contains(a) ? (a.dataset.riEff != null ? '[data-ri-eff]' : a.dataset.riTo ? '[data-ri-to="' + a.dataset.riTo + '"]' : '[data-ri]') : '';
+    var a = document.activeElement, box = el(id), list = box.querySelector('.ri-list'), top = list && list.scrollTop, was = a && box.contains(a) ? (a.dataset.riEff != null ? '[data-ri-eff]' : a.dataset.riTo ? '[data-ri-to="' + a.dataset.riTo + '"]' : '[data-ri]') : '';
     box.innerHTML = last[id] = h;
-    if (was && (a = box.querySelector(was))) a.focus();
+    if ((list = box.querySelector('.ri-list'))) { if (top != null) list.scrollTop = top; else if ((a = list.querySelector('[aria-selected="true"]'))) a.scrollIntoView({ block: 'nearest' }); } // it opens at what is on, and stays where it was scrolled to
+    if (was && (a = box.querySelector(was))) a.focus({ preventScroll: true });
   }
   /** The quotas this session draws on: one of another model ("7d · Fable") is not its own. */
   function mine() { return (quota || []).filter(function (w) { var of_ = w.name.split(' · ')[1]; return !of_ || now('model').toLowerCase().indexOf(of_.toLowerCase()) === 0; }); }
@@ -156,9 +165,9 @@ var zInfo = (function () {
   document.addEventListener('pointerup', function () { drag = false; }, true);
   document.addEventListener('input', function (e) {
     var d = e.target.dataset; if (!d || d.riEff == null) return;
-    var n = (facts.choices || BASE).effort[e.target.value]; e.target.closest('.ri-eff').querySelector('small').textContent = n; e.target.setAttribute('aria-valuetext', n);
+    var n = levels()[e.target.value]; e.target.closest('.ri-eff').querySelector('small').textContent = n; e.target.setAttribute('aria-valuetext', n);
   });
-  document.addEventListener('change', function (e) { var d = e.target.dataset; if (d && d.riEff != null) { drag = false; pick('effort', (facts.choices || BASE).effort[e.target.value]); } });
+  document.addEventListener('change', function (e) { var d = e.target.dataset; if (d && d.riEff != null) { drag = false; pick('effort', levels()[e.target.value]); } });
   return {
     /** The slider, for the menu of actions too. */
     effort: effort,
