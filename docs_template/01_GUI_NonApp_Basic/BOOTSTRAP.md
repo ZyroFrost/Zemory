@@ -79,8 +79,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 41 | `.claude/skills/harness-structure/references/conventions.md` | 151 |
 | 42 | `.claude/skills/harness-structure/references/conventions.vi.md` | 151 |
 | 43 | `.claude/skills/harness-structure/scripts/check_structure.py` | 248 |
-| 44 | `.claude/skills/harness-sync-path/SKILL.md` | 112 |
-| 45 | `.claude/skills/harness-sync-path/Skill_Harness_SyncPath.vi.md` | 106 |
+| 44 | `.claude/skills/harness-sync-path/SKILL.md` | 113 |
+| 45 | `.claude/skills/harness-sync-path/Skill_Harness_SyncPath.vi.md` | 107 |
 | 46 | `.claude/skills/pbi-base/SKILL.md` | 65 |
 | 47 | `.claude/skills/pbi-base/Skill_PBI_Base.vi.md` | 58 |
 | 48 | `.claude/skills/pbi-base/references/design.md` | 220 |
@@ -246,8 +246,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 208 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md` | 73 |
 | 209 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.vi.md` | 66 |
 | 210 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/gate.json` | 24 |
-| 211 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 85 |
-| 212 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 75 |
+| 211 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 92 |
+| 212 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 82 |
 | 213 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/gate.json` | 91 |
 | 214 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 96 |
 | 215 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 87 |
@@ -483,10 +483,10 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 445 | `docs/agent/03_SKILLS/Skill_Harness_Structure/references/conventions.md` | 151 |
 | 446 | `docs/agent/03_SKILLS/Skill_Harness_Structure/references/conventions.vi.md` | 151 |
 | 447 | `docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py` | 248 |
-| 448 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Claude/harness-sync-path/SKILL.md` | 112 |
-| 449 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Claude/harness-sync-path/Skill_Harness_SyncPath.vi.md` | 106 |
-| 450 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md` | 112 |
-| 451 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.vi.md` | 106 |
+| 448 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Claude/harness-sync-path/SKILL.md` | 113 |
+| 449 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Claude/harness-sync-path/Skill_Harness_SyncPath.vi.md` | 107 |
+| 450 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md` | 113 |
+| 451 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.vi.md` | 107 |
 | 452 | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/gate.json` | 32 |
 | 453 | `docs/agent/03_SKILLS/Skill_PBI_Base/Claude/pbi-base/SKILL.md` | 65 |
 | 454 | `docs/agent/03_SKILLS/Skill_PBI_Base/Claude/pbi-base/Skill_PBI_Base.vi.md` | 58 |

@@ -1,7 +1,7 @@
 ---
 id: Slot_143
 name: workspace
-version: 5
+version: 6
 path: Workspace/
 scope: layout
 ---
@@ -37,8 +37,19 @@ Workspace\
 
 ## Sync
 
-`Workspace\` is not synced as a block. Each repo goes its own way: git for code · Syncthing for shared data folders (`_Glossary\`)
-· the zemory channel for harness docs.
+`Workspace\` is not synced as a block. Each repo goes to the owner's other machines its own way, by region and kind:
+
+| repo | way to another machine |
+|---|---|
+| `Personal\`, an APP repo (code) | its git remote |
+| `Personal\`, a NON-APP repo (kit 02 · 03) | the machine-to-machine channel of zemory, with no setting per repo; `zemory` on both machines must be a version that carries repos |
+| `Company\`, every repo, a NON-APP one included | does not travel by that channel; only the owner's word naming one repo opens it, and the channel's code refuses it until then. A deploy to a server keeps its own way (`Skill_Task_VmAutomation`) |
+| `External\` | cloned again from its source |
+
+- Never carried by the channel: the list of `Rule_Gate_21_WhatEntersGit` Do 4. The harness copies made from HS are not carried either: each
+  machine builds them with `zemory sync`. What the repo wrote itself travels: its `Cons.md` files, its own articles and skills.
+- One file changed on both machines: changes in separate places are merged; changes in the same place stop that file and ask the owner.
+- Shared data folders that are no repo (`_Glossary\`): Syncthing. The harness docs of zemory itself: the channel.
 
 ## Check
 

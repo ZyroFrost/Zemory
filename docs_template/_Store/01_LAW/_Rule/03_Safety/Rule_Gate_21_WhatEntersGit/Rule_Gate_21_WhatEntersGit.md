@@ -2,10 +2,10 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 23
+version: 24
 kind: action
 code: 03_Safety
-checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep]
+checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep, Rule_Gate_01_DoneMeansRun, Workspace_143_Workspace, Skill_Harness_SyncPath]
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
@@ -19,6 +19,7 @@ that repo's `.env` — the repo's ONE private home.
 - About to stage or commit a file.
 - Writing a setting that needs a password, key or connection string.
 - Adding data or a heavy binary file to the repo.
+- Carrying a repo, or a file of it, to another machine.
 
 ## Do
 1. Real secrets (password · key · connection string · vault · `.env`) never go into git, encrypted or not.
@@ -41,6 +42,9 @@ that repo's `.env` — the repo's ONE private home.
       vault login inside a repo.
 4. To another machine: a repo's `.env` is carried only as the `secrets` of a deploy manifest; `_ConfigVault` is never carried by a sync tool and
    goes by hand over a safe path (a command such as `scp` that the person runs or asks for). Never through git.
+   The machine-to-machine channel of zemory, when it carries a repo's folder, never takes `.git` · `.env` or any other secret file · `data/` ·
+   `exports/` · `external/` · a database file · the guard's state (`docs/.harness-state`). A repo under `Workspace/Company/`, whatever its
+   kit, never travels by it until the person opens that repo by name. Which repo goes which way: `Workspace_143_Workspace` § Sync.
 5. Real data (sources · extracts · customer data) never goes into git. The repo keeps only small fake samples, enough to open the
    product. Where: the data and sample slots of `02_STRUCTURE`.
 6. Heavy binaries (`.pbix` · `.twb` · `.fig` · `.psd` · model weights) are not committed directly; they follow the LFS lines in
@@ -75,10 +79,13 @@ that repo's `.env` — the repo's ONE private home.
 - Guard hook `hook_lfs.cjs`: a `git add` or `git commit <paths>` naming a heavy binary (`.pbix` · `.twb` · `.fig` · `.psd` ·
   model weights such as `.onnx` `.safetensors` `.gguf`) in a repo whose `.gitattributes` has no `filter=lfs` line for that
   extension is blocked; a quoted commit message is not read (Do 6).
+- What the channel of zemory carries is decided by the channel's own code, which must refuse, on sending and on receiving, what Do 4
+  keeps back; no hook of this law sees it (Do 4).
 - `_ConfigVault` is outside every repo, so git never sees it; writing there is a write outside the project (`Rule_Gate_44_RepoScope`).
 - Whether a secret sits in the right one of the two homes (`_ConfigVault` · `.env`) is judgment.
 
 ## Links
 - Repo declares: `Cons_Gate_14_Access` — the repo declares its secrets and access
 - Related: `ConfigVault_151_ConfigVault` — the machine's vault, home of logins
-- Implements: `Skill_Harness_SyncPath` — secrets to a second machine
+- Implements: `Skill_Harness_SyncPath` — secrets and repos to a second machine
+- Related: `Workspace_143_Workspace` — which way each kind of repo goes

@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Workspace_143_Workspace workspace — code, repo và việc cho tổ chức
@@ -34,8 +34,19 @@ Workspace\
 
 ## Đồng bộ
 
-`Workspace\` không đồng bộ nguyên khối. Mỗi repo tự đi đường của nó: git cho mã · Syncthing cho thư mục dữ liệu chung (`_Glossary\`)
-· kênh zemory cho tài liệu harness.
+`Workspace\` không đồng bộ nguyên khối. Mỗi repo sang máy khác của chủ máy theo đường của nó, tuỳ vùng và loại:
+
+| repo | đường sang máy khác |
+|---|---|
+| `Personal\`, repo APP (mã) | git remote của nó |
+| `Personal\`, repo NON-APP (bộ 02 · 03) | kênh máy-tới-máy của zemory, không phải cài đặt từng repo; `zemory` ở cả hai máy phải là bản biết chở repo |
+| `Company\`, mọi repo, kể cả NON-APP | không đi bằng kênh đó; chỉ lời chủ máy nêu đích danh một repo mới mở được nó, và mã của kênh từ chối nó cho tới lúc đó. Việc triển khai lên máy chủ giữ đường riêng (`Skill_Task_VmAutomation`) |
+| `External\` | clone lại từ nguồn |
+
+- Kênh không bao giờ chở: danh sách ở `Rule_Gate_21_WhatEntersGit` Do 4. Bản harness chép từ HS cũng không chở: mỗi máy tự dựng bằng
+  `zemory sync`. Thứ repo tự viết thì đi: các file `Cons.md`, điều và skill riêng của nó.
+- Một file bị sửa ở cả hai máy: sửa khác chỗ thì gộp; sửa cùng chỗ thì dừng file đó và hỏi chủ máy.
+- Thư mục dữ liệu chung không phải repo (`_Glossary\`): Syncthing. Tài liệu harness của chính zemory: kênh zemory.
 
 ## Phép kiểm
 

@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 
@@ -23,6 +23,7 @@ việc chưa xong, dù code chạy.
 |---|---|---|
 | **git** | mã nguồn · docs · template · hook · cấu hình mặc định | **cấm mọi data/bí mật** (`Rule_Gate_21_WhatEntersGit`) |
 | **gói mã hoá** (vd `.enc`) | kho dữ liệu thật | không bao giờ qua git; không để kho dữ liệu SỐNG trong thư mục đồng bộ đám mây |
+| **kênh zemory** (máy tới máy) | file của repo NON-APP cá nhân, khi bản zemory đang cài đã biết chở repo | repo nào: `Workspace_143_Workspace` § Đồng bộ · không bao giờ lấy gì: `Rule_Gate_21_WhatEntersGit` Do 4 · chứng minh bằng số file và hash khớp ở hai máy |
 | **người mang tay** | chìa · mật khẩu | không git, không đám mây, không in ra màn hình |
 | **dựng lại tại máy đích** | lớp dẫn xuất rẻ · output build (`dist/`) · cache | phải ghi rõ **lệnh dựng** và **giá** (bao lâu) |
 | **tải lúc chạy** | model weight · asset nặng | không commit — nhớ nó có thể cần cả lúc DÙNG/TRUY VẤN, không chỉ lúc dựng |

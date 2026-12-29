@@ -2,7 +2,7 @@
 id: Skill_Harness_SyncPath
 aka: sync-path
 name: harness-sync-path
-version: 19
+version: 20
 type: process
 description: Declare and PROVE how every new artifact reaches a second machine - code, data layer, derived index, secret, model, config. Run before calling any build "done", when adding a new storage or index layer, when handing a repo to another PC, or when something works on one machine but not the other. Vietnamese triggers - "đồng bộ 2 máy", "máy thứ hai", "bàn giao máy mới", "pull về máy kia", "kẹt giữa 2 máy", "sync đa máy", "máy kia chạy được chưa".
 ---
@@ -27,6 +27,7 @@ the work is not done, even if the code runs.
 |---|---|---|
 | **git** | source code · docs · templates · hooks · default config | **no data/secret of any kind** (`Rule_Gate_21_WhatEntersGit`) |
 | **encrypted package** (e.g. `.enc`) | the real data store | never through git; never keep the LIVE data store inside a cloud-synced folder |
+| **the zemory channel** (machine to machine) | the files of a personal NON-APP repo, once the installed zemory carries repos | which repos: `Workspace_143_Workspace` § Sync · what is never taken: `Rule_Gate_21_WhatEntersGit` Do 4 · proved by the same file count and hashes on both machines |
 | **carried by hand** | keys · passwords | not git, not the cloud, never printed on screen |
 | **rebuilt on the target machine** | cheap derived layers · build output (`dist/`) · cache | must state the **build command** and the **cost** (how long) |
 | **downloaded at run time** | model weights · heavy assets | not committed — remember it may be needed at USE/QUERY time too, not only at build time |
