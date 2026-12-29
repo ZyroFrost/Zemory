@@ -63,9 +63,11 @@
   item that would (a notification about the home page) gets the action it means (open that app, turn that card) or none.
   [real-actions]
 - **Every data table keeps column resize,** both ways: a visible `col-resize` handle per header cell in list view; the widths
-  are a UI setting of the person. A resizable table lays out by its set widths (`table-layout: fixed`, text longer than its
-  column ending in "…"), so a column narrows as well as it widens, down to its longest word - the automatic layout keeps a
-  column as wide as its longest line. Widths no one set follow the content: headers and short words whole on one line, the longest
+  are a UI setting of the person. A resizable table lays out by its set widths (`table-layout: fixed`), so a column narrows as
+  well as it widens: a hand pushes it in down to 48 px, under its longest word, and its words then wrap - inside a word where one is
+  longer than the column, a figure kept on one line too - never cut (v159, shell 1.85.9: `data-tight` on the table names such a
+  column); the widths a person set stay as set, longer rows, a larger text and a wider frame never take them back; the press
+  that ends a drag never sorts. The automatic layout keeps every word whole: a column as wide as its longest line. Widths no one set follow the content: headers and short words whole on one line, the longest
   text takes the room left. A dragged edge moves room between its two sides only: pulled right, the columns after it give the
   room they do not use first, then narrow; pulled left, the column after it takes the room; no other column grows, and with
   nothing left to give the table scrolls sideways (v144, shell 1.78.0). Widths are measured on the layout (`offsetWidth`), never the painted page (a page rising in is scaled);
