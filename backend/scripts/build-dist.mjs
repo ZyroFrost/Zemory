@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertNotRunning, retryOnLock } from "./clean.mjs";
+import { staleNumber } from "./version-gate.mjs";
 
 /** What tsc makes: only these kinds are ever removed from dist/ as stale. The exe, its stamp and build.json are kept. */
 const TSC_KIND = /\.(js|d\.ts)$/i;
@@ -25,8 +26,10 @@ const walk = (dir, base = dir, out = []) => {
 const same = (a, b) => { try { return readFileSync(a).equals(readFileSync(b)); } catch { return false; } };
 
 /** Bring `dist` up to `next`: copy each new or changed file over its old one, then remove the tsc files `next` no longer has
- *  and the folders they leave empty. A file is replaced in place, never removed first. */
+ *  and the folders they leave empty. A file is replaced in place, never removed first. New code under an old number is refused: the app starts from here. */
 export function syncDist(next, dist) {
+  const why = staleNumber(dirname(resolve(dist)));
+  if (why) throw new Error(why);
   const made = walk(next);
   const have = new Set(made);
   let copied = 0, removed = 0;
@@ -50,7 +53,8 @@ export function syncDist(next, dist) {
 
 function main() {
   const root = fileURLToPath(new URL("../..", import.meta.url));
-  const dist = join(root, "dist");
+  const dist = join(root, "dist"), stale = staleNumber(root);
+  if (stale) { console.error(`build-dist: ${stale}`); process.exit(1); }
   // the same refusal as clean: a daemon running from dist/zemory.exe holds it, and the exe step after this would fail
   retryOnLock(() => assertNotRunning(join(dist, "zemory.exe")));
   const next = join(tmpdir(), `zemory-dist-next-${process.pid}`);
