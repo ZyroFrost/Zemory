@@ -7,8 +7,8 @@
 // version and which content hash it was assembled from. That line is what lets an update tell "untouched since assembly"
 // (replace) from "edited here" (three-way merge per file) without guessing.
 //
-// A part never carries the `<PROJECT>` placeholder: the copy in a repo is byte-identical to the part, so "untouched" is a hash
-// comparison and needs no history. The project name lives only in a kit's own files (AGENTS.md …).
+// A part never carries the `<PROJECT>` placeholder: the copy in a repo is the part word for word (its harness paths read `atHome`), so "untouched" is a
+// hash comparison and needs no history. The project name lives only in a kit's own files (AGENTS.md …).
 //
 // Reading never writes; `applyAssembly` is the only writer and takes a plan made by `planAssembly`.
 import { createHash } from "node:crypto";
@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { merge3 } from "./standard.js";
-import { archiveDirOf } from "../core/config.js";
+import { archiveDirOf } from "../core/config.js"; import { ADAPT_HEAD, atHome, filesAtHome } from "./adapt.js";
 import { relinkFrom } from "./relink.js"; import { slotRuleFailures } from "./slot-forbid.js";
 import { CONS_CHAPTERS, CONS_REPO_FILE, isConsRepoFile, HOST_KIND, PART_FILE, PART_FIXED_FILES, PART_FOLDERS, PART_WORD, RULE_CODES, LEDGER, LEDGER_NAMES, LEGACY_LEDGER, LEGACY_SETS, LEGACY_SHELF, SHELF, TOOL_FORCED_NAMES, citationKey, enforcementOf, keyOf, legacyKey, parsePartName, parseSetName, promptMatches, slotArea } from "./harness-names.js";
 import { viName } from "./vi-name-judge.js";
@@ -426,8 +426,8 @@ function readPartFilesFresh(dir: string, main?: string): Map<string, string> {
 }
 
 /** `drop`: the files a target does not carry (`AssemblyTarget.drop`), so the hash equals what a copy there was stamped with. */
-export function partHash(dir: string, shelf: Shelf, main = MAIN_FILE[shelf], drop?: RegExp): string {
-  return hashFiles(dropFiles(readPartFiles(dir, main), main, drop), main);
+export function partHash(dir: string, shelf: Shelf, main = MAIN_FILE[shelf], drop?: RegExp, home?: string): string {
+  return hashFiles(filesAtHome(dropFiles(readPartFiles(dir, main), main, drop), home), main);
 }
 
 function dropFiles(files: Map<string, string>, main: string, drop?: RegExp): Map<string, string> {
@@ -682,7 +682,7 @@ export interface Kit {
    * Custom slots (plan/31 §1b): slots of HS added on top of the ones the structure lists, by bare name
    * (`Docs_200_Notes`). Only ever ADDED - a frame slot is never removed or replaced through this.
    */
-  slots?: string[];
+  slots?: string[]; adapt?: boolean; // adapt: the set as a repo with a tree of its own takes it (`adaptKit`), with no outer structure
 }
 
 /** The cluster of a kit's structure (`Struc_Repo_App` → `App`): what a rule's `applies` is matched against. */
@@ -781,41 +781,40 @@ function seedSource(src: string, rel: string, tier: Kit["tier"]): string {
   return existsSync(variant) ? variant : join(src, rel);
 }
 
-export function seedFiles(kit: Kit, parts: Part[], repoRoot: string, projectName: string, storeDir = STORE_DIR, agentDir?: string): string[] {
-  const fill = seedFill(kit, parts, projectName, storeDir);
+export function seedFiles(kit: Kit, parts: Part[], repoRoot: string, projectName: string, storeDir = STORE_DIR, agentDir?: string, home?: string): string[] {
+  const fill = seedFill(kit, parts, projectName, storeDir, home);
   const added: string[] = [];
   for (const slot of parts.filter((p) => p.shelf === SHELF.structure && !isStructureFolder(p.folder))) {
     const src = join(slot.dir, SEED_DIR);
     if (!existsSync(src)) continue;
     for (const rel of seedList(src).filter((r) => !TIER_VARIANT.test(r))) {
-      const dst = join(repoRoot, rel);
+      const to = atHome(rel, home), dst = join(repoRoot, to);
       if (existsSync(dst)) continue;
       mkdirSync(dirname(dst), { recursive: true });
-      const eol = "\n";
-      writeFileSync(dst, fill(readFileSync(seedSource(src, rel, kit.tier), "utf8").replace(/\r\n/g, eol)));
-      added.push(rel);
+      writeFileSync(dst, fill(readFileSync(seedSource(src, rel, kit.tier), "utf8").replace(/\r\n/g, "\n")));
+      added.push(to);
     }
   }
   return seedShelfFiles(fill, repoRoot, storeDir, agentDir, added);
 }
 
 /** The seed of a repo file as this set writes it (placeholders filled), or null when no slot of the set seeds it. */
-export function seedTextOf(rel: string, kit: Kit, parts: Part[], projectName: string, storeDir = STORE_DIR): string | null {
+export function seedTextOf(rel: string, kit: Kit, parts: Part[], projectName: string, storeDir = STORE_DIR, home?: string): string | null {
   for (const slot of parts.filter((p) => p.shelf === SHELF.structure && !isStructureFolder(p.folder))) {
     const src = join(slot.dir, SEED_DIR);
-    if (existsSync(join(src, rel))) return seedFill(kit, parts, projectName, storeDir)(readFileSync(seedSource(src, rel, kit.tier), "utf8").replace(/\r\n/g, "\n"));
+    if (existsSync(join(src, rel))) return seedFill(kit, parts, projectName, storeDir, home)(readFileSync(seedSource(src, rel, kit.tier), "utf8").replace(/\r\n/g, "\n"));
   }
   return null;
 }
 
 /** The placeholder filler of a set's seeds: project, tool address, structure header values, skill trigger rows. */
-function seedFill(kit: Kit, parts: Part[], projectName: string, storeDir: string): (text: string) => string {
+function seedFill(kit: Kit, parts: Part[], projectName: string, storeDir: string, home?: string): (text: string) => string {
   const source = readSource(storeDir);
-  const struc = parts.find((p) => p.shelf === SHELF.structure && isStructureFolder(p.folder));
-  const m = (k: string): string => String(struc?.meta[k] ?? "");
+  const head: Record<string, unknown> | undefined = kit.adapt ? ADAPT_HEAD : parts.find((p) => p.shelf === SHELF.structure && isStructureFolder(p.folder))?.meta;
+  const m = (k: string): string => String(head?.[k] ?? "");
   // the command that assembles this structure where zemory is installed: the Memory set of the same structure — the set
   // being assembled counts too (its own folder has no parts yet the first time, so the scan cannot see it)
-  const kits = [...readKits(storeDir).filter((k) => k.name !== kit.name), kit]
+  const kits = kit.adapt ? ADAPT_HEAD.kits : [...readKits(storeDir).filter((k) => k.name !== kit.name), kit]
     .filter((k) => k.status === "built" && k.structure === kit.structure && k.tier === "Memory")
     .sort((a, b) => a.no.localeCompare(b.no))
     .map((k) => `\`zemory init --kit ${k.no}\``)
@@ -826,8 +825,8 @@ function seedFill(kit: Kit, parts: Part[], projectName: string, storeDir: string
     .filter(([t]) => typeof t === "string" && t)
     .map(([t, host]) => `| ${t} | \`.claude/skills/${host}/SKILL.md\` |`)
     .join("\n");
-  const fill = (text: string): string =>
-    text
+  return (text: string): string =>
+    atHome(text
       .replace(/<PROJECT>/g, projectName)
       .replace(/<ZEMORY_RAW>/g, source.raw)
       .replace(/<ZEMORY_REPO>/g, source.repo)
@@ -837,8 +836,7 @@ function seedFill(kit: Kit, parts: Part[], projectName: string, storeDir: string
       .replace(/<STRUC_INDEX_ROLE>/g, m("index-role"))
       .replace(/<STRUC_TRIGGER>/g, m("trigger"))
       .replace(/<STRUC_KITS>/g, kits)
-      .replace(/<SKILL_TRIGGERS>\r?\n?/g, triggers ? triggers + "\n" : "");
-  return fill;
+      .replace(/<SKILL_TRIGGERS>\r?\n?/g, triggers ? triggers + "\n" : ""), home);
 }
 
 function seedShelfFiles(fill: (text: string) => string, repoRoot: string, storeDir: string, agentDir: string | undefined, added: string[]): string[] {
@@ -922,9 +920,8 @@ function pick(parts: Part[], patterns: string[], by: (p: Part) => string): Part[
  * clusters it is for; empty = every cluster), its ONE outer structure and the slots that structure lists, its skills.
  */
 export function kitParts(kit: Kit, storeDir = STORE_DIR): Part[] {
-  const cluster = kitCluster(kit);
-  const fits = (p: Part): boolean => p.applies.length === 0 || p.applies.includes(cluster);
-  const struc = kitStructure(kit, storeDir);
+  const cluster = kitCluster(kit), fits = (p: Part): boolean => p.applies.length === 0 || p.applies.includes(cluster);
+  const struc = kit.adapt ? null : kitStructure(kit, storeDir);
   const allSlots = listParts(storeDir, SHELF.structure);
   const frameSlots = struc ? structureSlots(struc, allSlots).slots : [];
   // custom slots come after the frame's, each once; a name that is no slot of HS is left out (the draft check names it)
@@ -961,7 +958,7 @@ export interface AssemblyTarget {
    */
   drop?: RegExp;
   /** A set folder: every copy in it is made by the machine, so one that differs from its part is written again, whatever its stamp says. */
-  made?: boolean;
+  made?: boolean; home?: string; // home: the folder the repo keeps its harness in, when not `docs`: a copy is judged against the part's text as read there (`atHome`)
 }
 
 /** Where a part's repo copy lives. Every shelf, skills included, under the harness folder: a skill's SOURCE is
@@ -1160,7 +1157,7 @@ export function planAssembly(parts: Part[], t: AssemblyTarget): AssemblyStep[] {
       const main = mainOf(part);
       const text = readFileSync(mainPath(at, main), "utf8");
       const old = parseFrom(String(frontMatter(text)?.meta.from ?? ""));
-      write = new Map([[main, stampFrom(text, fromLine(part, old?.hash ?? partHash(part.dir, part.shelf, main)))]]);
+      write = new Map([[main, stampFrom(text, fromLine(part, old?.hash ?? partHash(part.dir, part.shelf, main, undefined, t.home)))]]);
     }
     return { ...step, target, renameFrom: at, write, reason: step.reason ?? `renamed from ${at}` };
   });
@@ -1168,8 +1165,7 @@ export function planAssembly(parts: Part[], t: AssemblyTarget): AssemblyStep[] {
 
 function planOne(part: Part, t: AssemblyTarget, target = targetDir(t, part)): AssemblyStep {
   const main = mainOf(part);
-  const theirs = dropFiles(readPartFiles(part.dir, main), main, t.drop);
-  const theirsHash = hashFiles(theirs, main);
+  const theirs = filesAtHome(dropFiles(readPartFiles(part.dir, main), main, t.drop), t.home), theirsHash = hashFiles(theirs, main);
   const stamped = (files: Map<string, string>, hash: string): Map<string, string> => {
     const out = new Map(files);
     out.set(main, stampFrom(files.get(main) ?? "", fromLine(part, hash)));
@@ -1206,7 +1202,7 @@ function planOne(part: Part, t: AssemblyTarget, target = targetDir(t, part)): As
   // Edited here: three-way, per file, against the part as it was at assembly time.
   // A hash recorded while the part's folder held a build cache is in no commit (20/10: `__pycache__` beside pbi_gate.py made
   // nine untouched copies look edited, then conflict): the commit whose header carries the recorded version is the base.
-  const base = baseFiles(part, from.hash) ?? baseByVersion(part, from.version);
+  const past = baseFiles(part, from.hash) ?? baseByVersion(part, from.version), base = past && filesAtHome(past, t.home);
   if (!base) return { part, target, verdict: "conflict", reason: `edited here, and the base #${from.hash} is not in zemory's history` };
   const out = new Map<string, string>();
   for (const f of new Set([...base.keys(), ...mine.keys(), ...theirs.keys()])) {

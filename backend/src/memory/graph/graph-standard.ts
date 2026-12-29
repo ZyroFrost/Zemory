@@ -22,7 +22,7 @@ import { harnessPathsAt, readMarker } from "../../core/config.js";
 import { constitutionArticles } from "../../docs/validate.js";
 import { isFolderHarness, isRetired, leafOf, listParts, listStructures, mainOf, mainPath, structureSlots, withStoreReadCache, type Part } from "../../docs/store.js";
 import { implementsOf, linksOf } from "../../docs/law-links.js";
-import { hooksOf } from "../../docs/rule-core.js"; import { storeStateReader } from "../../docs/law-sync.js";
+import { hooksOf } from "../../docs/rule-core.js"; import { storeStateReader } from "../../docs/law-sync.js"; import { harnessHome } from "../../core/harness-home.js";
 import { LEDGER, SHELF } from "../../docs/harness-names.js";
 import { findRegionRepo as findRegionRepoOnDisk, regionBase, regionRepos, repoRole } from "../../docs/region-links.js";
 import { slotDictFor } from "./graph.js";
@@ -420,7 +420,7 @@ function addFolderParts(
   const setId = typeof kit === "string" && kit ? `set:${kit}` : null;
   if (setId) add({ id: setId, label: String(kit), type: "set", dir: ".", src: "docs/.harness.json" });
 
-  const byLeaf = new Map<string, string>(), stateOf = storeStateReader();
+  const byLeaf = new Map<string, string>(), stateOf = storeStateReader(undefined, harnessHome(root));
   const placed: Array<{ p: Part; id: string }> = [];
   const put = (p: Part, id: string, label: string, type: StdNodeType): void => {
     add({ id, label, type, dir: rel(dirname(p.dir)), src: rel(mainPath(p.dir, mainOf(p))), state: stateOf(p) });

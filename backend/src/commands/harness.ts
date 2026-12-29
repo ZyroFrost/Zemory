@@ -8,7 +8,7 @@ import { analyzeMigration } from "../docs/migrate.js";
 import { checkLayout, isCloudRoot, LAYOUT_STRUCTURE, layoutKindOf, sameRoot, type LayoutKind } from "../docs/layout.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { currentMemoryDir, currentMemoryDb } from "../memory/db.js";
-import { currentProjectRoot, findProjectRoot, harnessPathsAt, ledgerFile, loadContext, readMarker } from "../core/config.js";
+import { currentProjectRoot, findProjectRoot, harnessPathsAt, isConnected, ledgerFile, loadContext, readMarker } from "../core/config.js";
 import { LEDGER_NAMES } from "../docs/harness-names.js";
 import { createRuntime } from "../core/runtime.js";
 import { ensureHarness, entryStates, freshHarness, syncCheck } from "../docs/adopt.js";
@@ -193,7 +193,7 @@ export function cmdInit(args: string[]): void {
   // A new repo gets the folder harness of its set: app → 04_IDE_App_Memory, non-app → 03_IDE_NonApp_Memory. Measured
   // 20/10: a plain `zemory init` still built the file harness (01_CONSTITUTION.md …) while every AGENTS.md told agents to run
   // exactly that. The file-template path below stays only for a repo that already carries a marker (gap-fill, never reshape).
-  const fresh = !args.includes("--fresh") && !existsSync(join(process.cwd(), "docs", ".harness.json"));
+  const fresh = !args.includes("--fresh") && !isConnected(process.cwd());
   const kitRef = ki >= 0 ? args[ki + 1] : fresh ? (args.includes("--non-app") ? "03" : "04") : null;
   if (kitRef) {
     runKit(process.cwd(), { kitRef, apply: true, label: ki >= 0 ? "zemory init --kit" : "zemory init" });

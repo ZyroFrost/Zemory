@@ -9,13 +9,13 @@
 //  · an unnumbered 02_RULES.md goes whole to `02_RULES/LEGACY.md`;
 //  · constitution articles are split one per folder, word for word; the Purpose section and every other section go to PURPOSE.md;
 //    a gate row of the old table is copied into its article's text (the repo's agent turns it into a gate.json);
-//  · the old 03_STRUCTURE.md becomes `03_STRUCTURE/INDEX.md` whole;
+//  · 03_STRUCTURE.md stays in that copy; in a repo with a tree of its own it is the map of its folders and becomes `02_STRUCTURE/INDEX.md` whole;
 //  · a shared skill the repo edited stays the repo's own; trigger rows of AGENTS.md for skills outside the kit are carried.
 // What is NOT touched: 05_TODO · 06_CHANGES · plan/ · the repo's own skills · anything outside the harness.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
-import { harnessPathsAt, readMarker } from "../core/config.js";
-import { TEMPLATE_DIR } from "./adopt.js";
+import { harnessPathsAt, readMarker } from "../core/config.js"; import { harnessHome, isAdapt } from "../core/harness-home.js";
+import { TEMPLATE_DIR } from "./adopt.js"; import { atHome, dropMovedPaths, eachText, fitKit } from "./adapt.js";
 import { generateGuards, hooksDirOf } from "./guard-gen.js";
 import { CONS_REPO_FILE, LEDGER, OWN_ARTICLE_FROM, SHELF, camelName, formatPartName, legacyKey } from "./harness-names.js";
 import { applyKit, writeKitMarker, type KitApplyResult } from "./kit-apply.js";
@@ -135,7 +135,7 @@ function splitConstitution(text: string): { purpose: string; articles: { n: numb
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const articles: { n: number; title: string; body: string }[] = [];
   const purpose: string[] = [];
-  let section = "";
+  let section = ""; const ARTICLES = /^## Điều khoản\s*(?:\(.*\)\s*)?$/; // "## Điều khoản (bất biến)" heads the same section
   let inGen = false;
   let cur: { n: number; lines: string[] } | null = null;
   const close = (): void => {
@@ -149,8 +149,8 @@ function splitConstitution(text: string): { purpose: string; articles: { n: numb
     if (l.startsWith(NO_GATE_END)) { inGen = false; continue; }
     if (inGen) continue; // generated block — rebuilt by the machine, nothing of the repo's own
     if (/^<!-- zemory-standard:/.test(l)) continue;
-    if (/^## /.test(l)) { close(); section = l; if (!/^## Điều khoản\s*$/.test(l)) purpose.push(l); continue; }
-    if (/^## Điều khoản\s*$/.test(section)) {
+    if (/^## /.test(l)) { close(); section = l; if (!ARTICLES.test(l)) purpose.push(l); continue; }
+    if (ARTICLES.test(section)) {
       const m = /^(\d{1,2})\.\s/.exec(l);
       if (m) { close(); cur = { n: Number(m[1]), lines: [l] }; continue; }
       if (cur) { cur.lines.push(l); continue; }
@@ -168,12 +168,12 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
   const storeDir = opts.storeDir ?? STORE_DIR;
   const marker = readMarker(root);
   if (!marker) return { error: "no .harness.json — run `zemory init --kit <no>` instead" };
-  const data = marker.data as { layout?: unknown; kit?: unknown };
-  if (data.layout === "foreign" || data.layout === "adapt") return { error: "an Adapt repo (layout: foreign) — no Adapt kit yet; left on the file harness" };
-  const hp = harnessPathsAt(root);
+  const hp = harnessPathsAt(root), adapt = isAdapt(root);
   const agent = hp.agent;
+  // every path in a part ends in `agent/…`: another name for that folder would leave them all pointing at nothing
+  if (basename(agent) !== "agent") return { error: `the harness folder is named "${basename(agent)}" — name it "agent" first, in the marker too` };
   if (isFolderHarness(agent)) return { error: "already a folder harness — use `zemory sync --standard`" };
-  const kit = findKit(opts.kitRef, storeDir);
+  const kit = fitKit(root, findKit(opts.kitRef, storeDir));
   if (!kit) return { error: `no kit "${opts.kitRef}"` };
   if (kit.status !== "built") return { error: `kit ${kit.name} is ${kit.status}` };
 
@@ -239,7 +239,7 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
     if (existsSync(join(agent, f))) cpSync(join(agent, f), join(archive, f));
   }
   if (existsSync(join(root, "AGENTS.md"))) cpSync(join(root, "AGENTS.md"), join(archive, "AGENTS.md"));
-  const oldHooks = join(agent, "..", "hooks");
+  const oldHooks = join(agent, "..", "hooks"), hooksAt = `${harnessHome(root)}/hooks/`;
   if (existsSync(oldHooks)) cpSync(oldHooks, join(archive, "hooks"), { recursive: true, filter: (s) => !/[\\/]\.(allow-[^\\/]*|seen\.json)$/.test(s) });
 
   // ── constitution (plan/28 §0q): the purpose becomes the written Cons.md of the purpose frame; each article becomes one of
@@ -262,7 +262,7 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
   rmSync(join(agent, "01_CONSTITUTION.md"), { force: true });
 
   // ── marker first: the assembly below then treats the repo as already having a kit (no suggested articles) ──
-  writeKitMarker(root, kit);
+  writeKitMarker(root, kit); dropMovedPaths(root);
 
   // ── rules: the old file leaves; repo-only rules become the repo's own folders ──
   rmSync(join(agent, "02_RULES.md"), { force: true });
@@ -277,9 +277,9 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
   }
 
   // ── structure: the old file is in the archive (above); the INDEX is the machine's table of contents (plan/29 §13),
-  // written by the assembly below. 04_SKILLS.md moves to the skills shelf and is archived the same way when replaced.
+  // written by the assembly below (a repo with a tree of its own keeps its map there). 04_SKILLS.md moves to the skills shelf and is archived when replaced.
   mkdirSync(join(agent, SHELF.structure), { recursive: true });
-  rmSync(join(agent, "03_STRUCTURE.md"), { force: true });
+  if (adapt && existsSync(join(agent, "03_STRUCTURE.md"))) renameSync(join(agent, "03_STRUCTURE.md"), join(agent, SHELF.structure, "INDEX.md")); else rmSync(join(agent, "03_STRUCTURE.md"), { force: true });
 
   // ── shared skills: an unedited copy makes way for the store's ──
   for (const s of rep.replacedSkills) rmSync(join(hp.skills, s), { recursive: true, force: true });
@@ -290,13 +290,13 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
   // ── hooks: the old folder leaves (archived above); the guard is regenerated in 02-55 ──
   // A hook of the repo's own that settings.json still calls stays where it is: archiving it left the host calling a path
   // that was gone, and a hook that fails is let through — a department's mail gate went silent that way (2026-10-18).
-  // The tool's own files (guard, latch, generated rule hooks) leave as before.
+  // The tool's own files (guard, latch, generated rule hooks) leave as before; in a repo with a tree of its own every other file stays: its people's commit check may run it.
   if (existsSync(oldHooks)) {
     const ours = new Set(["guard.cjs", "read-first.cjs", READ_FIRST_FILE, ACT_DOOR_FILE, REPLY_DOOR_FILE, SESSION_LATCH_FILE, LAYOUT_DOOR_FILE, "precommit-guard.cjs", "policy.json", ".gitignore", SQL_GATE_FILE, ...RULE_HOOKS.map((h) => h.file)]);
-    const own = wiredHooks(root).map((h) => h.file).filter((f) => f.startsWith("docs/hooks/") && !ours.has(f.slice("docs/hooks/".length)));
-    rep.keptHooks = [...new Set(own)];
+    const there = adapt ? readdirSync(oldHooks).filter((f) => !/^(\.|__pycache__$)/.test(f)).map((f) => hooksAt + f) : wiredHooks(root).map((h) => h.file);
+    rep.keptHooks = [...new Set(there.filter((f) => f.startsWith(hooksAt) && !ours.has(f.slice(hooksAt.length))))];
     if (!rep.keptHooks.length) rmSync(oldHooks, { recursive: true, force: true });
-    else for (const e of readdirSync(oldHooks)) if (!rep.keptHooks.includes(`docs/hooks/${e}`)) rmSync(join(oldHooks, e), { recursive: true, force: true });
+    else for (const e of readdirSync(oldHooks)) if (!rep.keptHooks.includes(hooksAt + e)) rmSync(join(oldHooks, e), { recursive: true, force: true });
   }
 
   rep.assembly = applyKit(root, { apply: true, storeDir }) as KitApplyResult;
@@ -356,7 +356,7 @@ export function repointLinks(root: string, apply: boolean): string[] {
   const purposeFrame = existsSync(shelfDir(agentDir, SHELF.constitution))
     ? listParts(agentDir, SHELF.constitution).find((p) => p.key === "Cons_9" && p.from)?.folder
     : undefined;
-  const agentRel = relative(root, agentDir).replace(/\\/g, "/");
+  const agentRel = relative(root, agentDir).replace(/\\/g, "/"), here = (re: RegExp): RegExp => new RegExp(atHome(re.source, dirname(agentRel)), re.flags);
   // where each file of the file harness lives in the folder one (text pointers)
   const TEXT_MAP: Record<string, string> = {
     "01_CONSTITUTION": purposeFrame ? `${SHELF.constitution}/${purposeFrame}/${CONS_REPO_FILE}` : `${SHELF.constitution}/`,
@@ -374,13 +374,13 @@ export function repointLinks(root: string, apply: boolean): string[] {
         .filter(([aka, host]) => aka && host && aka !== host && !existsSync(join(root, ".claude", "skills", aka)))
     : [];
   const changed: string[] = [];
-  const walk = (d: string): void => {
+  const walk = (d: string, only?: string): void => {
     let ents: import("node:fs").Dirent[];
     try { ents = readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of ents) {
       const p = join(d, e.name);
       // measured from the repo root: a repo that itself sits under a dot folder (~/.x/repo) is still walked
-      if (SKIP.test(sep + relative(root, p) + (e.isDirectory() ? sep : ""))) continue;
+      if ((only && e.name !== only) || SKIP.test(sep + relative(root, p) + (e.isDirectory() ? sep : ""))) continue;
       if (e.isDirectory()) { walk(p); continue; }
       if (!/\.md$/i.test(e.name)) continue;
       const t = readFileSync(p, "utf8");
@@ -396,13 +396,13 @@ export function repointLinks(root: string, apply: boolean): string[] {
       if (purposeFrame) n = n.replace(/(\]\([^)\s]*?)01_LAW\/_Cons\/PURPOSE\.md/g, `$1${SHELF.constitution}/${purposeFrame}/${CONS_REPO_FILE}`);
       // A link whose text is the old harness path itself ([`docs/agent/03_STRUCTURE.md`](...)) would keep showing a file
       // that is gone — the agent reads the text and looks for it. Such a text follows the target; any other words stay.
-      n = n.replace(/\[`(docs\/agent\/[^`\]]*)`\]\(((?:\.\.?\/)*)(docs\/agent\/[^)\s#]+)(#[^)\s]*)?\)/g,
+      n = n.replace(here(/\[`(docs\/agent\/[^`\]]*)`\]\(((?:\.\.?\/)*)(docs\/agent\/[^)\s#]+)(#[^)\s]*)?\)/g),
         (whole, text: string, up: string, target: string, hash: string | undefined) =>
           text === target || existsSync(join(root, text)) ? whole : `[\`${target}\`](${up}${target}${hash ?? ""})`);
       // A path written as text, not as a link (`docs/agent/03_STRUCTURE.md` §7), names a file the move replaced just the
       // same — measured on a reshaped repo 2026-10-18: two such pointers left dead in a plan and a case spec.
       // A relative prefix written before it (`../../docs/agent/03_STRUCTURE.md`) stays as written.
-      n = n.replace(/`((?:\.\.\/)*)docs\/agent\/(0[1-6]_[A-Z]+)\.md`/g, (whole, up: string, name: string) => {
+      n = n.replace(here(/`((?:\.\.\/)*)docs\/agent\/(0[1-6]_[A-Z]+)\.md`/g), (whole, up: string, name: string) => {
         if (existsSync(join(agentDir, `${name}.md`))) return whole;
         const to = TEXT_MAP[name];
         return to ? `\`${up}${agentRel}/${to}\`` : whole;
@@ -421,21 +421,19 @@ export function repointLinks(root: string, apply: boolean): string[] {
       }
     }
   };
-  walk(root);
+  eachText(root, walk);
   return changed;
 }
 
 /** A `protected` entry of the marker that names a file of the file harness the move replaced (`docs/agent/01_CONSTITUTION.md`)
  *  protects nothing — the folder harness guards its own shelves and every `Cons.md`. Dropped; returns what was dropped. */
 export function pruneMarkerProtected(root: string, apply: boolean): string[] {
-  const p = join(root, "docs", ".harness.json");
-  if (!existsSync(p)) return [];
-  let j: { protected?: unknown };
-  try { j = JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, "")) as typeof j; } catch { return []; }
-  if (!Array.isArray(j.protected)) return [];
-  const dead = (j.protected as unknown[]).filter((e): e is string => typeof e === "string" && /^docs\/agent\/0[1-6]_[A-Z]+\.md$/.test(e) && !existsSync(join(root, e)));
+  const m = readMarker(root), list = m?.data.protected, agentRel = `${harnessHome(root)}/agent`;
+  if (!m || !Array.isArray(list)) return [];
+  const dead = (list as unknown[]).filter((e): e is string =>
+    typeof e === "string" && dirname(e) === agentRel && /^0[1-6]_[A-Z]+\.md$/.test(basename(e)) && !existsSync(join(root, e)));
   if (!dead.length) return [];
-  if (apply) writeFileSync(p, JSON.stringify({ ...j, protected: (j.protected as unknown[]).filter((e) => !dead.includes(e as string)) }, null, 2) + "\n");
+  if (apply) writeFileSync(m.path, JSON.stringify({ ...m.data, protected: (list as unknown[]).filter((e) => !dead.includes(e as string)) }, null, 2) + "\n");
   return dead;
 }
 

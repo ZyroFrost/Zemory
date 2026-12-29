@@ -105,6 +105,8 @@ export function skillsIndex(agentDir: string, skillsDir: string, project: string
 /**
  * Write both INDEX files. A file that is there without the generated mark is a hand-written one: it is copied whole to
  * `<archive>/harness-index/<date>/` first (once — an identical copy is not made twice). Returns what was written and kept.
+ * `ownMap`: a repo with a tree of its own. Its structure INDEX is the map of its folders, filled in once a person approved it (skill harness-adopt), so
+ * a hand-written one stays there.
  */
 export function writeIndexes(
   agentDir: string,
@@ -113,6 +115,7 @@ export function writeIndexes(
   project: string,
   apply: boolean,
   date = new Date().toISOString().slice(0, 10),
+  ownMap = false,
 ): { written: string[]; archived: string[] } {
   const out = { written: [] as string[], archived: [] as string[] };
   const files: Array<[string, string, string]> = [
@@ -121,6 +124,7 @@ export function writeIndexes(
   ];
   for (const [file, built, keepAs] of files) {
     const had = existsSync(file) ? readFileSync(file, "utf8") : null;
+    if (ownMap && file === files[0][0] && had?.trim() && !had.includes(INDEX_MARK)) continue;
     // The title carries the repo's folder name, and two machines can spell one folder differently (`Zemory` · `zemory`):
     // each sync turned the other machine's title back and the tree was never clean (30/11). A title that differs only in
     // case keeps the one already written.

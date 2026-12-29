@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { harnessState } from "../core/harness-home.js";
 import { tr } from "../i18n/index.js";
 import { toast } from "../platform/toast.js";
 
@@ -268,7 +269,7 @@ export function replyLiveRuns(reply: string, session: string, reg = registryDir(
  * wake for a burst (07/12: eight events after a daemon downtime woke one session eight times). The wake text, or "".
  */
 export function claimRunEvent(root: string, session: string): string {
-  const events = join(root, "docs", ".harness-state", "heartbeat", "events");
+  const events = join(harnessState(root), "heartbeat", "events");
   let names: string[];
   try {
     names = readdirSync(events).filter((n) => n.endsWith(".json")).sort();

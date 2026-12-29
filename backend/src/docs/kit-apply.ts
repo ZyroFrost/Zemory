@@ -11,8 +11,8 @@ import { crlfArgs } from "./auto-commit.js";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { CONFIG_FILE, findMarker, harnessPathsAt, readMarker } from "../core/config.js";
-import { DEFAULT_CONFIG } from "./adopt.js";
+import { CONFIG_FILE, findMarker, harnessPathsAt, readMarker } from "../core/config.js"; import { harnessHome } from "../core/harness-home.js";
+import { DEFAULT_CONFIG } from "./adopt.js"; import { atHome, eachText, fitKit } from "./adapt.js";
 import {
   applyAssembly,
   listParts,
@@ -85,10 +85,10 @@ export interface KitApplyResult {
   basicHost?: string[];
 }
 
-/** The kit a repo's marker names, or null (a repo still on the file harness). */
+/** The kit a repo's marker names, as that repo takes it (`fitKit`), or null (a repo still on the file harness). */
 export function repoKit(root: string, storeDir = STORE_DIR): Kit | null {
   const kit = (readMarker(root)?.data as { kit?: unknown } | undefined)?.kit;
-  return typeof kit === "string" && kit ? findKit(kit, storeDir) : null;
+  return typeof kit === "string" && kit ? fitKit(root, findKit(kit, storeDir)) : null;
 }
 
 /** The custom slots a repo's marker adds to its set (`"slots": ["Docs_200_Notes"]`), by bare slot name. */
@@ -106,7 +106,7 @@ export function applyKit(
 ): KitApplyResult | { error: string } {
   const storeDir = opts.storeDir ?? STORE_DIR;
   const marked = opts.kit ? null : repoKit(root, storeDir);
-  const found = opts.kit ?? (opts.kitRef ? findKit(opts.kitRef, storeDir) : marked);
+  const found = opts.kit ?? (opts.kitRef ? fitKit(root, findKit(opts.kitRef, storeDir)) : marked);
   if (!found) return { error: opts.kitRef ? `no set "${opts.kitRef}" beside ${storeDir}` : "the marker names no set" };
   // a repo's own custom slots (plan/31 §1b): `slots` in its marker, added on top of its set's - a set folder has none
   const own = opts.kit ? [] : repoSlots(root);
@@ -116,9 +116,9 @@ export function applyKit(
     return { error: `this repo is assembled from ${marked.name}; switching kits is not supported by init` };
   }
 
-  const hp = harnessPathsAt(root);
+  const hp = harnessPathsAt(root), home = harnessHome(root);
   // a Basic set has no Node to run a rule's hook.cjs (plan/28 §0m): it carries the rule without it
-  const target = { agentDir: hp.agent, skillsDir: hp.skills, ...(found.tier === "Basic" ? { drop: BASIC_DROP } : {}), ...(opts.kit ? { made: true } : {}) };
+  const target = { agentDir: hp.agent, skillsDir: hp.skills, home, ...(found.tier === "Basic" ? { drop: BASIC_DROP } : {}), ...(opts.kit ? { made: true } : {}) };
   // A repo still on the legacy shelf folders (02_RULES · 01_CONSTITUTION) moves to the current ones FIRST — before the
   // kit's own files (PURPOSE.md) and the parts are written — so no shelf ever ends up split across two folders.
   const renamedShelves = opts.apply ? renameLegacyShelves(target.agentDir) : [];
@@ -128,7 +128,7 @@ export function applyKit(
   // The constitution frames (plan/28 §0q) are common rules like the others: their rule text follows the store, a new frame
   // is added, and the Cons.md a repo wrote — its constitution — is never touched (applyAssembly writes it only when absent).
   const parts = kitParts(kit, storeDir);
-  const ownAdded = opts.apply ? seedFiles(kit, parts, root, opts.projectName ?? basename(root), storeDir, target.agentDir) : [];
+  const ownAdded = opts.apply ? seedFiles(kit, parts, root, opts.projectName ?? basename(root), storeDir, target.agentDir, home) : [];
   const steps = planAssembly(parts, target);
   const bases = installBases(target, parts);
   const written = opts.apply ? applyAssembly(steps) : [];
@@ -136,8 +136,8 @@ export function applyKit(
   const pathsFollowed = followMovedParts(root, hp.agent, steps, opts.apply);
   // a section HS added to a frame after the repo wrote its Cons.md goes in with the template text (plan/29 §13b)
   const consAdded = addMissingSections(hp.agent, opts.apply, storeDir);
-  // files the parts install where the repo runs them (scripts/...), after the parts themselves are current
-  const installed = installParts(target, root, opts.apply ? parts : [], bases, opts.apply);
+  // files the parts install where the repo runs them (scripts/...), after the parts themselves; none in a repo with a tree of its own: those folders are its people's
+  const installed = installParts(target, root, opts.apply && !kit.adapt ? parts : [], bases, opts.apply);
   const skills = parts.filter((p) => p.shelf === SHELF.skills);
   // the host plug: every assembled skill's host build, written from its source into the host's own skill folder
   const plug = opts.apply ? plugSkills(target, skills) : { plugged: [], skipped: [], removed: [] };
@@ -147,15 +147,15 @@ export function applyKit(
     plug.plugged.push(...own.plugged);
     plug.skipped.push(...own.skipped);
   }
-  const hooksTakenOver = retireReplacedHooks(root, parts, opts.apply);
+  const hooksTakenOver = retireReplacedHooks(root, parts, home, opts.apply);
   // the Basic gate (plan/28 §0m): native permissions + the PowerShell guard, in place of the Memory guard
   const basicHost = kit.tier === "Basic" ? writeBasicHost(root, parts, opts.apply) : [];
-  const entryRefreshed = refreshEntryRouter(root, seedTextOf("AGENTS.md", kit, parts, opts.projectName ?? basename(root), storeDir), opts.apply);
+  const entryRefreshed = refreshEntryRouter(root, seedTextOf("AGENTS.md", kit, parts, opts.projectName ?? basename(root), storeDir, home), opts.apply);
   if (opts.apply) followEntryRenames(root, skills, target, listParts(hp.agent, SHELF.skills).filter((p) => !p.from && /^Skill_Own_/.test(p.folder)));
   const retired = retireCopies(target, new Set(parts.map((p) => p.key)), hp.archive, opts.apply, storeDir);
   // plan/29 §13: both INDEX files are tables of contents the machine writes from what is assembled - last, once retired
   // copies have left; a hand-written one is archived whole the first time
-  const index = writeIndexes(hp.agent, hp.skills, hp.archive, opts.projectName ?? basename(root), opts.apply);
+  const index = writeIndexes(hp.agent, hp.skills, hp.archive, opts.projectName ?? basename(root), opts.apply, undefined, kit.adapt);
   const skillsBlock: KitApplyResult["skillsBlock"] = index.written.length ? "written" : "current";
   return { kit, createdMarker, ownAdded, steps, written, pathsFollowed, consAdded, skillsBlock, indexArchived: index.archived, renamedShelves, plug, retired, installed, hooksTakenOver, entryRefreshed, basicHost };
 }
@@ -526,7 +526,7 @@ function followHostRenames(s: string, skills: Part[], t: AssemblyTarget): string
  * the guard from the part's folder): the settings.json command that ran the old copy goes, and the copy moves to
  * docs/archive/hooks/. One way only — two copies of one gate would block twice, and the old one stops being kept up.
  */
-function retireReplacedHooks(root: string, parts: Part[], apply: boolean): string[] {
+function retireReplacedHooks(root: string, parts: Part[], home: string, apply: boolean): string[] {
   const names = new Set<string>();
   for (const p of parts) {
     try {
@@ -535,19 +535,19 @@ function retireReplacedHooks(root: string, parts: Part[], apply: boolean): strin
     } catch { /* no gate.json */ }
   }
   if (!names.size) return [];
-  const files = [...names].map((n) => `docs/hooks/${n}`);
+  const files = [...names].map((n) => `${home}/hooks/${n}`);
   const out = unwireHooks(root, files, apply).map((c) => `settings.json: ${c}`);
   for (const f of files) {
     const from = join(root, f);
     if (!existsSync(from)) continue;
-    out.push(`${f} → docs/archive/hooks/`);
+    out.push(`${f} → ${home}/archive/hooks/`);
     if (!apply) continue;
-    const to = join(root, "docs", "archive", "hooks", basename(f));
+    const to = join(root, home, "archive", "hooks", basename(f));
     mkdirSync(dirname(to), { recursive: true });
     if (!existsSync(to)) renameSync(from, to); else rmSync(from);
   }
   // the old hook folder goes when only flags were left in it
-  const hooksDir = join(root, "docs", "hooks");
+  const hooksDir = join(root, home, "hooks");
   if (apply && existsSync(hooksDir) && !readdirSync(hooksDir).some((n) => !/^\.(allow-|seen\.json$|gitignore$)/.test(n))) rmSync(hooksDir, { recursive: true, force: true });
   return out;
 }
@@ -569,14 +569,14 @@ function followMovedParts(root: string, agentDir: string, steps: AssemblyStep[],
   const archive = harnessPathsAt(root).archive;
   const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const out: string[] = [];
-  const walk = (d: string): void => {
+  const walk = (d: string, only?: string): void => {
     let ents: import("node:fs").Dirent[];
     try { ents = readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of ents) {
       const p = join(d, e.name);
+      if (only && e.name !== only) continue;
       if (e.isDirectory()) {
-        if (/^(\.git|node_modules|\.claude|attic)$/.test(e.name) || p === archive || copies.has(p)) continue;
-        walk(p);
+        if (!/^(\.git|node_modules|\.claude|attic)$/.test(e.name) && p !== archive && !copies.has(p)) walk(p);
         continue;
       }
       if (!/\.md$/i.test(e.name)) continue;
@@ -588,7 +588,7 @@ function followMovedParts(root: string, agentDir: string, steps: AssemblyStep[],
       if (apply) writeFileSync(p, n);
     }
   };
-  walk(root);
+  eachText(root, walk);
   return out.sort();
 }
 
@@ -639,7 +639,7 @@ function followEntryRenames(root: string, skills: Part[], t: AssemblyTarget, own
   const text = readFileSync(p, "utf8");
   let next = followHostRenames(text, skills, t);
   // the archive moved out of the harness folder (moveArchiveOut): the entry file names where it is now
-  if (!existsSync(join(t.agentDir, "archive"))) next = next.split("docs/agent/archive/").join("docs/archive/");
+  if (!existsSync(join(t.agentDir, "archive"))) next = next.split(atHome("docs/agent/archive/", t.home)).join(atHome("docs/archive/", t.home));
   // the structure INDEX is a table of contents the machine writes (plan/29 §13): the line that called it the repo's own
   // "where things are, data dictionary" follows
   next = next.replace(/(`INDEX\.md`: )thứ gì nằm đâu(?:, từ điển dữ liệu của repo)?;/g, "$1the table of contents of the slots, written by the machine at sync, never edited by hand;");

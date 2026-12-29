@@ -11,6 +11,8 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
+import { harnessHome, harnessState } from "../core/harness-home.js";
+import { atHome } from "../docs/adapt.js";
 import { clearDir, closeStateOfFile } from "../memory/close-state.js";
 import { owedHere, owedLine } from "../memory/mail-owed.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
@@ -41,9 +43,10 @@ export function closeGaps(transcript: string, gitStatus: string): string[] {
 export const HANDOVER_MARK = "đã chốt sổ rồi tự /clear bằng zemory next";
 
 /** The first message of the cleared session (read by the session, so in the person's language): one line, no line break. */
-export function firstMessage(oldName: string, next: string): string {
+export function firstMessage(oldName: string, next: string, home = "docs"): string {
   const clean = (s: string) => s.replace(/`/g, "'").replace(/[\r\n]+/g, " ").trim();
-  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} ${HANDOVER_MARK}, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
+  const read = atHome(", đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.", home);
+  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} ${HANDOVER_MARK}${read}`);
 }
 
 function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; name: string }> {
@@ -98,7 +101,7 @@ export async function cmdNext(args: string[]): Promise<void> {
   if (gaps.length) return fail("not closed yet: fix each line above, then run zemory next again");
   if (!spent) { console.log("zemory next: closed; this session is not spent - go on working here"); return; }
   if (others.length) return fail("another session lives in this repo - never a second one; hand it the work by letter (zemory msg send --to <repo>)");
-  const msg = firstMessage(oldName, next);
+  const msg = firstMessage(oldName, next, harnessHome(repo));
   console.log(`  after this turn: /clear in this window, then: ${msg}`);
   if (dry) return;
   const task = startClear({ pid: me.pid, sid, repo, message: msg });
@@ -182,7 +185,7 @@ export function startClear(o: { pid: number; sid: string; repo: string; message:
   const ps = clearScript({
     pid: o.pid, sid: o.sid, message: o.message, mark: HANDOVER_MARK, task, hdir, own,
     rec: join(claudeHome(), "sessions", `${o.pid}.json`),
-    log: join(o.repo, "docs", ".harness-state", "next.log"),
+    log: join(harnessState(o.repo), "next.log"),
     tdir: projectDir(o.repo),
   });
   // 21/12, the Dashboard trial: a detached child dies with the tool call that ran this command (the host ends its whole tree),

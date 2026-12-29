@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
+import { harnessState } from "../core/harness-home.js";
 import { claimRunEvent } from "../jobs/run-watch.js";
 import { sessionDir } from "./mail.js";
 import { reviveDaemon } from "../platform/daemon-revive.js";
@@ -32,7 +33,7 @@ export function mailWakeInstalled(settingsPath: string): boolean {
  * --stall is named once, so the session carries its own work on once the person writes; another session's run is never named. Told once per death: `<label>.told` keeps the beat file's mtime it was told for.
  */
 export function deadRuns(root: string, now = Date.now(), session = ""): string {
-  const dir = join(root, "docs", ".harness-state", "heartbeat");
+  const dir = join(harnessState(root), "heartbeat");
   const lines: string[] = [];
   let names: string[];
   try { names = readdirSync(dir).filter((n) => n.endsWith(".beat")); } catch { return ""; }

@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { encodeProjectDir } from "../memory/adapters/claudemem.js";
-import { projectCeilings } from "../core/config.js";
+import { projectCeilings } from "../core/config.js"; import { harnessState } from "../core/harness-home.js";
 import { vmTaskDataFindings } from "./case-checks.js";
 
 export type TidyRow = { n: number; what: string; items: string[]; removed: string[]; note?: string };
@@ -257,8 +257,8 @@ export function tidySession(o: TidyOptions): TidyReport {
 
   // ⑤ approval flags in this repo and every repo the session wrote into
   const repos = [...new Set([repo, ...trace.touched.filter((p) => existsSync(p)).map(gitRoot).filter((r): r is string => Boolean(r))].map((r) => resolve(r)))];
-  const flags = repos.flatMap((r) => ["docs/hooks", "docs/.harness-state"].flatMap((d) => {
-    const dir = join(r, d);
+  const flags = repos.flatMap((r) => ["../hooks", "."].flatMap((d) => {
+    const dir = join(harnessState(r), d);
     return existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(".allow-")).map((f) => join(dir, f)) : [];
   }));
   // only this repo's flags are removed: a flag in another repo may be a pending approval of that repo's own session
@@ -277,7 +277,7 @@ export function tidySession(o: TidyOptions): TidyReport {
   ])));
 
   // ⑨ stale locks
-  const lockDirs = repos.map((r) => join(r, "docs", ".harness-state"));
+  const lockDirs = repos.map(harnessState);
   const locks = lockDirs.flatMap((d) => existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".lock")).map((f) => join(d, f)) : []);
   const stale = locks.filter((f) => {
     try { const h = JSON.parse(readFileSync(f, "utf8")) as { at?: number }; return !Number.isFinite(h.at) || now - (h.at as number) > STALE_LOCK_MS; } catch { return true; }

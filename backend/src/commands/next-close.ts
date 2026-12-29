@@ -6,6 +6,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { harnessPathsAt } from "../core/config.js";
+import { harnessState } from "../core/harness-home.js";
 
 export interface FlowStep {
   section: string;
@@ -19,7 +21,8 @@ export interface FlowStep {
 export interface Flow { flow: string; skill: string; steps: FlowStep[]; agent: string[] }
 export interface CloseRun { lines: string[]; gaps: string[] }
 
-export const SKILL_DIR = join("docs", "agent", "03_SKILLS", "Skill_Harness_SessionClose");
+/** The repo's own copy of the skill, in the folder its marker names. */
+export const closeSkillDir = (repo: string): string => join(harnessPathsAt(repo).agent, "03_SKILLS", "Skill_Harness_SessionClose");
 const GROUPS = new Set(["memory", "changelog", "plan", "gates", "store", "hook", "msg", "graph", "project", "account", "phone"]);
 
 /** The zemory commands a skill text names: `zemory archive` → archive, `zemory memory scan …` → memory scan. */
@@ -45,7 +48,7 @@ export function flowDrift(texts: Record<string, string>, flow: Flow): string[] {
 /** This session's wrapped runs still alive: a beat file naming the session, with no DONE, moved within its --stall (21/12: the
  *  person; 23/12 - work in hand is carried to its end first, never stopped half-way: a hand-over never cuts it). */
 export function liveRuns(repo: string, sid: string, now = Date.now()): string[] {
-  const dir = join(repo, "docs", ".harness-state", "heartbeat");
+  const dir = join(harnessState(repo), "heartbeat");
   const out: string[] = [];
   let names: string[];
   try { names = readdirSync(dir).filter((n) => n.endsWith(".beat")); } catch { return out; }
@@ -91,9 +94,9 @@ export function tidyGaps(json: string, block: number[], repo = ""): CloseRun {
 
 /** The flow and the skill texts from the repo's copy of the skill. */
 export function loadFlow(repo: string): { flow: Flow; texts: Record<string, string> } {
-  const dir = join(repo, SKILL_DIR);
+  const dir = closeSkillDir(repo);
   const f = join(dir, "flow.json");
-  if (!existsSync(f)) throw new Error(`${join(SKILL_DIR, "flow.json")} is missing: run zemory sync`);
+  if (!existsSync(f)) throw new Error(`${f} is missing: run zemory sync`);
   const texts: Record<string, string> = {};
   for (const n of ["Skill_Harness_SessionClose.md", "Skill_Harness_SessionClose.vi.md"]) if (existsSync(join(dir, n))) texts[n] = readFileSync(join(dir, n), "utf8");
   return { flow: JSON.parse(readFileSync(f, "utf8")) as Flow, texts };

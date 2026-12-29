@@ -9,9 +9,9 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, extname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { isDistVariant } from "../util/list-dir.js";
-import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js";
+import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js"; import { isAdapt } from "../core/harness-home.js";
 import { findRegionRepo, repoRole } from "./region-links.js";
 import { isStandardSource } from "./standard.js";
 import { manifestPaths, manifestSecrets, manifests } from "./stignore-gen.js";
@@ -415,13 +415,13 @@ function shippedFiles(root: string, agent: string): Set<string> {
 /**
  * The text the repo writes itself, as [repo path, text]: its sources, plans, specs, READMEs, the Cons.md of each frame and its
  * TODO — not what HS ships (assembled shelf parts, installed tools, host skill copies), not history (archive, attic, the
- * CHANGES ledger, dated findings), not data. The block `zemory sync` keeps in the TODO is the report, so it is cut out.
- * Folder harness only: on a file harness the old names are still the living files.
+ * CHANGES ledger, dated findings), not data. The block `zemory sync` keeps in the TODO is the report, so it is cut out. In a repo with a tree of its own
+ * it is what the harness wrote (`home`, .claude/, the entry files). Folder harness only: on a file harness the old names are still the living files.
  */
 export function ownTextFiles(root: string): [string, string][] {
   const hp = harnessPathsAt(root);
   if (!isFolderHarness(hp.agent)) return [];
-  const agentRel = rel(root, hp.agent);
+  const agentRel = rel(root, hp.agent), home = isAdapt(root) ? dirname(agentRel) : "";
   const archiveRel = rel(root, archiveDirOf(hp.agent));
   const shelves = [SHELF.rules, SHELF.constitution, SHELF.structure, SHELF.skills].map((s) => rel(root, shelfDir(hp.agent, s)));
   const shipped = shippedFiles(root, hp.agent);
@@ -447,7 +447,7 @@ export function ownTextFiles(root: string): [string, string][] {
         walk(p);
         continue;
       }
-      if (!TEXT_EXT.has(extname(e.name).toLowerCase()) || shipped.has(r)) continue;
+      if (!TEXT_EXT.has(extname(e.name).toLowerCase()) || shipped.has(r) || (home && !r.startsWith(`${home}/`) && !r.startsWith(".claude/") && !/^(AGENTS|CLAUDE)\.md$/.test(e.name))) continue;
       // a dated findings file of a case (tasks/<case>/<YYYY-MM-DD>_<slug>.md, slot Tasks_117) is a record of its day, like the
       // CHANGES ledger: the names it quotes were the living files then
       if (/^tasks\/[^/]+\/\d{4}-\d{2}-\d{2}_[^/]*\.md$/.test(r)) continue;

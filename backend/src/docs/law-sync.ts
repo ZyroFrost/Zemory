@@ -3,6 +3,7 @@
 // copies a repo edited since they were assembled (conform `harness-edited-here`), and, before a store part is edited or
 // retired, every repo that carries it and in what state (`zemory impact`).
 import { existsSync } from "node:fs";
+import { harnessHome } from "../core/harness-home.js";
 import { BASIC_DROP } from "./basic-guard.js";
 import { isFolderHarness, frontMatter, leafOf, hashFiles, listParts, mainOf, parseFrom, partHash, readPartFiles, SHELVES, STORE_DIR, type Part } from "./store.js";
 
@@ -13,6 +14,10 @@ function copyState(p: Part): { from: ReturnType<typeof parseFrom>; edited: boole
   const from = parseFrom(String(frontMatter(files.get(main) ?? "")?.meta.from ?? ""));
   return { from, edited: Boolean(from) && hashFiles(files, main) !== from!.hash };
 }
+
+/** The hashes an up-to-date copy may carry: the part whole; without its Node hooks, as a Basic repo has it (plan/28 §0m); and, in a repo that keeps its
+ *  harness in another folder than `docs`, the part as that repo reads it (`atHome`). */
+const hashesOf = (p: Part, home?: string): Set<string> => new Set([partHash(p.dir, p.shelf, mainOf(p), undefined, home), partHash(p.dir, p.shelf, mainOf(p), BASIC_DROP)]);
 
 /** Copies of store parts (every shelf, carrying a `from:` line) edited in this repo since they were assembled. */
 export function editedHarnessCopies(agentDir: string): string[] {
@@ -30,7 +35,7 @@ export interface PartImpact {
 
 /** The state of a repo's copy against the store, for the graph (plan/13 §0c): `edited` · `current` · `behind`, undefined for a
  *  part of the repo's own (no `from:`) or one the store does not hold. The store is indexed once per reader, by leaf folder name. */
-export function storeStateReader(storeDir = STORE_DIR): (p: Part) => Exclude<CopyState, "absent"> | undefined {
+export function storeStateReader(storeDir = STORE_DIR, home?: string): (p: Part) => Exclude<CopyState, "absent"> | undefined {
   let index: Map<string, Part> | null = null;
   const hashes = new Map<string, Set<string>>();
   return (p) => {
@@ -41,8 +46,7 @@ export function storeStateReader(storeDir = STORE_DIR): (p: Part) => Exclude<Cop
     if (!hashes.has(leaf)) {
       index ??= new Map(existsSync(storeDir) ? SHELVES.flatMap((sh) => listParts(storeDir, sh).map((q) => [leafOf(q.folder), q] as [string, Part])) : []);
       const sp = index.get(leaf);
-      // a Basic repo's copy is stamped with the hash of the part without its Node hooks (plan/28 §0m), as in partImpact
-      hashes.set(leaf, sp ? new Set([partHash(sp.dir, sp.shelf, mainOf(sp)), partHash(sp.dir, sp.shelf, mainOf(sp), BASIC_DROP)]) : new Set());
+      hashes.set(leaf, sp ? hashesOf(sp, home) : new Set());
     }
     const h = hashes.get(leaf)!;
     return h.size ? (h.has(s.from.hash) ? "current" : "behind") : undefined;
@@ -65,8 +69,6 @@ export function findStorePart(ref: string, storeDir = STORE_DIR): Part | null {
 export function partImpact(ref: string, repos: Array<{ name: string; root: string; agent: string }>, storeDir = STORE_DIR): PartImpact {
   const part = findStorePart(ref, storeDir);
   if (!part) return { part: null, repos: [] };
-  // a Basic repo carries the part without its Node hooks (plan/28 §0m) and its copy is stamped with that hash
-  const storeHashes = new Set([partHash(part.dir, part.shelf, mainOf(part)), partHash(part.dir, part.shelf, mainOf(part), BASIC_DROP)]);
   const out: PartImpact["repos"] = [];
   for (const r of repos) {
     if (!existsSync(r.agent) || !isFolderHarness(r.agent)) continue;
@@ -76,7 +78,7 @@ export function partImpact(ref: string, repos: Array<{ name: string; root: strin
     });
     if (!copy) { out.push({ name: r.name, root: r.root, state: "absent" }); continue; }
     const s = copyState(copy);
-    out.push({ name: r.name, root: r.root, folder: copy.folder, state: s.edited ? "edited" : storeHashes.has(s.from!.hash) ? "current" : "behind" });
+    out.push({ name: r.name, root: r.root, folder: copy.folder, state: s.edited ? "edited" : hashesOf(part, harnessHome(r.root)).has(s.from!.hash) ? "current" : "behind" });
   }
   return { part, repos: out };
 }

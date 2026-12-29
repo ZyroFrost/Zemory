@@ -9,8 +9,9 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, hostname, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { liveRuns } from "../commands/next-close.js";
+import { closeSkillDir, liveRuns } from "../commands/next-close.js";
 import { findProjectRoot } from "../core/config.js";
+import { harnessHome } from "../core/harness-home.js";
 import { currentMemoryDir } from "../memory/db.js";
 import { forSession, queueMail, unreadFor } from "../memory/mail.js";
 import { sessionFactsOf, transcriptOf } from "../memory/session-facts.js";
@@ -122,7 +123,7 @@ export const quietOf = (r: Pick<RestRecord, "statusAt">, now: number): number =>
 
 export function restFacts(r: RestRecord, note: RestNote | undefined, now: number): RestFacts & { repo: string } {
   const repo = findProjectRoot(r.cwd) ?? r.cwd;
-  const closable = r.kind === "interactive" && r.entry === "cli" && existsSync(join(repo, "docs", "agent", "03_SKILLS", "Skill_Harness_SessionClose", "flow.json"));
+  const closable = r.kind === "interactive" && r.entry === "cli" && existsSync(join(closeSkillDir(repo), "flow.json"));
   const file = closable ? transcriptOf(r.sessionId) : null;
   let quietMs = 0, lastWord = 0;
   if (file) {
@@ -138,12 +139,12 @@ export function restFacts(r: RestRecord, note: RestNote | undefined, now: number
 }
 
 /** The letter that asks. Its first line names the work, as the send guard wants of every letter. */
-export function askLetter(repo: string, idleMinutes: number): string {
+export function askLetter(repo: string, idleMinutes: number, home = "docs"): string {
   return [
     `Need ${repo}: this session looks finished - close it, or say why it stays`,
     `What happened: the machine measured this session idle for ${idleMinutes} minutes, with no run of its own alive and no unread letter. Finished sessions are closed by the machine; the person does not have to ask for it.`,
     "The last reply asks the person something they have not answered: the session waits for them and stays open - run `zemory rest --keep \"waits for the person's answer: <the question>\"` and nothing else.",
-    "Nothing is left to do now (work that waits on another repo counts as nothing to do now): run the skill harness-session-close in full. Whatever waits goes into docs/agent/04_TODO.md with what is needed to go on, and the tree is committed clean. Then run `zemory rest --ready` and end the turn: it measures the close, and this session and its window are closed about a minute after the turn ends.",
+    `Nothing is left to do now (work that waits on another repo counts as nothing to do now): run the skill harness-session-close in full. Whatever waits goes into ${home}/agent/04_TODO.md with what is needed to go on, and the tree is committed clean. Then run \`zemory rest --ready\` and end the turn: it measures the close, and this session and its window are closed about a minute after the turn ends.`,
     "Work of your own is really in hand: run `zemory rest --keep \"<why>\"` and go on with it.",
     "Start no new work for this letter, and do not run `zemory next`. Send no letter back: the command is the answer.",
   ].join("\n");
@@ -165,7 +166,7 @@ export function restSweep(now = Date.now()): string[] {
       else if (v.act === "ask") {
         // noted first: a letter that went out and was not noted would be sent again at every look
         changeRest((s) => { s.notes[r.sessionId] = { name: r.name, repo, askedAt: now, state: "asked" }; });
-        queueMail({ to: { host: hostname(), repo, session: r.sessionId, title: r.name }, body: askLetter(repo, Math.floor(f.quietMs / 60_000)), from: { repo: "Zemory" } });
+        queueMail({ to: { host: hostname(), repo, session: r.sessionId, title: r.name }, body: askLetter(repo, Math.floor(f.quietMs / 60_000), harnessHome(f.repo)), from: { repo: "Zemory" } });
       } else {
         changeRest((s) => { const n = s.notes[r.sessionId]; if (n) n.state = "told"; });
         tellPerson(`Phiên ${r.name} (${repo}) đã xong việc nhưng máy không tự đóng được: ${f.note?.state === "ready" ? "nó báo đã chốt sổ mà cửa sổ vẫn còn mở" : "máy nhắn chốt sổ mà nó không trả lời"}. Phiên vẫn mở nguyên, không mất gì.`);
