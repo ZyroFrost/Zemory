@@ -72,11 +72,31 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
 }
 
 /** Was this session closed out, with nothing done after it? The one judge of a close (docs/session-closed.ts) is asked with one more change put
- *  at the end: when that change is all that waits and a close stands before it, the session was closed. */
+ *  at the end: when that change is all that waits and a close stands before it, the session was closed. That judge takes a written ledger for a close,
+ *  which is right for work and wrong for a talk (29/12: a session asleep in the middle of one asked for a new session), so the close must be a real one
+ *  with no word of the person after it. */
 export function closedOut(text: string, now = new Date().toISOString()): boolean {
   const more = [{ type: "user", entrypoint: "cli", timestamp: now, message: { content: "." } }, { type: "assistant", timestamp: now, message: { content: [{ type: "tool_use", name: "Edit", input: { file_path: "more" } }] } }];
   const r = workNotClosed([text, ...more.map((x) => JSON.stringify(x))].join("\n"));
-  return r !== null && r.edits === 1 && r.closedBefore;
+  return r !== null && r.edits === 1 && r.closedBefore && endsClosed(text);
+}
+/** Is a close the last thing the person and the session did? A close: the skill session-close, or `zemory next` that measured it complete. */
+function endsClosed(text: string): boolean {
+  let closed = false;
+  for (const line of text.split("\n")) {
+    if (!line.includes('"type":"user"') && !line.includes("session-close")) continue;
+    let o: { type?: string; isMeta?: boolean; isSidechain?: boolean; isCompactSummary?: boolean; message?: { content?: unknown } };
+    try { o = JSON.parse(line); } catch { continue; }
+    if (o.isSidechain || o.isMeta || o.isCompactSummary) continue;
+    const c = o.message?.content, parts = Array.isArray(c) ? (c as { type: string; text?: string; name?: string; input?: { skill?: string }; content?: unknown }[]) : [];
+    if (o.type === "assistant") { if (parts.some((b) => b.type === "tool_use" && b.name === "Skill" && /session-close$/.test(b.input?.skill ?? ""))) closed = true; continue; }
+    if (o.type !== "user") continue;
+    if (parts.some((b) => b.type === "tool_result" && /close: done \(|zemory-next-\S+ waits for this turn to end/.test(JSON.stringify(b.content ?? "")))) closed = true;
+    const said = typeof c === "string" ? c : parts.filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n");
+    if (/<command-name>\/?(harness-)?session-close</.test(said)) closed = true;
+    else if (said.trim() && !/^\s*(<(command-|local-command|task-notification|system-reminder)|\[Request interrupted)/.test(said)) closed = false;
+  }
+  return closed;
 }
 const TAIL = 16 * 1024 * 1024; // a close stands at the end of a record
 function wasClosed(session: string): boolean {
@@ -85,15 +105,15 @@ function wasClosed(session: string): boolean {
 }
 
 /** The answer to a line of the person for a session of this machine, or null: it cannot be typed there and goes as a letter. A closed session is
- *  opened again with its talk; one that was closed out is asked about first (`done`), and the person's yes comes back as open=new. `place` = where
+ *  opened again with its talk; one that was closed out is asked about first (`done`), and what the person picks comes back as open=resume or open=new. `place` = where
  *  it was typed (person-door.ts placeOf). */
 export async function sendInto(session: string, text: string, q: URLSearchParams, place: string): Promise<Answer | null> {
   const line = { client: q.get("client") ?? "", session, text, draft: q.get("draft") ?? "", place };
   if (!line.client) return null; // a page from before this way
   let r = await askChat("/send", line, 40_000);
   if (r?.why === "closed") {
-    const fresh = q.get("open") === "new";
-    if (!fresh && wasClosed(session)) return { ok: false, live: true, why: "done" };
+    const open = q.get("open"), fresh = open === "new";
+    if (!fresh && open !== "resume" && wasClosed(session)) return { ok: false, live: true, why: "done" };
     r = await askChat("/send", { ...line, open: fresh ? "new" : "resume" }, 60_000);
   }
   return !r || /^(screen|open|folder|died|session|store)$/.test(String(r.why ?? "")) ? null : { ...r, live: true, id: line.client };

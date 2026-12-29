@@ -91,6 +91,9 @@
     zid('zDlgBody').innerHTML=o.bodyHtml||'';zset('zDlgMsg','');
     var ok=zid('zDlgOk');ok.textContent=o.okLabel||'OK';ok.className='btn sm '+(o.danger?'danger':'primary');ok.disabled=false;
     zset('zDlgCancel',o.cancelLabel||t('addp.cancel'));
+    // a second way on beside OK (`altLabel` + `onAlt`); none ⇒ the button is not there
+    var alt=zid('zDlgAlt');if(alt)alt.remove();
+    if(o.altLabel){alt=document.createElement('button');alt.id='zDlgAlt';alt.className='btn sm';alt.textContent=o.altLabel;alt.onclick=function(){zDlgClose();o.onAlt();};ok.parentNode.insertBefore(alt,ok);}
     // THE IDENTITY MARK of a dialog. A caller needing to know "is the open box mine" reads
     // this, NEVER comparing the title text on screen: that text goes through i18n, so changing the language or a
     // label breaks the comparison SILENTLY. One place did that (`/🚫|Đã bỏ qua|Ignored/`), patched in the same round.
@@ -98,7 +101,7 @@
     zDlgOnOk=o.onOk||null;d.classList.add('on');
     if(o.focus){var f=d.querySelector(o.focus);if(f)setTimeout(function(){f.focus();},30);}
   }
-  function zConfirm(o){zDialog({icon:o.danger?'⚠':'?',title:o.title,bodyHtml:'<div style="font-size:13px;line-height:1.6;white-space:pre-line">'+stdEsc(o.body||'')+'</div>',okLabel:o.okLabel,danger:o.danger,onOk:o.onOk});}
+  function zConfirm(o){zDialog({icon:o.danger?'⚠':'?',title:o.title,bodyHtml:'<div style="font-size:13px;line-height:1.6;white-space:pre-line">'+stdEsc(o.body||'')+'</div>',okLabel:o.okLabel,danger:o.danger,onOk:o.onOk,altLabel:o.altLabel,onAlt:o.onAlt});}
   document.addEventListener('click',function(e){
     if(e.target.id==='zDlgX'||e.target.id==='zDlg'||e.target.id==='zDlgCancel'){zDlgClose();return;}
     if(e.target.id==='zDlgOk'){if(zDlgOnOk){if(zDlgOnOk()!==true)zDlgClose();}else zDlgClose();return;}

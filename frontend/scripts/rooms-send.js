@@ -38,9 +38,10 @@ var zSend = (function () {
         return;
       }
       mine.splice(mine.indexOf(p), 1);
-      if (x.why === 'done') { // closed out: the person says whether a new session goes on
+      if (x.why === 'done') { // closed out: the person says where it goes on, there or in a new session
         back(text);
-        zConfirm({ title: t('rm.doneT'), body: say('rm.doneQ', m), okLabel: t('rm.doneOk'), onOk: function () { if ([line.text(), zBox.held()].filter(Boolean).join(' ') === text) { line.put(''); zBox.empty(); } go(m, text, '', 'new'); X.draw(); } });
+        var on = function (how) { return function () { if ([line.text(), zBox.held()].filter(Boolean).join(' ') === text) { line.put(''); zBox.empty(); } go(m, text, '', how); X.draw(); }; };
+        zConfirm({ title: t('rm.doneT'), body: say('rm.doneQ', m), okLabel: t('rm.doneGo'), onOk: on('resume'), altLabel: t('rm.doneOk'), onAlt: on('new') });
       } else {
         told = piece(x.draft) ? '' : x.draft || '';
         back(text, told);
