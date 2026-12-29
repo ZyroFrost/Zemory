@@ -1,5 +1,5 @@
 // Brings this tree into the running app, the one way in: the gate of the number, the compile, the chat program's build, the start again at a moment when
-// no sync, law review or merge runs, and the proof - /ping answers with the new number. A hidden session lives through it (measured 29/12 on a busy one).
+// no sync or merge of a law runs, and the proof - /ping answers with the new number. A hidden session lives through it (measured 29/12 on a busy one).
 //   node backend/scripts/deploy.mjs [--rust] [--dry]     --rust: zemory-chat is built and pinned too · --dry: the gate and what a start again would cut now
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
@@ -16,8 +16,9 @@ const get = async (path, ms = 10_000) => (await fetch(APP + path, { signal: Abor
 const node = (...a) => { const r = spawnSync(process.execPath, a, { cwd: ROOT, stdio: "inherit", windowsHide: true }); if (r.status !== 0) throw new Error(`${a[0]} failed`); };
 const processes = () => JSON.parse(ps("ConvertTo-Json -Compress @(Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(claude|zemory|node)' } | ForEach-Object { [pscustomobject]@{ pid=[int]$_.ProcessId; ppid=[int]$_.ParentProcessId; name=[string]$_.Name; cmd=[string]$_.CommandLine } })"));
 
-/** What a start again would cut: a sync, a review or a merge of a law, a run the app itself started. */
-const CUT = [/\bgates (?:merge|review) \S+/, /\bsyncrun\b/, /cli\.js"? (?:memory )?sync\b/];
+/** What a start again would cut: a sync, a run the app itself started, a merge of a law (it writes dist/ too). A review of a law runs detached and lives
+ *  through it (runner.ts startHidden): waiting for one held a build back for over an hour (29/12). */
+const CUT = [/\bgates merge \S+/, /\bsyncrun\b/, /cli\.js"? (?:memory )?sync\b/];
 function cut(procs, app) {
   const out = [];
   for (const p of procs) {
