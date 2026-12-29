@@ -12,6 +12,12 @@ var zRoomText = (function () {
   /** A message without the marks around what the person pasted (zPasteBox, and the terminal's own): they are for the agent, not for reading. */
   function plain(s) { return String(s || '').replace(/<\/?pasted_content[^>]*>/g, ''); }
 
+  /** The files sent with a line (kept by /chat/attach, named in it as @path) apart from its words: { text, files: [{ path, name, pic }] }. */
+  function sent(s) {
+    var files = [], text = String(s || '').replace(/@(?:"([^"\n]*[\\/])|([^\s"@]*[\\/]))(chat[\\/]files[\\/])([0-9a-f]{8}-[\w-]+(?:\.\w+)?)"? ?/gi, function (all, q, p, dir, name) { files.push({ path: (q || p) + dir + name, name: name, pic: /\.(png|jpe?g|gif|webp)$/i.test(name) }); return ''; });
+    return { text: files.length ? text.trim() : text, files: files };
+  }
+
   /** One stored message as { from, body, steps }: `from` = the session that sent it (null = the person or the agent itself),
    *  `steps` = the tools it called. Null when nothing of it is for people. */
   function read(m) {
@@ -94,5 +100,5 @@ var zRoomText = (function () {
     }
     return h;
   }
-  return { read: read, tools: tools, md: md, letter: letter, plain: plain, key: key, person: person, host: host };
+  return { sent: sent, read: read, tools: tools, md: md, letter: letter, plain: plain, key: key, person: person, host: host };
 })();

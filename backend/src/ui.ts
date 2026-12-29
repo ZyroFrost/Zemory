@@ -3767,7 +3767,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // Content-addressed ⇒ one sha always yields the same bytes ⇒ can be cached forever. `private`
       // because this is this machine's private data. Read FIRST then commit the header — the same hang
       // trap patched in `serveFrontend`/`serveBinary` (writeHead(200) before readFileSync).
-      const a = attachmentBlob(u.searchParams.get("sha") ?? "");
+      const sent = u.searchParams.get("chat"); // a picture sent from the Chat page, by the name it is kept under
+      const a = sent !== null ? (await import("./modules/chat/files.js")).sentPicture(sent) : attachmentBlob(u.searchParams.get("sha") ?? "");
       if (!a) {
         res.writeHead(404, { "content-type": "text/plain" });
         return res.end("not found");

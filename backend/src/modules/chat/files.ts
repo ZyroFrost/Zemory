@@ -39,6 +39,14 @@ export async function attach(req: IncomingMessage, name: string): Promise<Answer
   return { ok: true, path: file };
 }
 
+const PICTURE: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+/** A picture that was sent, for the page to show; only a name `attach` gives is looked up. */
+export function sentPicture(name: string): { bytes: Buffer; mime: string; name: string } | null {
+  const ext = /^[0-9a-f]{8}-[\w-]+\.(png|jpe?g|gif|webp)$/i.exec(name)?.[1].toLowerCase();
+  if (!ext) return null;
+  try { return { bytes: readFileSync(join(currentMemoryDir(), "chat", "files", name)), mime: PICTURE[ext], name }; } catch { return null; }
+}
+
 /** The name and the first words of what a skill or a command says about itself. */
 function about(file: string, name: string): { name: string; note: string } | null {
   try {
@@ -47,7 +55,8 @@ function about(file: string, name: string): { name: string; note: string } | nul
   } catch { return null; }
 }
 const list = (dir: string): string[] => { try { return readdirSync(dir); } catch { return []; } };
-const HOST = ["compact", "context", "clear", "cost", "review", "resume"];
+/** Claude Code's own, as the menu of its VS Code extension offers them; a table one of them opens is shown on the page with the keys to press. */
+const HOST = ["clear", "compact", "context", "rewind", "usage", "status", "fast", "review", "resume", "export", "tasks", "agents", "skills", "memory", "permissions", "hooks", "mcp", "plugin", "config"];
 
 /** What the box may suggest for a session that works in `cwd`. */
 export async function words(cwd: string): Promise<Answer> {

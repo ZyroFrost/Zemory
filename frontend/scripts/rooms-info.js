@@ -1,9 +1,9 @@
 // The bottom row inside the box of the Chat page (plan/45 §4a): what the one session on screen runs with. Model, effort and permission mode are set by a
-// click, for this session only; context and quota are only read. The choices come from Claude Code's own tables, asked for when a list opens.
+// click, for this session only, at any time: while it works the machine keeps the pick and sets it when the turn ends. The ring opens what fills the context. The choices come from Claude Code's own tables, asked for when a list opens.
 var zInfo = (function () {
   'use strict';
   var EVERY = 15000, QUOTA = 60000, MODES = ['manual', 'accept edits', 'plan', 'auto'];
-  var sid = '', view = null, facts = {}, set = {}, lists = {}, open = '', busy = '', quota = null, readAt = 0, quotaAt = 0, last = {}, hushed = '';
+  var sid = '', view = null, facts = {}, set = {}, lists = {}, open = '', busy = '', quota = null, readAt = 0, quotaAt = 0, last = {}, hushed = '', rested = true;
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function modeName(m) { var k = 'ri.m_' + m.replace(/ /g, '_'), s = t(k); return s === k ? m : s; }
@@ -14,7 +14,11 @@ var zInfo = (function () {
     var s = sid;
     if (!s || Date.now() - readAt < EVERY) return;
     readAt = Date.now();
-    zGet(zLive.url(s, '/chat/facts?session=' + encodeURIComponent(s))).then(function (r) { if (s === sid && r && r.ok) { facts = r; draw(); } }).catch(function () {});
+    zGet(zLive.url(s, '/chat/facts?session=' + encodeURIComponent(s))).then(function (r) { if (s !== sid || !r || !r.ok) return;
+      facts = r;
+      Object.keys(r.done || {}).forEach(function (k) { if (!set[s + k] || set[s + k].at < r.done[k].at) set[s + k] = r.done[k]; });
+      if (r.failed) zToast(t('ri.' + r.failed.what) + ': ' + why(r.failed.why), 'warn');
+      draw(); }).catch(function () {});
     if (Date.now() - quotaAt < QUOTA) return;
     quotaAt = Date.now();
     zGet('/accounts-preview').then(function (r) {
@@ -25,14 +29,17 @@ var zInfo = (function () {
     }).catch(function () {});
   }
 
+  function why(w) { var k = 'ri.no_' + w, s = t(k); return s === k ? t('ri.no') : s; }
+  /** Why a button cannot do its work now, or ''. A phone does not loosen what a session may do. */
+  function stop(what) { return view.far ? 'far' : what === 'mode' && window.ZB ? 'phone' : ''; }
   function free(mode) { return String(mode || '').indexOf('bypass') >= 0; }
   function choice(what, name) {
-    var dead = busy || view.far || view.state !== 'idle' || (what === 'mode' && window.ZB); // a phone does not loosen what a session may do
-    var list = what === 'mode' ? MODES.concat(MODES.indexOf(name) < 0 ? [name] : []).map(function (m) { return { name: m, now: m === name }; }) : lists[sid + what];
-    var label = what === 'mode' ? modeName(name) : name, open_ = what === 'mode' && free(name), h = '<span class="ri-c"><button class="ri-b ' + what + (open_ ? ' free' : '') + '" data-ri="' + what + '"' + (dead ? ' disabled' : '') + ' aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(t('ri.' + what)) + '"' + (what === 'mode' ? ' aria-label="' + esc(label) + '"' : '') + '>' +
-      (what === 'mode' ? ZICON[open_ ? 'shieldOff' : 'shield'] : '') + '<span>' + esc(busy === what ? t('ri.wait') : label || t('ri.' + what)) + '</span></button>';
-    if (open === what) h += '<span class="zpop ri-pop" role="listbox" aria-label="' + esc(t('ri.' + what)) + '">' + (list ? list.map(function (x) {
-      return '<button class="ri-o" role="option" aria-selected="' + !!x.now + '" data-ri-to="' + esc(x.name) + '"><b>' + esc(what === 'mode' ? modeName(x.name) : x.name) + '</b>' + (x.note ? '<span class="muted">' + esc(x.note) + '</span>' : '') + '</button>';
+    var next = (facts.later || {})[what];
+    var list = what === 'mode' ? MODES.concat(MODES.indexOf(name) < 0 ? [name] : []).map(function (m) { return { name: m, now: m === name }; }) : (lists[sid + what] || {}).list;
+    var label = what === 'mode' ? modeName(name) : name, open_ = what === 'mode' && free(name), h = '<span class="ri-c"><button class="ri-b ' + what + (open_ ? ' free' : '') + '" data-ri="' + what + '"' + (busy === what ? ' disabled' : '') + ' aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(t('ri.' + what) + (next ? ' · ' + t('ri.next').replace('{n}', what === 'mode' ? modeName(next) : next) : '')) + '"' + (what === 'mode' ? ' aria-label="' + esc(label) + '"' : '') + '>' +
+      (what === 'mode' ? ZICON[open_ ? 'shieldOff' : 'shield'] : '') + '<span>' + esc(busy === what ? t('ri.wait') : label || t('ri.' + what)) + '</span>' + (next ? '<span class="ri-next">→ ' + esc(what === 'mode' ? modeName(next) : next) + '</span>' : '') + '</button>';
+    if (open === what) h += '<span class="zpop ri-pop" role="listbox" aria-label="' + esc(t('ri.' + what)) + '">' + (view.state !== 'idle' && list ? '<span class="muted ri-tip">' + esc(t('ri.laterTip')) + '</span>' : '') + (list ? list.map(function (x) {
+      return '<button class="ri-o" role="option" aria-selected="' + (next ? x.name === next : x.now == null ? x.name === name : !!x.now) + '" data-ri-to="' + esc(x.name) + '"><b>' + esc(what === 'mode' ? modeName(x.name) : x.name) + '</b>' + (x.note ? '<span class="muted">' + esc(x.note) + '</span>' : '') + '</button>';
     }).join('') : '<span class="muted">' + esc(t('ri.wait')) + '</span>') + '</span>';
     return h + '</span>';
   }
@@ -41,7 +48,8 @@ var zInfo = (function () {
   function ring() {
     var p = facts.percent, tip = t('ri.ctx') + ' ' + (p == null ? '' : p + '% · ') + t('ri.ctxTip').replace('{n}', zN(facts.tokens)).replace('{m}', facts.full ? zN(facts.full) : '?');
     if (quota) tip += '\n' + quota.map(function (w) { return t('ri.quota') + ' ' + w.name + ': ' + w.pct + '% · ' + until(w); }).join('\n');
-    return '<span class="ri-ring' + (p >= 80 ? ' warn' : '') + '" role="img" aria-label="' + esc(tip) + '" title="' + esc(tip) + '"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="' + Math.max(2, Math.min(100, p || 0)) + ' 100"/></svg></span>';
+    return '<span class="ri-c"><button class="ri-ring' + (p >= 80 ? ' warn' : '') + '" data-ri="ctx" aria-haspopup="dialog" aria-expanded="' + (open === 'ctx') + '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="' + Math.max(2, Math.min(100, p || 0)) + ' 100"/></svg></button>' + (open === 'ctx' ? '<span class="zpop ri-pop" role="dialog" aria-label="' + esc(t('ri.ctx')) + '">' + tip.split('\n').map(function (l) { return '<span class="ri-line">' + esc(l) + '</span>'; }).join('') +
+      '<span class="ri-acts"><button class="btn sm" data-ri-compact>' + esc(t('ri.compact')) + '</button><button class="btn sm" data-ri-see>' + esc(t('ri.see')) + '</button></span></span>' : '') + '</span>';
   }
   function put(id, h) { if (h !== last[id]) el(id).innerHTML = last[id] = h; } // nothing moved: a list that is open stays under the pointer
   function draw() {
@@ -56,9 +64,8 @@ var zInfo = (function () {
   function ask(what, to) {
     return zSay('/chat/set?session=' + encodeURIComponent(sid) + '&what=' + what + (to == null ? '' : '&to=' + encodeURIComponent(to)), '').catch(function () { return { ok: false }; }).then(function (r) {
       if (!r.ok) {
-        var k = 'ri.no_' + r.why, w = t(k);
         open = '';
-        zToast(w === k ? t('ri.no') : w, 'warn');
+        zToast(why(r.why), 'warn');
       }
       return r;
     });
@@ -71,18 +78,22 @@ var zInfo = (function () {
       what = busy = open; open = ''; draw();
       ask(what, o.dataset.riTo).then(function (r) {
         busy = '';
-        if (r.ok && what !== 'mode') { set[s + what] = { name: r.now, at: Date.now() }; delete lists[s + what]; if (what === 'model') delete lists[s + 'effort']; }
+        if (r.ok && r.later) { if (s === sid) (facts.later = facts.later || {})[what] = r.now; }
+        else if (r.ok && s === sid && facts.later) delete facts.later[what];
+        if (r.ok && !r.later && what !== 'mode') { set[s + what] = { name: r.now, at: Date.now() }; delete lists[s + what]; if (what === 'model') delete lists[s + 'effort']; }
         draw();
       });
       return;
     }
     if (q('[data-ri-hush]')) { hushed = q('[data-ri-hush]').dataset.riHush; draw(); return; }
-    if (q('[data-ri-see]')) { document.querySelector('.nav a[data-s="accounts"]').click(); return; }
+    if (q('[data-ri-compact]')) { if (view.far) zToast(t('ri.no_far'), 'warn'); else zSend.say('/compact'); shut(); return; }
+    if (q('[data-ri-see]')) { shut(); document.querySelector('.nav a[data-s="accounts"]').click(); return; }
     if (!b) { if (!q('.ri-pop')) shut(); return; }
     what = b.dataset.ri;
+    if (what !== 'ctx' && stop(what)) { shut(); zToast(t('ri.no_' + stop(what)), 'warn'); return; }
     open = open === what ? '' : what;
     draw();
-    if (open && what !== 'mode' && !lists[s + what]) ask(what).then(function (r) { if (r.ok) lists[s + what] = r.list; draw(); });
+    if (open && what !== 'mode' && what !== 'ctx' && (!lists[s + what] || lists[s + what].old)) ask(what).then(function (r) { if (r.ok) lists[s + what] = r; draw(); }); // one kept from before is asked for anew
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) { e.stopPropagation(); shut(); } }, true);
   return {
@@ -90,7 +101,10 @@ var zInfo = (function () {
     show: function (session, v) {
       if (session !== sid) { sid = session; facts = {}; open = busy = ''; readAt = 0; }
       view = v || null;
-      if (open && (!view || view.state !== 'idle')) open = '';
+      if (open && !view) open = '';
+      var rest = !!view && view.state === 'idle';
+      if (rest && !rested && facts.later && Object.keys(facts.later).length) setTimeout(function () { readAt = 0; read(); }, 7000); // by then the machine has set what waited
+      rested = rest;
       read(); draw();
     },
   };

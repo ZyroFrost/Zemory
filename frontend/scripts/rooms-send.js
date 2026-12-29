@@ -21,7 +21,7 @@ var zSend = (function () {
   /** A line that did not go is given back, not lost; the words left in the terminal's box come before it. */
   function back(text, draft) {
     var now = line.text();
-    line.put([draft, text, now === text ? '' : now].filter(Boolean).join(' '));
+    line.put(zBox.lift([draft, text, now === text ? '' : now].filter(Boolean).join(' '))); // its files stand beside the words again
   }
   function go(m, text, draft, open) {
     var s = X.session(m), p = { repo: m, role: 'user', body: zRoomText.plain(text), at: new Date().toISOString(), wait: 'chat.waiting', client: mark(), session: s.sessionId, letter: !zLive.view(s.sessionId) };
@@ -40,7 +40,7 @@ var zSend = (function () {
       mine.splice(mine.indexOf(p), 1);
       if (x.why === 'done') { // closed out: the person says whether a new session goes on
         back(text);
-        zConfirm({ title: t('rm.doneT'), body: say('rm.doneQ', m), okLabel: t('rm.doneOk'), onOk: function () { if (line.text() === text) line.put(''); go(m, text, '', 'new'); X.draw(); } });
+        zConfirm({ title: t('rm.doneT'), body: say('rm.doneQ', m), okLabel: t('rm.doneOk'), onOk: function () { if ([line.text(), zBox.held()].filter(Boolean).join(' ') === text) { line.put(''); zBox.empty(); } go(m, text, '', 'new'); X.draw(); } });
       } else {
         told = piece(x.draft) ? '' : x.draft || '';
         back(text, told);
@@ -50,12 +50,12 @@ var zSend = (function () {
     }
   }
   function send() {
-    var text = line.text(), members = X.members(), draft = took || told;
+    var text = [line.text(), zBox.held()].filter(Boolean).join(' '), members = X.members(), draft = took || told;
     if (!text) return;
     var to = addressed(zRoomText.plain(text), members), lost = to.filter(function (m) { return !X.session(m); });
     if (!to.length) { zToast(t('rm.noOne'), 'warn'); return; }
     if (lost.length) { zToast(t('rm.noSess').replace('{n}', lost.map(X.nameOf).join(', ')), 'warn'); return; }
-    line.put(''); took = told = '';
+    line.put(''); zBox.empty(); took = told = '';
     to.forEach(function (m) { go(m, text, draft); });
     X.draw();
     el('rmList').scrollTop = el('rmList').scrollHeight;
@@ -89,6 +89,8 @@ var zSend = (function () {
       d = piece(d) ? '' : d.trim();
       if (el('rmIn').value === took && d !== took) line.put(took = d);
     },
+    /** A command of the page's own buttons goes to the one session on screen; what is being written stays. */
+    say: function (text) { var m = X.members(); if (m.length === 1 && X.session(m[0])) { go(m[0], text, ''); X.draw(); } },
     /** The next line starts with who it is for. */
     to: function (repo) { line.put('@' + repo + ' ' + line.text()); },
   };

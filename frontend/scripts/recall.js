@@ -109,7 +109,7 @@
   function openImg(sha,cap){
     var d=zid('imgDlg');if(!d||!sha)return;
     zset('imgDlgTitle',cap||'');
-    zid('imgDlgBody').innerHTML='<img alt="" src="/attachment?sha='+encodeURIComponent(sha)+'">';
+    zid('imgDlgBody').innerHTML='<img alt="" src="/attachment?'+(sha.indexOf('chat:')?'sha='+encodeURIComponent(sha):'chat='+encodeURIComponent(sha.slice(5)))+'">';
     d.classList.add('on');
   }
   document.addEventListener('click',function(e){

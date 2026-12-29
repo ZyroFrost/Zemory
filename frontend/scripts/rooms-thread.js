@@ -92,7 +92,8 @@ var zThread = (function () {
   function html(x, many, nameOf, ends) {
     var name = many ? '<div class="rm-who"><b>' + esc(nameOf(x.repo)) + '</b></div>' : '';
     if (x.role === 'steps') return '<div class="rm-steps">' + name + x.steps.map(step).join('') + '</div>';
-    var body = '<div class="body">' + zRoomText.md(x.body).replace(/<pre>[\s\S]*?<\/pre>/g, box) + attHtml(x.atts) + '</div>', mine = x.role === 'user';
+    var mine = x.role === 'user', s = mine ? zRoomText.sent(x.body) : { text: x.body, files: [] };
+    var body = '<div class="body">' + zRoomText.md(s.text).replace(/<pre>[\s\S]*?<\/pre>/g, box) + (x.atts && x.atts.length ? attHtml(x.atts) : zBox.files(s.files)) + '</div>';
     if (x.from) return '<div class="rm-m peer"><div class="rm-who"><b>' + esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) + '</b> · ' + when(x.at) + '</div>' + body + '</div>';
     if (!mine) return '<div class="rm-m">' + name + body + (ends ? '<div class="rm-foot">' + copier() + '<span>' + when(x.at) + '</span></div>' : '') + '</div>';
     return '<div class="rm-mine"><div class="rm-m mine">' + body + '</div><div class="rm-from">' + [many && x.to.map(nameOf).map(esc).join(', '), when(x.at), x.place && esc(placeText(x.place)), x.wait && esc(x.wait)].filter(Boolean).join(' · ') + '</div></div>';
