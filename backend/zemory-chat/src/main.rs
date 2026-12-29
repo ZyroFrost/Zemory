@@ -7,7 +7,7 @@
 mod server;
 use chat_core::{eye::{self, Eye}, hub::Hub, keep::{Keep, now_ms}, screen::hash_of, talk::Talk, watch, win};
 use serde_json::{Value, json};
-use std::{net::TcpListener, path::{Path, PathBuf}, process::exit, sync::{Arc, atomic::{AtomicBool, Ordering::SeqCst}}, thread, time::Duration};
+use std::{net::TcpListener, path::{Path, PathBuf}, process::exit, sync::{Arc, atomic::{AtomicU64, Ordering::SeqCst}}, thread, time::Duration};
 
 fn open(q: &Value) -> Result<(TcpListener, Arc<Talk>), String> {
     let word = |k: &str| q[k].as_str().map(str::to_string).ok_or(format!("no {k}"));
@@ -35,14 +35,14 @@ fn main() {
     let idle = Duration::from_millis(q["idleMs"].as_u64().unwrap_or(15 * 60_000));
     let (a, b, c) = (t.clone(), t.clone(), t.clone());
     thread::spawn(move || server::serve(door, q["key"].as_str().filter(|k| k.len() >= 16).map_or_else(|| exit(1), str::to_string), a));
-    let gone = Arc::new(AtomicBool::new(false));
+    let gone = Arc::new(AtomicU64::new(0)); // since when the daemon is away
     let (told, alone) = (gone.clone(), gone.clone());
     thread::spawn(move || watch::run(b, idle, alone));
     thread::spawn(move || for l in c.keep.half_way() { c.finish(&l); });
-    thread::spawn(move || { let mut l = String::new(); while std::io::stdin().read_line(&mut l).unwrap_or(0) > 0 { l.clear(); } told.store(true, SeqCst); });
+    thread::spawn(move || { let mut l = String::new(); while std::io::stdin().read_line(&mut l).unwrap_or(0) > 0 { l.clear(); } told.store(now_ms(), SeqCst); });
     loop {
         thread::sleep(Duration::from_secs(5));
         let work = !t.keep.own().is_empty() || !t.keep.waiting().is_empty();
-        if !work && (gone.load(SeqCst) || t.hub.alone() > Duration::from_secs(600)) { exit(0); } // the daemon starts it again when a page asks
+        if !work && (gone.load(SeqCst) > 0 || t.hub.alone() > Duration::from_secs(600)) { exit(0); } // the daemon starts it again when a page asks
     }
 }

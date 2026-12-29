@@ -1,9 +1,10 @@
 //! The round that keeps the page current: every open session is looked at on a beat - often while its talk is on somebody's screen, seldom
 //! when only its name is listed, not at all when no page is open. A hidden session stays open until the person closes it: one that slept after
-//! 15 minutes read as "the app closed my repos" (29/12). It is put to sleep when the app is gone, or when a line of the person waits for memory.
+//! 15 minutes read as "the app closed my repos" (29/12). It is put to sleep when the app has been gone for that long, or when a line of the
+//! person waits for memory.
 use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::{ROOM_MB, Talk}, win};
 use serde_json::{Value, json};
-use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, Ordering::SeqCst}}, thread, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering::SeqCst}}, thread, time::{Duration, Instant}};
 
 const STAND: Duration = Duration::from_millis(700);
 const BLIND: Duration = Duration::from_secs(30); // a console that cannot be reached (another user, a window of VS Code) is tried again this often
@@ -23,8 +24,15 @@ fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: bool) -> Value {
     })
 }
 
-/// `alone` = the daemon is gone and no other came: nobody can reach a hidden session any more.
-pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicBool>) {
+/// Since when a hidden session rests, when that is long enough for it to sleep. With the daemon away (`gone`: since when, 0 = it is there) the
+/// time counts from there: a start again is away for seconds, and it took a session along that had been idle for 50 minutes (30/12).
+fn rested(used: u64, since: u64, gone: u64, now: u64, idle: Duration) -> Option<u64> {
+    let from = used.max(since).max(gone);
+    (now.saturating_sub(from) > idle.as_millis() as u64).then_some(from)
+}
+
+/// `alone` = since when the daemon is gone and no other came, 0 while there is one: nobody can reach a hidden session then.
+pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicU64>) {
     let (mut register, mut seats, mut sleepers) = (Register::new(&t.home), HashMap::<String, Seat>::new(), Instant::now());
     let retry = Arc::new(AtomicBool::new(false)); // one hand at the waiting lines at a time
     let mut stale = HashSet::<u32>::new(); // seen and not told yet: the next look answers whole even when nothing moved
@@ -77,21 +85,33 @@ pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicBool>) {
             if !retry.swap(true, SeqCst) { let (t, retry) = (t.clone(), retry.clone()); thread::spawn(move || { t.retry(); retry.store(false, SeqCst); }); }
             let gone = alone.load(SeqCst);
             let mut rest: Vec<(u64, &mut Seat)> = vec![];
-            if gone || (win::free_mb() < ROOM_MB && !t.keep.waiting().is_empty()) {
+            if gone > 0 || (win::free_mb() < ROOM_MB && !t.keep.waiting().is_empty()) {
                 for s in seats.values_mut().filter(|s| !s.asleep) {
                     let Some((_, used)) = own.iter().find(|(p, _)| *p == s.live.pid) else { continue };
                     let still = s.screen["box"] == true && s.screen["busy"] == false && s.screen["draft"] == "" && s.screen["shown"] == false && s.live.status == "idle";
-                    let since = (*used).max(s.live.since);
-                    if still && now_ms().saturating_sub(since) > idle.as_millis() as u64 { rest.push((since, s)); }
+                    if still && let Some(since) = rested(*used, s.live.since, gone, now_ms(), idle) { rest.push((since, s)); }
                 }
             }
             rest.sort_by_key(|(since, _)| *since);
-            for (_, s) in rest.into_iter().take(if gone { usize::MAX } else { 1 }) { // short of memory: the one unused longest, then look again
+            for (_, s) in rest.into_iter().take(if gone > 0 { usize::MAX } else { 1 }) { // short of memory: the one unused longest, then look again
                 s.asleep = true;
                 let (t, l) = (t.clone(), s.live.clone());
                 thread::spawn(move || t.leave(&l));
             }
         }
         stirred = t.hub.rest(next.saturating_duration_since(Instant::now()).max(Duration::from_millis(20)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_start_again_of_the_app_puts_no_session_to_sleep() {
+        const MIN: u64 = 60_000;
+        let (now, idle) = (100 * MIN, Duration::from_secs(15 * 60));
+        assert_eq!(rested(10 * MIN, 50 * MIN, now - 5_000, now, idle), None, "idle for 50 minutes, the app away for 5 seconds");
+        assert_eq!(rested(10 * MIN, 50 * MIN, now - 16 * MIN, now, idle), Some(now - 16 * MIN), "the app away for good");
+        assert_eq!((rested(10 * MIN, 50 * MIN, 0, now, idle), rested(95 * MIN, 50 * MIN, 0, now, idle)), (Some(50 * MIN), None), "the app is there, memory is short");
     }
 }

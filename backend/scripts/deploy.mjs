@@ -1,5 +1,5 @@
 // Brings this tree into the running app, the one way in: the gate of the number, the compile, the chat program's build, the start again at a moment when
-// no sync or merge of a law runs, and the proof - /ping answers with the new number. A hidden session lives through it (measured 29/12 on a busy one).
+// no sync or merge of a law runs, and the proof - /ping answers with the new number. A hidden session lives through it, at work (29/12) or idle for 42 minutes (30/12).
 //   node backend/scripts/deploy.mjs [--rust] [--dry]     --rust: zemory-chat is built and pinned too · --dry: the gate and what a start again would cut now
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
