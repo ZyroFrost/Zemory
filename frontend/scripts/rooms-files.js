@@ -36,7 +36,6 @@ var zFiles = (function () {
 
   /** The button of the changes says how much they are: read when a talk comes on screen and again after each turn, never while one runs. */
   var shown = '';
-  function short(n) { return n < 1000 ? String(n) : (n / 1000).toFixed(1) + 'k'; }
   function sum(session, v) {
     var k = session + '|' + (v ? v.state : ''), b = el('rmEdits');
     if (k === shown || !session) return;
@@ -48,7 +47,7 @@ var zFiles = (function () {
       var add = 0, del = 0;
       r.files.forEach(function (f) { add += f.add || 0; del += f.del || 0; });
       b.classList.toggle('wide', add + del > 0);
-      b.innerHTML = add + del ? '<span class="d-add">+' + short(add) + '</span><span class="d-del">−' + short(del) + '</span>' : ZICON.diff;
+      b.innerHTML = add + del ? '<span class="d-add">+' + zK(add) + '</span><span class="d-del">−' + zK(del) + '</span>' : ZICON.diff;
     }).catch(function () {});
   }
 

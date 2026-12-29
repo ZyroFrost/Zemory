@@ -67,10 +67,11 @@ var zThread = (function () {
     });
     return out.slice(Math.ceil(Math.max(0, out.length - SHOWN) / STEP) * STEP); // cut in steps, so the first row stays the same row for a while
   }
-  /** The place in words, with the machine that holds the session when the line came from another device. */
-  function placeText(p) {
-    var phone = /^phone:(.*)$/.exec(p.from), key = phone ? 'phone' : p.from, by = phone ? phone[1] : p.by;
-    return t('rm.p_' + key).replace('{n}', by || '').trim() + (p.on && (phone || p.by !== p.on) ? ' → ' + p.on : '');
+  var PLACE = { page: 'web', phone: 'phone', terminal: 'term', letter: 'mail' };
+  /** Where a line was typed, as a picture; a device other than this machine by its name too. In the tip the whole of it, with the machine that holds the session. */
+  function placed(p) {
+    var phone = /^phone:(.*)$/.exec(p.from), key = phone ? 'phone' : p.from, by = (phone ? phone[1] : p.by) || '';
+    return zTip(PLACE[key], t('rm.p_' + key).replace('{n}', by).trim() + (p.on && (phone || p.by !== p.on) ? ' → ' + p.on : '')) + (phone || (by && by.toLowerCase() !== String(zLive.host()).toLowerCase()) ? esc(by) : '');
   }
   var FILE = /^(Read|Edit|Write|MultiEdit|NotebookEdit)$/;
   /** What went wrong in a step, in a few words; '' when it went well. Pure. */
@@ -79,12 +80,12 @@ var zThread = (function () {
     if (m) return m[1] === '0' ? '' : t('rm.exit').replace('{n}', m[1]);
     return /^\s*(<tool_use_error>|Error:|\w+:\S+ hook (error|blocking))/.test(out) ? t('rm.err') : '';
   }
-  /** One step on the line of time: a dot that says how it went, the tool, what it did, and at the right how much it printed. */
+  /** One step on the line of time: a dot that says how it went, the tool, what it did, and at the right that it printed something, or went wrong. */
   function step(s) {
     var end = s.out == null ? '' : s.out.replace(/\s+$/, ''), bad = wrong(end), p = FILE.test(s.name) ? s.what.split(/[\\/]/) : null, last = p && p.pop();
     return '<details class="rm-step ' + (s.out == null ? '' : bad ? 'bad' : 'ok') + '" data-step="' + esc(s.key) + '"><summary><span class="rm-tn">' + esc(s.name.replace(/^mcp__/, '').replace(/__/g, ' · ')) + '</span>' +
       '<span class="rm-tw">' + (p ? '<b class="f">' + esc(last) + '</b> ' + esc(p.slice(-2).join('/')) : '<b>' + esc(s.what) + '</b>') + '</span>' +
-      (bad ? '<span class="rm-bad">' + esc(bad) + '</span>' : end && !p ? '<span class="rm-n">' + esc(t('rm.lines').replace('{n}', zN(end.split('\n').length))) + '</span>' : '') + '</summary></details>';
+      (bad ? zTip('close', bad, 'bad') : end && !p ? '<span class="rm-n" title="' + esc(t('rm.lines').replace('{n}', zN(end.split('\n').length))) + '"></span>' : '') + '</summary></details>';
   }
   function copier() { return '<button class="icb" data-copy aria-label="' + esc(t('rm.copy')) + '" title="' + esc(t('rm.copy')) + '">' + ZICON.copy + '</button>'; }
   function box(code) { return '<div class="rm-code">' + copier() + code + '</div>'; }
@@ -96,7 +97,7 @@ var zThread = (function () {
     var body = '<div class="body">' + zRoomText.md(s.text).replace(/<pre>[\s\S]*?<\/pre>/g, box) + (x.atts && x.atts.length ? attHtml(x.atts) : zBox.files(s.files)) + '</div>';
     if (x.from) return '<div class="rm-m peer"><div class="rm-who"><b>' + esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) + '</b> · ' + when(x.at) + '</div>' + body + '</div>';
     if (!mine) return '<div class="rm-m">' + name + body + (ends ? '<div class="rm-foot">' + copier() + '<span>' + when(x.at) + '</span></div>' : '') + '</div>';
-    return '<div class="rm-mine"><div class="rm-m mine">' + body + '</div><div class="rm-from">' + [many && x.to.map(nameOf).map(esc).join(', '), when(x.at), x.place && esc(placeText(x.place)), x.wait && esc(x.wait)].filter(Boolean).join(' · ') + '</div></div>';
+    return '<div class="rm-mine"><div class="rm-m mine">' + body + '</div><div class="rm-from">' + [many && x.to.map(nameOf).map(esc).join(', '), when(x.at)].filter(Boolean).join(' · ') + (x.place ? placed(x.place) : '') + (x.wait ? zTip('clock', x.wait) : '') + '</div></div>';
   }
   // what a step ran and printed is drawn when it is opened: a long talk holds hundreds of them
   document.addEventListener('toggle', function (e) {
@@ -122,7 +123,7 @@ var zThread = (function () {
       var box = document.getElementById('rmList'), fresh = room !== r.id, same = 0;
       var parts = r.html ? [r.html()] : rows(r.members, cache, mine).map(function (x, i, l) { return html(x, r.members.length > 1, nameOf, !l[i + 1] || l[i + 1].role === 'user'); });
       if (!parts.length) parts = ['<div class="muted">' + esc(none) + '</div>'];
-      if (more) parts.unshift('<button class="btn sm rm-more" data-more>' + esc(t('rm.more')) + '</button>');
+      if (more) parts.unshift('<button class="icb rm-more" data-more aria-label="' + esc(t('rm.more')) + '" title="' + esc(t('rm.more')) + '">' + ZICON.up + '</button>');
       if (fresh) last = [];
       while (same < parts.length && parts[same] === last[same]) same++;
       if (same === parts.length && same === last.length) return;

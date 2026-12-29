@@ -58,9 +58,30 @@
     warn:'<path d="M8 2.6 14 13H2z"/><path d="M8 6.6v3M8 11.3v.1"/>',
     close:'<path d="M4 4l8 8M12 4l-8 8"/>',
     power:'<path d="M8 2.4v5.4"/><path d="M4.7 4.5a5 5 0 1 0 6.6 0"/>',
+    ask:'<circle cx="8" cy="8" r="5.9"/><path d="M6.3 6.5a1.75 1.75 0 1 1 2.5 1.6c-.5.3-.8.6-.8 1.1M8 11.2v.1"/>',
+    clock:'<circle cx="8" cy="8" r="5.9"/><path d="M8 4.8V8l2.1 1.4"/>',
+    undo:'<path d="M5.4 3.2 2.6 6l2.8 2.8"/><path d="M2.6 6h6.9a3.6 3.6 0 0 1 0 7.2H6.4"/>',
+    pause:'<path d="M5.8 4v8M10.2 4v8"/>',
+    up:'<path d="M4 9.8l4-4 4 4"/>',
+    tok:'<circle cx="8" cy="8" r="5.9"/><path d="M5.7 5.9h4.6M8 5.9v4.7"/>',
+    org:'<path d="M3.2 13.4V3.8L9 2.4v11M9 6.2h3.8v7.2M1.8 13.4h12.4"/><path d="M5.4 6h1.2M5.4 8.4h1.2M5.4 10.8h1.2"/>',
+    chat:'<path d="M3.6 3h8.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H7.6L4.8 13.3v-2.5H3.6c-.6 0-1.1-.5-1.1-1.1V4.1c0-.6.5-1.1 1.1-1.1z"/>',
+    web:'<rect x="2.2" y="3" width="11.6" height="7.8" rx="1.2"/><path d="M5.6 13.4h4.8M8 10.8v2.6"/>',
+    phone:'<rect x="4.6" y="2" width="6.8" height="12" rx="1.4"/><path d="M7.4 11.8h1.2"/>',
+    mail:'<rect x="2.2" y="3.6" width="11.6" height="8.8" rx="1.2"/><path d="M2.8 4.8 8 8.8l5.2-4"/>',
     shield:'<path d="M8 2.2 3.2 4v3.7c0 3 2.1 5.2 4.8 6.1 2.7-.9 4.8-3.1 4.8-6.1V4z"/>',
     shieldOff:'<path d="M8 2.2 3.2 4v3.7c0 3 2.1 5.2 4.8 6.1 2.7-.9 4.8-3.1 4.8-6.1V4z"/><path d="M2.4 2.4l11.2 11.2"/>'
   });
+  /** One small picture with its words in the tip alone: no word stands where a picture says it (the person, 29/12). */
+  function zTip(icon,tip,tone){var w=stdEsc(tip).replace(/"/g,'&quot;');return '<span class="zst" data-m="'+icon+'" data-c="'+(tone||'')+'" role="img" aria-label="'+w+'" title="'+w+'">'+(ZICON[icon]||'')+'</span>';}
+  // The state of a session, a run or a review as ONE mark, the same on every page: the key of its word -> [picture, colour]. `spin`, `dot` and `ring` are drawn by the style.
+  var ZMARK={'ag.ss_working':['spin','ok'],'ag.ss_waiting':['ask','warn'],'ag.ss_stuck':['warn','warn'],'ag.ss_idle':['dot'],'rm.off':['ring'],'chat.loading':['ring'],'chat.need':['ask','warn'],
+    'ag.idle':['ring'],'ag.st_waiting':['clock'],'ag.st_running':['spin','ok'],'ag.st_stalled':['warn','warn'],'ag.st_done':['done','ok'],'ag.st_failed':['close','bad'],'ag.st_budget':['warn','warn'],'ag.st_stopped':['stop'],'ag.st_rejected':['close'],
+    'ag.vMatched':['gates','ok'],'ag.vBack':['undo','warn'],
+    'rv.waiting':['clock'],'rv.running':['spin','ok'],'rv.asking':['ask','warn'],'rv.returned':['undo','warn'],'rv.noword':['ask'],'rv.aside':['pause','warn'],'rv.passed':['done','ok'],'rv.merged':['health','ok'],'rv.undone':['undo']};
+  function zMark(key,more){var m=ZMARK[key]||['dot'];return zTip(m[0],t(key)+(more?' · '+more:''),m[1]);}
+  /** The key of the word for the state of a session. */
+  function zState(st){return st==='unknown'?'chat.loading':st==='off'?'rm.off':'ag.ss_'+st;}
   /** OPEN a panel FULL: move THE content already rendered into a big box — NO API call again, NO second
    *  viewer. The repo once removed `#sessDlg` because it re-rendered exactly the main viewer (recall.js
    *  §file head): two builders for one content drift sooner or later, and the reader does not know which
@@ -128,6 +149,7 @@
   function zid(id){return document.getElementById(id);}
   function zset(id,v){var e=zid(id);if(e)e.textContent=v;}
   function zN(n){return Number(n||0).toLocaleString();}
+  function zK(n){return n<1000?String(n):n<1e6?(n/1e3).toFixed(1)+'k':(n/1e6).toFixed(1)+'M';}
   function zBytes(kb){var n=Number(kb||0);if(!n)return '0';if(n>1048576)return (n/1048576).toFixed(1)+' GB';if(n>1024)return (n/1024).toFixed(0)+' MB';return n+' KB';}
   function zProjName(p){return String(p||'').split(/[\\/]/).filter(Boolean).pop()||'(unknown)';}
   // Every piece of text here goes through i18n: this tile shows right on the home page so it is where Vietnamese leaks

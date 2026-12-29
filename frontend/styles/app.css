@@ -505,7 +505,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .chat-m.mine .chat-mb{color:var(--primary)}
 .chat-send{display:flex;gap:6px;align-items:center}
 .chat-send .tin{flex:1}
-/* multi chat page: one panel of rooms and agents · the thread. A row = a state dot, a name, the state in words; the row that is open has the background */
+/* multi chat page: one panel of rooms and agents · the thread. A row = the mark of its state, a name; the row that is open has the background */
 .rm-mid{gap:10px}
 .rm-bar{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.rm-bar .t{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600}
 .rm-stage{position:relative;flex:1;min-height:0;display:flex}.rm-chat{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.rm-chat>.rm-bar{flex:none}.rm-chat.ro>.rm-send{display:none}
@@ -518,11 +518,12 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .rm-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
 .rm-row:hover{background:var(--surface-2)}.rm-row[aria-current]{background:var(--wash);color:var(--primary)}.rm-row[data-st="off"] .rm-name{color:var(--text-dim)}.rm-in{padding-left:16px}
 .rm-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rm-st{font-size:11px;flex:none;color:var(--text-dim)}[data-st="working"]>.rm-st{color:var(--success)}[data-st="waiting"]>.rm-st,[data-st="stuck"]>.rm-st{color:var(--warn);font-weight:600}
-.rm-dot{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1px solid var(--border-strong)}
-.rm-dot.idle{background:var(--text-dim);border-color:var(--text-dim)}
-.rm-dot.working{background:var(--success);border-color:var(--success)}
-.rm-dot.waiting,.rm-dot.stuck{background:var(--warn);border-color:var(--warn)}
+.rm-st{font-size:11px;flex:none;color:var(--text-dim)}.rm-sep{height:1px;margin:8px;background:var(--border)}
+/* a state as one mark on every page (zMark): a picture, or a ring that turns, a dot, an empty ring; its word is in the tip */
+.zst{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;vertical-align:-2px;color:var(--text-dim)}.zst svg{width:14px;height:14px}
+.zst[data-c="ok"]{color:var(--success)}.zst[data-c="warn"]{color:var(--warn)}.zst[data-c="bad"]{color:var(--danger)}
+.zst[data-m="spin"]::before,.zst[data-m="dot"]::before,.zst[data-m="ring"]::before{content:'';box-sizing:border-box;width:9px;height:9px;border-radius:50%}
+.zst[data-m="dot"]::before{background:currentColor}.zst[data-m="ring"]::before{border:1px solid var(--border-strong)}.zst[data-m="spin"]::before{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;animation:zspin .7s linear infinite}
 /* an icon alone as a button: as high as every control, a ground only under the pointer */
 .icb{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;box-sizing:border-box;height:var(--ctl-h);min-width:var(--ctl-h);padding:0;border:0;border-radius:7px;background:none;color:var(--text-dim);font:inherit;font-size:var(--ctl-fs);cursor:pointer}
 .icb svg{width:16px;height:16px;flex:none}.icb:hover:not(:disabled),.icb:focus-visible{background:var(--surface-2);color:var(--text)}.icb:disabled{opacity:.45;cursor:default}
@@ -530,13 +531,13 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* the talk: the agent's words over the whole width, the person's in a bubble at the right, the steps on a line of time */
 .rm-m{max-width:100%;min-width:0;align-self:stretch;flex:none}.rm-mine{align-self:flex-end;max-width:86%;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .rm-m.mine{align-self:flex-end;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:8px 13px}.rm-m.peer{border-left:2px solid var(--border-strong);padding-left:10px}
-.rm-from{font-size:11px;color:var(--text-faint)}.rm-foot{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0 -7px;font-size:11px;color:var(--text-faint)}
+.rm-from{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-faint)}.rm-from .zst{color:inherit}.rm-foot{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0 -7px;font-size:11px;color:var(--text-faint)}
 .rm-code{position:relative;min-width:0}.rm-code>.icb{position:absolute;top:2px;right:2px;background:var(--surface-2)}.rm-code>pre{padding-right:40px !important}
 .rm-step>summary{display:flex;align-items:baseline;gap:8px;position:relative;padding:4px 0 4px 20px;cursor:pointer;list-style:none;min-width:0}.rm-step>summary::-webkit-details-marker{display:none}
 .rm-step{position:relative}.rm-step::before{content:'';position:absolute;left:4px;top:0;bottom:0;width:1px;background:var(--border-strong)}.rm-step:first-of-type::before{top:12px}.rm-step:last-of-type:not([open])::before{bottom:calc(100% - 12px)}
 .rm-step>summary::before{content:'';position:absolute;left:1px;top:calc(4px + .72em - 3.5px);width:7px;height:7px;border-radius:50%;background:var(--text-faint)}.rm-step.ok>summary::before{background:var(--success)}.rm-step.bad>summary::before{background:var(--danger)}
 .rm-tn{flex:none;color:var(--text-dim)}.rm-tw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim)}.rm-tw b{color:var(--text);font-weight:600}.rm-tw b.f{color:var(--primary)}.rm-step>summary:hover .rm-tw b{text-decoration:underline}
-.rm-n{flex:none;color:var(--text-faint)}.rm-n::after{content:' ›'}.rm-bad{flex:none;padding:0 7px;border-radius:9px;background:var(--danger);color:var(--on-danger);font-weight:600;font-size:11px}
+.rm-n{flex:none;color:var(--text-faint)}.rm-n::after{content:'›'}.rm-step .zst{align-self:center}
 .rm-io{display:flex;flex-direction:column;gap:6px;padding:2px 0 8px 20px}.rm-io pre{margin:0;max-height:260px;overflow:auto;scrollbar-gutter:stable;border:1px solid var(--border);border-radius:8px}
 .rm-who{font-size:11px;color:var(--text-dim);margin-bottom:3px}.rm-who b{color:var(--primary)}
 .rm-m .body{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
@@ -550,7 +551,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* what the sessions of the talk do now, above the box: a row for each that works, with its stop */
 /* What the session on screen runs with, inside the box: words that open a list upwards, and a ring that is only read. */
 .rm-info{display:flex;align-items:center;gap:2px;flex:none}.rm-info:empty{display:none}#rmMode{margin-left:auto}#rmMode:empty+#rmGo{margin-left:auto}
-.ri-b{display:inline-flex;align-items:center;gap:5px;height:var(--ctl-h);box-sizing:border-box;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:var(--ctl-fs);white-space:nowrap;cursor:pointer}.ri-b svg{width:15px;height:15px}.ri-e,.ri-b.mode{color:var(--text-dim)}.ri-b.free{color:var(--danger)}.ri-b:hover:not(:disabled),.ri-b:focus-visible{background:var(--surface-2)}
+.ri-b{display:inline-flex;align-items:center;gap:5px;height:var(--ctl-h);box-sizing:border-box;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:var(--ctl-fs);white-space:nowrap;cursor:pointer}.ri-b svg{width:15px;height:15px}.ri-e,.ri-b.mode{color:var(--text-dim)}.ri-b.mode{min-width:var(--ctl-h);justify-content:center}.ri-next svg{vertical-align:-3px}.ri-b.free{color:var(--danger)}.ri-b:hover:not(:disabled),.ri-b:focus-visible{background:var(--surface-2)}
 .ri-ring{border:0;border-radius:7px;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:var(--ctl-h);height:var(--ctl-h)}.ri-ring svg{width:16px;height:16px;transform:rotate(-90deg)}.ri-ring circle{fill:none;stroke:var(--border-strong);stroke-width:2}.ri-ring circle+circle{stroke:var(--primary)}.ri-ring.warn circle+circle{stroke:var(--danger)}
 #rmMode .ri-pop{left:auto;right:0}.ri-ring:hover,.ri-ring:focus-visible{background:var(--surface-3)}.ri-next{color:var(--primary)}.ri-tip,.ri-line{padding:4px 8px}.ri-acts{display:flex;gap:6px;padding:6px 8px 2px}
 /* What goes with the next line stands above the words: pictures as themselves, small. */
@@ -571,14 +572,14 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* The files of a session: a diff tells its lines apart; the find box stays while the rows scroll. */
 .d-add{color:var(--success)}.d-del{color:var(--danger)}.d-at{color:var(--primary)}#rfFind{position:sticky;top:0;z-index:1;width:100%;flex:none}#rfList .fold>summary{overflow-wrap:anywhere}#rfList .fold>.btn{margin:0 10px 8px}
 #zDlg[data-dlg="rf"] #zDlgCancel,#zDlg[data-dlg="rs"] #zDlgCancel{display:none}#rsNew{margin-bottom:8px}#zDlg .rm-row:hover,#zDlg .rm-row[aria-current]{background:var(--surface-2)}
-.rm-step:not([open])>:not(summary){display:none}.rm-now{display:flex;flex-direction:column;gap:6px;flex:none}.rm-now:empty{display:none}.rm-now>div{display:flex;align-items:center;gap:10px}.rm-now .chat-busy{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.rm-step:not([open])>:not(summary){display:none}.rm-now{display:flex;flex-direction:column;gap:6px;flex:none}.rm-now:empty{display:none}.rm-now>div{display:flex;align-items:center;gap:10px}.rm-now .chat-busy{flex:1;min-width:0;gap:10px;font-variant-numeric:tabular-nums}.rm-now .chat-busy svg{width:13px;height:13px;margin-right:4px;vertical-align:-2px}
 /* narrow: the thread alone; the panel is a drawer over it */
 @media (max-width:900px){.rm-grid{grid-template-columns:minmax(0,1fr) !important;position:relative}.rm-grid>.seam,.rm-grid>.card:not(.rm-mid){display:none}.rm-tog{display:inline-flex}.rm-mid .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rm-mid.co .rm-chat{inset:0;width:auto;border:0;border-radius:0;box-shadow:none}.rm-mid.co.open .rm-stage>.seam,.rm-mid .rm-co{display:none}.rm-mid .seg{margin-left:auto}.rm-mid .seg button{padding:0 9px}
 .rm-grid.d-rooms>.card:first-child{display:flex;position:absolute;inset:52px 0 0;z-index:6;background:var(--surface)}}
 /* a phone: 44 px to touch, from the one height variable (app-base M4); a question's note has a line of its own, its two buttons share the next; its words
    scroll in a few lines so the answers stay in sight; the terminal's window is on the machine, not here */
-@media (max-width:768px){.screen[data-s="chat"]{--ctl-h:44px}.ri-b.mode{min-width:44px;justify-content:center}.ri-b.mode>span,.rm-quota>.btn,.rm-quota .u,#rmSlash{display:none}.ri-c{position:static}.ri-c>.zpop.ri-pop,#rmMode .ri-pop{left:0;right:0;width:auto;min-width:0;max-width:none}.rm-tools{flex-wrap:nowrap}.rm-info{min-width:0}#rmInfo{flex:0 1 auto}#rmInfo .ri-c{min-width:0}#rmInfo .ri-b{min-width:0;padding:0 2px}#rmInfo .ri-b>span{overflow:hidden;text-overflow:ellipsis}.rm-mid>.card-h{flex-wrap:wrap}.rm-mid>.card-h>.rm-bar{order:3;flex:1 1 100%;flex-wrap:wrap}.rm-mid>.card-h>.rm-bar>.t{flex:1 1 auto}.screen[data-s="chat"] .rm-row{min-height:44px}.rm-grid.d-rooms>.card:first-child{top:68px}
+@media (max-width:768px){.screen[data-s="chat"]{--ctl-h:44px}.rm-quota>.btn,.rm-quota .u,#rmSlash{display:none}.ri-c{position:static}.ri-c>.zpop.ri-pop,#rmMode .ri-pop{left:0;right:0;width:auto;min-width:0;max-width:none}.rm-tools{flex-wrap:nowrap}.rm-info{min-width:0}#rmInfo{flex:0 1 auto}#rmInfo .ri-c{min-width:0}#rmInfo .ri-b{min-width:0;padding:0 2px}#rmInfo .ri-b>span{overflow:hidden;text-overflow:ellipsis}.rm-mid>.card-h{flex-wrap:wrap}.rm-mid>.card-h>.rm-bar{order:3;flex:1 1 100%;flex-wrap:wrap}.rm-mid>.card-h>.rm-bar>.t{flex:1 1 auto}.screen[data-s="chat"] .rm-row{min-height:44px}.rm-grid.d-rooms>.card:first-child{top:68px}
 .chat-qa{flex-wrap:wrap}.chat-qa .tin{flex:1 1 100%}.chat-qa .btn{flex:1;justify-content:center;text-align:center}.chat-qp+.chat-qa .btn{flex:none}.chat-qs{max-height:16vh}#rmTerm{display:none !important}}
 /* phones paired with this machine (Sync › machine-to-machine) and the pairing QR */
 .phone-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1074,7 +1075,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .og .ag,#pjAgents .ag{background:var(--wash-agent);border:1px solid var(--agent);color:var(--text);border-radius:8px;font-size:11px;white-space:nowrap}
 .og .ag,#pjAgents .ag{padding:2px 8px}
 .og .ag::before,#pjAgents .ag::before{content:'✦ ';color:var(--agent)}
-#pjAgents .agi{font-size:11px;color:var(--text-faint)} .pmeta .agn{color:var(--agent)} .acc-stale{margin-left:6px;font-size:10.5px;color:var(--text-faint);white-space:nowrap} #pjAgents .disc-row{align-items:center}
+.pmeta .agn{color:var(--agent)} .acc-stale{margin-left:6px;font-size:10.5px;color:var(--text-faint);white-space:nowrap} #pjAgents .disc-row{align-items:center}
 #pjAgents .disc-row .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs button.ag-tab.on{color:var(--agent);border-color:var(--agent)}
 .ag-f{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px 16px;align-items:center;font-size:12.5px;max-width:900px}
@@ -1087,7 +1088,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* a choice of two or three: the lit one is on */
 .seg{display:inline-flex;flex:none;border:1px solid var(--border);border-radius:var(--ctl-r);overflow:hidden}
 .seg button{height:var(--ctl-h);box-sizing:border-box;padding:0 12px;font-size:12px;background:none;border:0;border-right:1px solid var(--border);color:var(--text-dim);cursor:pointer}
-.seg button:last-child{border-right:0}
+.seg button:last-child{border-right:0}.seg button svg{display:block;width:16px;height:16px}
 .seg button.on{background:var(--primary);color:var(--on-primary);font-weight:600}
 .ag-f .seg button.on{font-weight:400;background:var(--wash-agent);color:var(--text)}
 .ag-err{color:var(--danger);font-size:11.5px} .ag-err:empty{display:none}

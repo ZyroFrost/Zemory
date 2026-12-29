@@ -15,7 +15,7 @@ var zAsk = (function () {
     }).join('') + '</div>';
   }
   function card(x, name) {
-    return '<div class="chat-q" data-q="' + esc(x.id) + '"><div class="chat-qh">⚠ ' + esc(t(x.picks || x.raw ? 'ag.ss_waiting' : 'chat.need')) + ' · ' + esc(name) + (x.tool ? ' · ' + esc(x.tool) : '') + '</div>' +
+    return '<div class="chat-q" data-q="' + esc(x.id) + '"><div class="chat-qh">' + zMark(x.picks || x.raw ? 'ag.ss_waiting' : 'chat.need') + ' ' + esc(name) + (x.tool ? ' · ' + esc(x.tool) : '') + '</div>' +
       (x.summary ? '<pre class="chat-qs">' + esc(x.summary) + '</pre>' : '') +
       (x.picks ? picks(x) : '') + '<div class="chat-qa">' + (x.picks || x.raw ? KEYS.slice(x.raw ? 0 : -1).map(function (k) { return button('data-key="' + k[0] + '"', k[1]); }).join('')
         : field('data-note', t('chat.note')) + button('data-allow="1"', esc(t('chat.allow'))) + button('data-allow="0"', esc(t('chat.deny')))) + '</div></div>';

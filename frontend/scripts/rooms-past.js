@@ -8,8 +8,8 @@ var zPast = (function () {
   function mine() { var d = el('zDlg'); return d && d.classList.contains('on') && d.dataset.dlg === 'rs'; }
   function row(s, i) {
     var v = zLive.view(s.sessionId), st = v ? v.state : 'off', now = s.sessionId === X.now(repo);
-    return '<button class="rm-row" data-st="' + st + '" data-past="' + i + '"' + (now ? ' aria-current="true"' : '') + '><span class="rm-dot ' + st + '"></span><span class="rm-name">' + esc(s.title || s.sessionId.slice(0, 8)) + '</span>' +
-      '<span class="rm-st">' + esc([s.away && s.host, v && t('rs.open'), new Date(s.endedAt).toLocaleString()].filter(Boolean).join(' · ')) + '</span></button>';
+    return '<button class="rm-row" data-st="' + st + '" data-past="' + i + '"' + (now ? ' aria-current="true"' : '') + '>' + zMark(zState(st)) + '<span class="rm-name">' + esc(s.title || s.sessionId.slice(0, 8)) + '</span>' +
+      '<span class="rm-st">' + esc([s.away && s.host, new Date(s.endedAt).toLocaleString()].filter(Boolean).join(' · ')) + '</span></button>';
   }
   function draw(why) {
     el('rsList').innerHTML = list ? list.map(row).join('') || '<div class="muted">' + esc(t('rm.empty')) + '</div>' : '<div class="muted">' + esc(t(why || 'chat.loading')) + '</div>';

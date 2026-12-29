@@ -62,21 +62,19 @@ var zRooms = (function () {
   function seat(repo, id, title) { cache[repo] = { session: { sessionId: id, host: zLive.host(), title: title, messages: 0, endedAt: '' }, thread: {}, mail: (cache[repo] || {}).mail }; }
   /** A repo with an open session shows that one, and stays with it while it is open. */
   function sit(repo) { var v = zLive.of(repo)[0]; if (v && !live(repo) && !chosen[repo]) seat(repo, v.session, v.name); }
-  function word(st) { return st === 'unknown' ? '…' : t(st === 'off' ? 'rm.off' : 'ag.ss_' + st); }
 
-  /** One row of the panel: a dot, a name, the state in words (left out where the group's title says it). */
-  function entry(attr, name, st, silent, said) {
-    return '<button class="rm-row" data-st="' + st + '" ' + attr + '><span class="rm-dot ' + st + '"></span><span class="rm-name">' + esc(name) + '</span>' +
-      (silent ? '' : '<span class="rm-st">' + esc(said || word(st)) + '</span>') + '</button>';
+  /** One row of the panel: the mark of its state, its name. `key` = the word of the state, where it is not that of a session. */
+  function entry(attr, name, st, key) {
+    return '<button class="rm-row" data-st="' + st + '" ' + attr + '>' + zMark(key || zState(st)) + '<span class="rm-name" title="' + esc(name) + '">' + esc(name) + '</span></button>';
   }
   /** The one panel of the page: every room with its state. */
   function drawRooms() {
     var now = zRoomView.reading() ? room().id : '', last = '', h = '';
     rooms().forEach(function (r) {
-      if (r.grp !== last && r.grp !== 'top') h += '<div class="sys-grp">' + esc(t('rm.g_' + r.grp)) + '</div>';
+      if (r.grp !== last && r.grp !== 'top') h += '<div class="rm-sep" role="separator"></div>';
       last = r.grp;
       var on = r.id === now;
-      var row = entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.grp === 'off' && !r.p, r.p && agNow(r.p.n, r.p.a).word);
+      var row = entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.p && agNow(r.p.n, r.p.a).key);
       h += r.p ? '<div class="rm-in">' + row + '</div>' : row;
       if (on && r.members.length > 1) h += '<div class="rm-in">' + r.members.map(function (m) {
         return entry('data-at="' + esc(m) + '" title="' + esc(t('rm.atTip')) + '"', nameOf(m), stateOf(m));
@@ -100,7 +98,7 @@ var zRooms = (function () {
     el('rmTerm').disabled = !!v && !v.own && (v.state !== 'idle' || tucking === v.session); // one in a terminal of the person moves out of it at rest only
     el('rmTerm').title = say + (v && !v.own ? '. ' + t('rm.tuckTip') : '');
     el('rmPane').classList.toggle('ro', !!r.p); // nobody writes to an agent here: it takes its work by a handoff, and the reviewer of the laws takes no orders
-    el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : v && v.state === 'working' ? 'rm.phQueue' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
+    el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : v && v.state === 'working' ? 'rm.phQueue' : 'rm.phOne').replace('{n}', nameOf(one));
   }
 
   /** The one session the box works for: the live one, or a closed one of this machine, which the next line opens again. */
@@ -117,8 +115,9 @@ var zRooms = (function () {
       box.innerHTML = at.map(function (m) { return '<div><span class="chat-busy on"></span>' + (r.members.length < 2 ? '' : '<button class="icb" data-stop="' + esc(session(m).sessionId) + '" aria-label="' + esc(t('rm.stop')) + '" title="' + esc(t('rm.stop')) + '">' + ZICON.stop + '</button>') + '</div>'; }).join('');
     }
     at.forEach(function (m, i) {
-      var w = live(m).work || {}, s = w.secs, time = s == null ? '' : s < 60 ? t('rm.secs').replace('{s}', s) : t('rm.mins').replace('{m}', Math.floor(s / 60)).replace('{s}', s % 60);
-      box.children[i].firstChild.textContent = [r.members.length > 1 && nameOf(m), t('ag.ss_working'), time, w.tokens && t('rv.tok').replace('{n}', zN(w.tokens))].filter(Boolean).join(' · ');
+      var w = live(m).work || {}, s = w.secs, k = w.tokens, e = box.children[i].firstChild;
+      e.title = t('ag.ss_working') + (k ? ' · ' + t('rv.tok').replace('{n}', zN(k)) : '');
+      e.innerHTML = [r.members.length > 1 && esc(nameOf(m)), s != null && (s < 60 ? '' : Math.floor(s / 60) + 'm ') + s % 60 + 's', k && ZICON.tok + zK(k)].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('');
     });
   }
   function drawAsks() { var ms = room().members; zAsk.draw(el('rmAsk'), questions().filter(function (x) { return ms.indexOf(low(x.repo)) >= 0; }), function (x) { return nameOf(low(x.repo)); }); }

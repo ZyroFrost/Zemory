@@ -7,7 +7,6 @@ function arA(s){return stdEsc(String(s==null?'':s)).replace(/"/g,'&quot;');}
 function arWhen(iso){var d=iso?new Date(iso):null;if(!d||isNaN(d))return '—';var p=function(n){return n<10?'0'+n:''+n;};
   return p(d.getHours())+':'+p(d.getMinutes())+' '+p(d.getDate())+'/'+p(d.getMonth()+1);}
 function arTo(r){return arA(r.from)+' → '+arA(r.to)+(r.agent?' / <span class="ag">'+stdEsc(r.agent)+'</span>':'');}
-var AR_TONE={pending:'warn',waiting:'dim',running:'ok',stalled:'warn',done:'ok',failed:'warn',budget:'warn',stopped:'dim',rejected:'dim'};
 function arPending(list){var box=zid('pjPending');if(!box)return;var wait=list.filter(function(r){return r.status==='pending';});
   if(!wait.length){box.innerHTML='';box.style.display='none';return;}
   box.style.display='';
@@ -31,10 +30,8 @@ function arList(list){var box=zid('pjRuns');if(!box)return;
 function arOf(n,a){return (Z.agentRuns||[]).filter(function(x){return x.agent===a.name&&agKey(x.toRoot)===agKey(n.root);}).reverse().map(arRun).join('')||'<div class="muted">'+stdEsc(t('ag.noRuns'))+'</div>';}
 /** One run or one review as a row. */
 function arRun(r){var b=r.brief||{};
-    if(!r.brief)return arRow(r,arTo({from:r.repo,to:r.to,agent:r.agent}),zReviews.pill(r),r.about,r.reason);
-    var st='<span class="pill '+(AR_TONE[r.status]||'dim')+'">'+stdEsc(t('ag.st_'+r.status))+'</span>';
-    var vf=r.verify?'<span class="pill '+(r.verify==='pass'?'ok':'warn')+'">'+stdEsc(t(r.verify==='pass'?'ag.vMatched':'ag.vBack'))+'</span>':'';
-    return arRow(r,arTo(r),st+vf,b.goal,r.resultHead||r.error||r.note);}
+    if(!r.brief)return arRow(r,arTo({from:r.repo,to:r.to,agent:r.agent}),zReviews.mark(r),r.about,r.reason);
+    return arRow(r,arTo(r),zMark('ag.st_'+r.status)+(r.verify?zMark(r.verify==='pass'?'ag.vMatched':'ag.vBack'):''),b.goal,r.resultHead||r.error||r.note);}
 /** The agent room (§5a ⑤): free RAM, every open agent session with the RAM it holds, the queue. */
 function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerHTML='';return;}
   var gb=function(mb){return (mb/1024).toFixed(1)+' GB';};
@@ -42,7 +39,7 @@ function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerH
   box.innerHTML='<div class="sys-grp">'+stdEsc(t('ag.room'))+'</div><div class="muted" style="font-size:12px;margin-bottom:4px">'+stdEsc(head)+'</div>'
     +d.sessions.map(function(s){return '<div class="disc-row"><div style="min-width:0;flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
       +'<span class="nm">'+stdEsc(s.repo)+'</span><span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">'+stdEsc(s.name)+'</span>'
-      +'<span class="pill '+(s.state==='stuck'?'warn':s.state==='working'?'ok':'dim')+'">'+stdEsc(t('ag.ss_'+s.state))+'</span></div>'
+      +zMark(zState(s.state))+'</div>'
       +'<span class="muted" style="font-size:11.5px;flex:0 0 auto">'+(s.mb!=null?zN(s.mb)+' MB':'—')+'</span>'
       +(s.root?'<button class="btn sm" data-open-detail data-chat data-root="'+arA(s.root)+'" data-name="'+arA(s.repo)+'" title="'+arA(t('ag.msgTip'))+'" style="flex:0 0 auto">'+stdEsc(t('ag.msg'))+'</button>':'')+'</div>';}).join('');}
 function loadAgentRuns(unseen){ // the RAM of every session holds the server for a second: it is read for the list on screen alone

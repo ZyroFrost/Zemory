@@ -68,18 +68,18 @@ var zInfo = (function () {
     return '<span class="zpop ri-pop ri-pick" role="dialog" aria-label="' + esc(head) + '"><span class="ri-h"><b>' + esc(head) + '</b><span class="muted">' + esc(key) + '</span></span>' + (view.state !== 'idle' ? '<span class="muted ri-tip">' + esc(t(view.asleep ? 'ri.sleepTip' : 'ri.laterTip')) + '</span>' : '') + '<span class="ri-list" role="listbox" aria-label="' + esc(head) + '">' + body + '</span>' + effort() + '</span>';
   }
   function pill(what, text, extra, tip, more) {
-    return '<button class="ri-b ' + what + (more || '') + '" data-ri="' + what + '" aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + text + (extra ? '<span class="ri-next">→ ' + esc(extra) + '</span>' : '') + '</button>';
+    return '<button class="ri-b ' + what + (more || '') + '" data-ri="' + what + '" aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + text + (extra ? '<span class="ri-next">→ ' + extra + '</span>' : '') + '</button>';
   }
   /** Model and effort are one button. */
   function model() {
     var to = going && going.what, m = to === 'model' ? going.to : now('model'), e = fit(to === 'effort' ? going.to : now('effort')), next = [later('model'), later('effort')].filter(Boolean).join(' '), on = later('model') || m, c = offered();
     function rows(names, bare) { return names.map(function (n) { return row('model', n, n === on, bare); }).join(''); }
-    return '<span class="ri-c">' + pill('model', '<span>' + esc(m || t('ri.model')) + '</span>' + (e ? '<span class="ri-e">' + esc(e) + '</span>' : ''), next, t('ri.pick') + (m ? ' (' + m + (e ? ' · ' + e : '') + ')' : '')) +
+    return '<span class="ri-c">' + pill('model', '<span>' + esc(m || t('ri.model')) + '</span>' + (e ? '<span class="ri-e">' + esc(e) + '</span>' : ''), esc(next), t('ri.pick') + (m ? ' (' + m + (e ? ' · ' + e : '') + ')' : '')) +
       (open === 'model' ? pop('model', t('ri.pick'), '', rows(c.model) + (c.older.length ? '<span class="ri-old" role="group" aria-label="' + esc(t('ri.older')) + '">' + rows(c.older, true) + '</span>' : '')) : '') + '</span>';
   }
   function mode() {
     var m = aim || (going && going.what === 'mode' ? going.to : modes[sid]), next = aim ? '' : later('mode'), on = aim || next || m;
-    return '<span class="ri-c">' + pill('mode', ZICON[PIC[m] || 'shield'] + '<span>' + esc(modeName(m)) + '</span>', next && modeName(next), modeName(m) + '. ' + note('ri.d_' + m.replace(/ /g, '_')) + ' · ' + t('ri.key'), free(m) ? ' free' : '') +
+    return '<span class="ri-c">' + pill('mode', ZICON[PIC[m] || 'shield'], next && ZICON[PIC[next] || 'shield'], modeName(m) + (next ? ' · ' + t('ri.next').replace('{n}', modeName(next)) : '') + '. ' + note('ri.d_' + m.replace(/ /g, '_')) + ' · ' + t('ri.key'), free(m) ? ' free' : '') +
       (open === 'mode' ? pop('mode', t('ri.mode'), t('ri.key'), ring_().map(function (n) { return row('mode', n, n === on); }).join('')) : '') + '</span>';
   }
   function until(w) { return t('ri.reset') + ' ' + new Date(w.resetsAt).toLocaleString(); }

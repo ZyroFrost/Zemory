@@ -34,7 +34,7 @@ var zChat = (function () {
     var mine = (q || []).filter(function (x) { return x.repo === repo; });
     el('chatAsk').innerHTML = mine.map(function (x) {
       return '<div class="chat-q" data-q="' + esc(x.id) + '">' +
-        '<div class="chat-qh">⚠ ' + esc(t('chat.need')) + ' · ' + esc(x.tool) + ' · ' + esc(when(x.askedAt)) + '</div>' +
+        '<div class="chat-qh">' + zMark('chat.need') + ' ' + esc(x.tool) + ' · ' + esc(when(x.askedAt)) + '</div>' +
         '<pre class="chat-qs">' + esc(x.summary) + '</pre>' +
         '<div class="chat-qa"><input class="tin" data-note placeholder="' + esc(t('chat.note')) + '" aria-label="' + esc(t('chat.note')) + '">' +
         '<button class="btn sm" data-allow="1">' + esc(t('chat.allow')) + '</button>' +
