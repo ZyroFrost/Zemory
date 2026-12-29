@@ -16,7 +16,7 @@ import { serveChannel, type ChannelServer, type SessionOptions, type SyncOutcome
 import { startDiscovery, stripMappedV4, type DiscoveryHandle, type PeerSighting } from "./discovery.js";
 import { punchToPeer } from "./punch.js";
 import { stunPublicIp } from "./stun.js";
-import { publishPresence, withdrawPresence } from "./presence.js";
+import { driveBusy, postPresence, withdrawPresence } from "./presence.js";
 import { announceGlobal, shouldAnnounceNow } from "./globaldisco.js";
 import {
   connectViaRelay,
@@ -944,7 +944,7 @@ export async function startChannelServer(o: {
       let host: string | null = null;
       /** Publish the CURRENT address to the shared table — can be called several times in one beat, see the end of the function. */
       const publish = (): void => {
-        publishPresence(getDriveDir(), {
+        postPresence(getDriveDir(), {
           deviceId: channelIdentity().deviceId,
           host,
           port: server.port,
@@ -997,7 +997,7 @@ export async function startChannelServer(o: {
     // Cheap when no phone is paired (one file read), so it rides the channel's lifetime like presence does.
     const phoneTick = (): void => {
       try {
-        const r = phoneDriveTick({ driveDir: getDriveDir(), fp: channelIdentity().deviceId, host: hostname(), hooks: mailHooks(), log });
+        const r = phoneDriveTick({ driveDir: driveBusy() ? "" : getDriveDir(), fp: channelIdentity().deviceId, host: hostname(), hooks: mailHooks(), log });
         if (r.received || r.sent || r.rejected)
           log(`[phone] Drive: ${r.received} letter(s) in · ${r.sent} out${r.rejected ? ` · ${r.rejected} dropped` : ""}`);
       } catch {
@@ -1346,7 +1346,7 @@ export function stopChannelServer(): void {
   relayJoining = false;
   // Remove the entry from the shared table: leaving it invites the other machine to fire at a port just closed (`§11`).
   try {
-    withdrawPresence(getDriveDir(), channelIdentity().deviceId);
+    withdrawPresence(driveBusy() ? null : getDriveDir(), channelIdentity().deviceId);
   } catch {
     /* removing it is nice to have; otherwise the entry expires by itself */
   }

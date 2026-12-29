@@ -266,10 +266,10 @@ async function main(): Promise<void> {
   // close itself exactly while the daemon was at its busiest startup. The window hid itself every so often while nobody touched it. Now two counters,
   // split by WHAT CAN BE MEASURED:
   //   · port REFUSED (ECONNREFUSED) ⇒ the process is no longer listening ⇒ counts as DEAD, 3 beats;
-  //   · TIMEOUT ⇒ the process is still listening but busy ⇒ counts as BUSY, tolerated up to ~3 minutes.
-  // 3 minutes is the "really stuck" mark, not "busy": the longest congestion measured is 12 s, while
-  // heavy jobs run in a CHILD process so they do not lock the daemon's event loop.
-  const MAX_BUSY = 36; // 36 × 5 s = 3 minutes of timeouts in a row
+  //   · TIMEOUT ⇒ the process is still listening but busy ⇒ the window STAYS: at 3 minutes it closed on a daemon that came back
+  //     5 minutes later, and nothing opened it again (29/12). A daemon stuck for good is replaced after two looks 5 minutes
+  //     apart (daemon-revive.ts), and the new one opens its own window; this mark is only for a machine without that watch.
+  const MAX_BUSY = 240; // 240 × 5 s = 20 minutes of timeouts in a row
   let seenAlive = false;
   let miss = 0;
   let busy = 0;
@@ -288,11 +288,8 @@ async function main(): Promise<void> {
       let alive = false;
       let refused = false;
       try {
-        // 20 s rather than 3 s (2026-08-30: the window closed itself during a sync): a daemon carrying
-        // sync+embed answers `/ping` in **12–16 s** (measured the same day) — waiting 3 s means EVERY BEAT times
-        // out, 36 beats × 5 s = 3 minutes and the window closes itself in the middle of a 40-minute sync, while the daemon
-        // is ALIVE and working. BUSY ≠ DEAD (Rule_Keys_22_FailLoud): a truly empty shell (hard
-        // hang, not a single byte answered in 20 s × 36 beats) is still killed as before.
+        // 20 s rather than 3 s (2026-08-30): a daemon carrying sync+embed answers `/ping` in **12–16 s** (measured the same
+        // day), so waiting 3 s made every beat of a 40-minute sync a miss. BUSY ≠ DEAD (Rule_Keys_22_FailLoud).
         const res = await fetch(new URL("/ping", url), { signal: AbortSignal.timeout(20_000) });
         alive = res.ok;
         if (alive) {
@@ -326,7 +323,7 @@ async function main(): Promise<void> {
         if (daemonPid !== null) relaunchIfKilled(daemonPid);
       } else {
         if (++busy < MAX_BUSY) return;
-        console.error(`[zemory window] the daemon did not answer ${MAX_BUSY} beats in a row (~3 minutes) - taken as stuck, closing the window`);
+        console.error(`[zemory window] the daemon did not answer ${MAX_BUSY} beats in a row (~20 minutes) - taken as stuck, closing the window`);
       }
       clearInterval(beat);
       bye();

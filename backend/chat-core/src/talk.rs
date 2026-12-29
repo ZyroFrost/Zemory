@@ -9,7 +9,7 @@ pub(crate) const ENTER: (u16, u16) = (13, 13);
 pub(crate) const ESC: (u16, u16) = (27, 27);
 const SPACE: (u16, u16) = (32, 32);
 const RUB_OUT: (u16, u16) = (85, 21); // ctrl+u: the line before the cursor; ctrl+y gives it back
-const ROOM_MB: u64 = 1024; // what a session may take: with less free, its line waits
+pub(crate) const ROOM_MB: u64 = 1024; // what a session may take: with less free, its line waits
 pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashSet<u32>> }
 
 pub(crate) fn no(why: &str) -> Value { json!({ "ok": false, "why": why }) }

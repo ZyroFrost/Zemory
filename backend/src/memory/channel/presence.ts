@@ -27,6 +27,7 @@
  */
 import { join } from "node:path";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { runInWorker } from "../../jobs/fnworker.js";
 import { normalizeDeviceId, sameDeviceId } from "./identity.js";
 
 /** Subfolder inside the shared folder. A self-explanatory name so whoever opens Drive understands at once what it is. */
@@ -110,6 +111,17 @@ export function publishPresence(
   } catch {
     return false; // shared drive flaky/read-only — this lane goes quiet, the old path is not touched
   }
+}
+
+let posting = false;
+/** A write to the shared folder is still on its way: the drive answers late or stands still, so nothing on this thread may touch it now. */
+export const driveBusy = (): boolean => posting;
+/** `publishPresence` for the daemon: on a thread of its own, one at a time. Google Drive stood still for 453 s (29/12 16:46) and this write,
+ *  once a minute on the daemon's only thread, held the whole app with it until its window gave up and closed. */
+export function postPresence(...args: Parameters<typeof publishPresence>): void {
+  if (posting) return;
+  posting = true;
+  void runInWorker<boolean>("memory/channel/presence.js", "publishPresence", args, 15 * 60_000, { unref: true }).finally(() => { posting = false; });
 }
 
 /** Remove this machine's entry. Closing the channel but leaving the entry invites the other machine to fire at a closed port. */

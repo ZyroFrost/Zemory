@@ -191,8 +191,9 @@ export function phoneDriveTick(o: {
   log?: (s: string) => void;
 }): PhoneTickResult {
   const r: PhoneTickResult = { received: 0, sent: 0, rejected: 0 };
-  if (!o.driveDir || !existsSync(o.driveDir)) return r;
-  for (const p of listPhones(o.phonesFile)) {
+  const phones = listPhones(o.phonesFile); // none paired: the shared drive is not touched at all
+  if (!phones.length || !o.driveDir || !existsSync(o.driveDir)) return r;
+  for (const p of phones) {
     const base = join(o.driveDir, "phone", p.name);
     const from = phoneHost(p.name);
     try {

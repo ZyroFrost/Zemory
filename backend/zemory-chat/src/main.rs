@@ -35,10 +35,10 @@ fn main() {
     let idle = Duration::from_millis(q["idleMs"].as_u64().unwrap_or(15 * 60_000));
     let (a, b, c) = (t.clone(), t.clone(), t.clone());
     thread::spawn(move || server::serve(door, q["key"].as_str().filter(|k| k.len() >= 16).map_or_else(|| exit(1), str::to_string), a));
-    thread::spawn(move || watch::run(b, idle));
-    thread::spawn(move || for l in c.keep.half_way() { c.finish(&l); });
     let gone = Arc::new(AtomicBool::new(false));
-    let told = gone.clone();
+    let (told, alone) = (gone.clone(), gone.clone());
+    thread::spawn(move || watch::run(b, idle, alone));
+    thread::spawn(move || for l in c.keep.half_way() { c.finish(&l); });
     thread::spawn(move || { let mut l = String::new(); while std::io::stdin().read_line(&mut l).unwrap_or(0) > 0 { l.clear(); } told.store(true, SeqCst); });
     loop {
         thread::sleep(Duration::from_secs(5));

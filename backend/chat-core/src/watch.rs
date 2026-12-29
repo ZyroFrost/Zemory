@@ -1,6 +1,7 @@
 //! The round that keeps the page current: every open session is looked at on a beat - often while its talk is on somebody's screen, seldom
-//! when only its name is listed, not at all when no page is open - and a hidden session nobody uses is put to sleep.
-use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::Talk};
+//! when only its name is listed, not at all when no page is open. A hidden session stays open until the person closes it: one that slept after
+//! 15 minutes read as "the app closed my repos" (29/12). It is put to sleep when the app is gone, or when a line of the person waits for memory.
+use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::{ROOM_MB, Talk}, win};
 use serde_json::{Value, json};
 use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, Ordering::SeqCst}}, thread, time::{Duration, Instant}};
 
@@ -22,7 +23,8 @@ fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: bool) -> Value {
     })
 }
 
-pub fn run(t: Arc<Talk>, idle: Duration) {
+/// `alone` = the daemon is gone and no other came: nobody can reach a hidden session any more.
+pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicBool>) {
     let (mut register, mut seats, mut sleepers) = (Register::new(&t.home), HashMap::<String, Seat>::new(), Instant::now());
     let retry = Arc::new(AtomicBool::new(false)); // one hand at the waiting lines at a time
     let mut stale = HashSet::<u32>::new(); // seen and not told yet: the next look answers whole even when nothing moved
@@ -73,14 +75,21 @@ pub fn run(t: Arc<Talk>, idle: Duration) {
         if sleepers.elapsed() > Duration::from_secs(5) {
             sleepers = Instant::now();
             if !retry.swap(true, SeqCst) { let (t, retry) = (t.clone(), retry.clone()); thread::spawn(move || { t.retry(); retry.store(false, SeqCst); }); }
-            for (pid, used) in &own {
-                let Some(s) = seats.values_mut().find(|s| s.live.pid == *pid && !s.asleep) else { continue };
-                let still = s.screen["box"] == true && s.screen["busy"] == false && s.screen["draft"] == "" && s.screen["shown"] == false && s.live.status == "idle";
-                if still && now_ms().saturating_sub((*used).max(s.live.since)) > idle.as_millis() as u64 {
-                    s.asleep = true;
-                    let (t, l) = (t.clone(), s.live.clone());
-                    thread::spawn(move || t.leave(&l));
+            let gone = alone.load(SeqCst);
+            let mut rest: Vec<(u64, &mut Seat)> = vec![];
+            if gone || (win::free_mb() < ROOM_MB && !t.keep.waiting().is_empty()) {
+                for s in seats.values_mut().filter(|s| !s.asleep) {
+                    let Some((_, used)) = own.iter().find(|(p, _)| *p == s.live.pid) else { continue };
+                    let still = s.screen["box"] == true && s.screen["busy"] == false && s.screen["draft"] == "" && s.screen["shown"] == false && s.live.status == "idle";
+                    let since = (*used).max(s.live.since);
+                    if still && now_ms().saturating_sub(since) > idle.as_millis() as u64 { rest.push((since, s)); }
                 }
+            }
+            rest.sort_by_key(|(since, _)| *since);
+            for (_, s) in rest.into_iter().take(if gone { usize::MAX } else { 1 }) { // short of memory: the one unused longest, then look again
+                s.asleep = true;
+                let (t, l) = (t.clone(), s.live.clone());
+                thread::spawn(move || t.leave(&l));
             }
         }
         stirred = t.hub.rest(next.saturating_duration_since(Instant::now()).max(Duration::from_millis(20)));
