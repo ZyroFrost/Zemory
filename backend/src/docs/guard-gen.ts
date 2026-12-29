@@ -39,7 +39,7 @@ import { GUARD_SRC_3 } from "../modules/guard/guard-src-3.js";
 import { GUARD_SRC_4 } from "../modules/guard/guard-src-4.js";
 import { GUARD_SRC_5 } from "../modules/guard/guard-src-5.js";
 import { GUARD_SRC_6 } from "../modules/guard/guard-src-6.js";
-import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js"; import { GUARD_SRC_12 } from "../modules/guard/guard-src-12.js"; import { GUARD_SRC_14 } from "../modules/guard/guard-src-14.js";
+import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js"; import { GUARD_SRC_12 } from "../modules/guard/guard-src-12.js"; import { GUARD_SRC_14 } from "../modules/guard/guard-src-14.js"; import { GUARD_SRC_15 } from "../modules/guard/guard-src-15.js";
 
 /**
  * Where the guard lives. File harness: `<agent>/../hooks`. Folder harness (plan/28 §0d · §0q): the folder of the read-first
@@ -73,14 +73,14 @@ export function ruleHookFiles(dir: string): string[] {
   return (listed ? all.filter((f) => ([listed].flat() as unknown[]).includes(f)) : all).sort();
 }
 
-/** Rule folders of a folder harness that carry hooks, repo-relative — guard.cjs calls every hook*.cjs in each. */
+/** Rule folders of a folder harness that carry hooks, repo-relative — guard.cjs calls every hook*.cjs in each; what is generated into one is none of them. */
 function ruleHookDirs(root: string): string[] {
   const agent = harnessPathsAt(root).agent;
   if (!isFolderHarness(agent)) return [];
   const out: string[] = [];
   for (const shelf of [SHELF.rules, SHELF.constitution] as const) {
     for (const p of listParts(agent, shelf)) {
-      if (p.key === GUARD_RULE_KEY || p.key === LEGACY_GUARD_RULE_KEY || isRetired(p)) continue; // the dispatcher itself · a rule the repo declined
+      if (p.key === LEGACY_GUARD_RULE_KEY || isRetired(p)) continue; // the old home of the dispatcher · a rule the repo declined
       if (ruleHookFiles(p.dir).length) out.push(relative(root, p.dir).replace(/\\/g, "/"));
     }
   }
@@ -363,7 +363,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
 
 // ── guard.cjs — embedded source (as db.ts embeds SQL). ONLY stdlib, runs anywhere node exists. ──
 // The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
-const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_2 + GUARD_SRC_13 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
+export const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_15 + GUARD_SRC_2 + GUARD_SRC_13 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
 
 
 /**

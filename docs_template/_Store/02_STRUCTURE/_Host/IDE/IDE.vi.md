@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -44,6 +44,7 @@ lang: vi
 - Chốt read-first so theo nội dung từng dòng: dòng đã thấy (qua Read, hoặc tự ghi bằng Edit/Write) không phải đọc lại; file đổi ngoài Edit/Write ⇒ chỉ đòi đúng các dòng đã đổi.
 - Nén context không bắt đọc lại sổ việc hay spec. Lõi và hiến pháp (policy `read_first.core`) trở lại qua hook `SessionStart`, nguyên văn, khi các file đó cộng lại không quá `read_first.core_fit` byte (7.000): Claude Code chuyển tiếp 10.000 ký tự đầu ra của một hook, dài hơn thì lưu ra file và chỉ hiện 2.000 ký tự đầu. Lõi dài hơn ⇒ hook liệt kê các file đó thay cho nội dung, và chốt chỉ tính chúng kể từ lần nén cuối (bản ghi `compact_boundary` của transcript): mọi lời gọi trừ Read bị giữ tới khi đọc lại xong. Skill được tính cùng cách: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại.
 - Chưa đọc xong danh sách bắt buộc thì mọi lời gọi trừ Read bị giữ, cả lệnh chỉ xem (`cat` · `git status` · `zemory memory …` · `peers`), và cả lúc kết thúc lượt: `zemory hook stop` gọi `readFirstAtStop` của chốt và giữ câu trả lời mỗi lượt một lần (lần stop thứ hai, `stop_hook_active`, cho qua). Đọc xong thì lệnh chỉ xem qua; lệnh có tác động có thể vẫn cần file của riêng nó.
+- Quy trình mở phiên (Do 5): `hook_opening.cjs` trong folder của luật đó đọc transcript từ đầu tới lời gọi đầu tiên có làm việc, trước hết 4 MB, chỉ đọc thêm khi còn thiếu bước nào. Thế nào là làm việc thì do phép thử của chính guard (`guard-src-15.ts`): một file ghi ngoài thư mục nháp và thư mục tạm, một lần commit, build, deploy, một job, một subagent, đoạn mã ghi vào một repo, một thay đổi qua `ssh`. Lời gọi bị hook giữ thì chưa tính là đã làm. Đã có một lời gọi làm việc thì phiên đó không bị hỏi lại nữa.
 - Khai thêm file bắt đọc: khoá marker `readFirst`. Host không ghi transcript ⇒ cho qua (fail-open).
 
 ## Phiên và nhắn liên phiên

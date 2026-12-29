@@ -10,6 +10,7 @@ import { listParts, SHELVES, slotGateFailures, STORE_DIR, type Part } from "./st
 import { promptMatches, SHELF } from "./harness-names.js";
 import { READ_FIRST_SOURCE } from "./read-first-src.js";
 import { ACT_DOOR_SOURCE } from "./act-door-src.js";
+import { GUARD_SOURCE } from "./guard-gen.js";
 import { quotesOf } from "../modules/rule-hooks/quotes.js";
 
 interface Example {
@@ -79,6 +80,21 @@ function actFires(re: string, ex: Example): boolean {
   }
   return actDoorHit(re, { tool_name: ex.tool_name, tool_input: ex.tool_input ?? {} });
 }
+// What the guard calls work (guard-src-15.ts), for a hook that asks it: the text of the guard, with its last step, which starts it, left out.
+type Works = (tool: string, input: Record<string, unknown>) => boolean;
+let guardWorks: Works | null = null;
+function works(tool: string, input: Record<string, unknown>): boolean {
+  if (!guardWorks) {
+    const dir = mkdtempSync(join(tmpdir(), "_scratch_guard-")), mod = { exports: {} as { works?: Works } };
+    const [before, after] = GUARD_SOURCE.replace(/^#!.*/, "").split("\nmain();\n");
+    try {
+      writeFileSync(join(dir, "policy.json"), JSON.stringify({ hooks_dir: "hooks" })); // the guard reads its policy while it loads
+      new Function("module", "exports", "require", "__dirname", `${before}\nexports.works = worksOf;\n${after}`)(mod, mod.exports, createRequire(import.meta.url), dir);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+    guardWorks = mod.exports.works ?? (() => false);
+  }
+  return guardWorks(tool, input);
+}
 /** An example shaped as a tool call (tool_name + tool_input), the shape an action door judges. */
 const isCall = (ex: Example): boolean => typeof ex.tool_name === "string" && ex.tool_input !== undefined;
 
@@ -129,7 +145,7 @@ function blocks(part: Part, gate: Gate, ex: Example): boolean {
         const mod = requireHere(file) as { check: (p: unknown, r: string, pol: unknown, own: unknown) => unknown };
         const transcript_path = ex.transcript ? join(root, "transcript.jsonl") : undefined;
         if (transcript_path) writeFileSync(transcript_path, (ex.transcript ?? []).map((r) => JSON.stringify(r)).join("\n") + "\n");
-        return Boolean(mod.check({ tool_name: ex.tool_name, tool_input: input, session_id: "gate-example", transcript_path }, root, ex.policy ?? {}, { lettersOf: () => ex.letters ?? [] }));
+        return Boolean(mod.check({ tool_name: ex.tool_name, tool_input: input, session_id: "gate-example", transcript_path }, root, ex.policy ?? {}, { lettersOf: () => ex.letters ?? [], works }));
       });
     }
     return slotGateFailures(root, part.dir).length > 0;

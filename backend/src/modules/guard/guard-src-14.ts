@@ -90,11 +90,14 @@ const ZEMORY_WRITES = /\b(?:init|sync|reindex|archive|migrate|store|learn|selfup
 const RUNS_A_JOB = /[\w./\\-]*(?:deploy|publish|release|install|migrat|load|send|sync|build|make|run|push|job|task|fix)[\w-]*\.(?:m?js|cjs|ts|py|ps1|sh|bat|cmd)\b/i;
 const CODE_WRITES = /writeFile|appendFile|createWriteStream|rmSync|rmdirSync|unlink|renameSync|copyFile|cpSync|mkdirSync|\.write(?:_text|_bytes|lines)?\(|open\([^)\n]*,\s*["'][wax]|to_(?:csv|excel|sql|parquet)\(|\.save\(|shutil\.|os\.(?:remove|rename|replace|makedirs|mkdir)|WriteAll|sendmail|send_message|spawn|exec(?:File)?(?:Sync)?\(|subprocess/;
 const SQL_WRITES = /\b(?:insert\s+into|update\s+[\w.[\]"]+\s+set|delete\s+from|drop\s+(?:table|view|proc|database|login|user)|truncate\s+table|merge\s+into|(?:create|alter)\s+(?:or\s+(?:alter|replace)\s+)?(?:table|view|proc|function|database|login|user|index|schema|role))\b/i;
-function changes(cmd) {
+// beside (worksOf, part 15) judges a file and a segment first: what is written beside the work, never the work itself, is no change there.
+function changes(cmd, beside) {
   for (const seg of splitSegments(stripMessages(cmd))) {
     if (!seg.trim()) continue;
-    const plain = seg.replace(/"[^"]*"|'[^']*'/g, " Q "), word = cmdWordOf(seg);
-    for (const m of plain.matchAll(/(?<![-=])>{1,2}\s*(&?[^\s>&|;)]+)/g)) if (!/^(?:\/dev\/null|nul|\$null|&\d|\/tmp\/.*)$/i.test(m[1])) return true;
+    const plain = seg.replace(/"[^"]*"|'[^']*'/g, " Q "), word = cmdWordOf(seg), quoted = (m) => (seg.match(/"[^"]*"|'[^']*'/g) || [])[(plain.slice(0, m.index).match(/ Q /g) || []).length];
+    for (const m of plain.matchAll(/(?<![-=])>{1,2}\s*(&?[^\s>&|;)]+)/g)) if (!/^(?:\/dev\/null|nul|\$null|&\d|\/tmp\/.*)$/i.test(m[1]) && !(beside && beside.file(m[1] === "Q" ? quoted(m) : m[1], seg))) return true;
+    const own = beside ? beside.segment(seg, word, plain) : 0;
+    if (own) { if (own > 1) return true; continue; }
     if (/^git(?:\.exe)?$/i.test(word)) {
       const m = /\bgit(?:\.exe)?(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+([a-z][\w-]*)([\s\S]*)$/i.exec(plain);
       if (m && !gitLooks(m[1], m[2])) return true;
