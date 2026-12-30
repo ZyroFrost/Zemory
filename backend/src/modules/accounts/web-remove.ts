@@ -4,31 +4,22 @@
  * leaves the Accounts page and comes back once that account is signed in again. A profile another shown row still uses
  * (claude.ai and Cowork share one) is kept, and that row stays hidden for good.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setWebAuth } from "../../config/settings.js";
+import { putSettings, settingsIn, type Home } from "../../config/settings-store.js";
 import { currentMemoryDir } from "../../memory/db.js";
 import { freeSlotProfile } from "../../platform/browsersweep.js";
-import { stateDir } from "./store.js";
+import { accountSettingsDb as db, oldState } from "./store.js";
 
-const file = (): string => join(stateDir(), "web-hidden.json");
+const HIDDEN: Home = { scope: "web-hidden", db, old: () => oldState("web-hidden.json", "hidden") }; // that file was their home until 5.18.0
 export const webRowKey = (source: string, account: string): string => `${source}|${account}`;
 
 /** "out": signed out (shown again once connected) · "kept": its profile is shared, hidden while the person keeps it so. */
 export type HiddenKind = "out" | "kept";
 
-export function hiddenWebRows(): Map<string, HiddenKind> {
-  try {
-    const j = JSON.parse(readFileSync(file(), "utf8"));
-    return new Map(Object.entries(j?.hidden ?? {}).filter(([, v]) => v === "out" || v === "kept") as [string, HiddenKind][]);
-  } catch { return new Map(); }
-}
-
-function writeHidden(m: Map<string, HiddenKind>): void {
-  mkdirSync(stateDir(), { recursive: true });
-  writeFileSync(`${file()}.tmp`, JSON.stringify({ hidden: Object.fromEntries(m) }, null, 1));
-  renameSync(`${file()}.tmp`, file());
-}
+export const hiddenWebRows = (): Map<string, HiddenKind> =>
+  new Map(Object.entries(settingsIn(HIDDEN)).filter(([, v]) => v === "out" || v === "kept") as [string, HiddenKind][]);
 
 /** Whether a row is left off the page: hidden for good, or signed out and not connected again since. */
 export const isHiddenRow = (m: Map<string, HiddenKind>, source: string, account: string, connected: boolean): boolean => {
@@ -52,8 +43,6 @@ export function removeWebAccount(a: WebRemoveArgs, profileRoot = join(currentMem
       profile = "removed";
     }
   }
-  const m = hiddenWebRows();
-  m.set(webRowKey(a.source, a.account), profile === "kept" ? "kept" : "out");
-  writeHidden(m);
+  putSettings(HIDDEN, { [webRowKey(a.source, a.account)]: profile === "kept" ? "kept" : "out" });
   return { ok: true, profile };
 }

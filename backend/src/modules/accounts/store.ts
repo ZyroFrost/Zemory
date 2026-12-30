@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { settingsDb } from "../../config/settings-store.js";
 import { currentMemoryDir } from "../../memory/db.js";
 import { daemonLog } from "../../logging/daemon-log.js"; // the vault move is written to daemon.log (14/12: stderr reached no file)
 import { placeVault } from "./vault-place.js";
@@ -24,6 +25,14 @@ export const vaultDir = (): string => process.env.ZEMORY_ACCOUNTS_VAULT || place
 // outside files of unknown shape: every field is checked where it is read
 type Loose = any;
 const readJson = (p: string): Loose => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
+
+/** Where the settings of the accounts lie: with every other setting, or beside the register a test points elsewhere. */
+export const accountSettingsDb = (): string => (process.env.ZEMORY_ACCOUNTS_STATE ? join(stateDir(), "settings.db") : settingsDb());
+/** One part of a file that held settings until 5.18.0 (now rows of settings.db); null = no such file here. */
+export function oldState(name: string, part: string): Record<string, unknown> | null {
+  const p = readJson(join(stateDir(), name))?.[part];
+  return p && typeof p === "object" ? p : null;
+}
 
 export function listAccounts(): AccountEntry[] {
   const r = readJson(join(stateDir(), "registry.json"));

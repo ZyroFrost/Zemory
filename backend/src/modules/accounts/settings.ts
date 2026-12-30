@@ -1,13 +1,12 @@
 /**
- * plan/42 §4 · §4.1 — what the person sets per account and per agent, no secret in it (`<data dir>/state/accounts/settings.json`):
+ * plan/42 §4 · §4.1 — what the person sets per account and per agent, no secret in it (`settings.db`, scopes `account` and `agent`):
  * - per account (`<agent>:<id>`): off (skipped by Use-next and the auto switch) · the folders it is tied to (Run in terminal opens
  *   there) · its reserve (keep N % back: the account is used up to 100 - N %) · its alias (shown instead of the e-mail);
  * - per agent: the priority order of its accounts and whether the auto switch is on.
- * Written whole through a temp name; an account with no setting has none of these keys.
+ * An account with no setting has no row. `state/accounts/settings.json` was their home until 5.18.0: taken in once, then left as it is.
  */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { stateDir } from "./store.js";
+import { putSettings, settingsIn, type Home } from "../../config/settings-store.js";
+import { accountSettingsDb as db, oldState } from "./store.js";
 
 export interface AccountSetting { off?: boolean; dirs?: string[]; reservePct?: number; alias?: string }
 export interface AgentSetting { order?: string[]; auto?: boolean }
@@ -17,21 +16,17 @@ export interface AccountSettings { accounts: Record<string, AccountSetting>; age
  *  used up (the person 13/12; the old default of 90%, cswap's threshold, switched accounts at 90% the person never set). */
 export const FULL_PCT = 100;
 
-const file = (): string => join(stateDir(), "settings.json");
+const ACCOUNT: Home = { scope: "account", db, old: () => oldState("settings.json", "accounts") };
+const AGENT: Home = { scope: "agent", db, old: () => oldState("settings.json", "agents") };
 
-export function readSettings(): AccountSettings {
-  try {
-    const j = JSON.parse(readFileSync(file(), "utf8"));
-    return { accounts: j?.accounts && typeof j.accounts === "object" ? j.accounts : {}, agents: j?.agents && typeof j.agents === "object" ? j.agents : {} };
-  } catch { return { accounts: {}, agents: {} }; }
-}
+export const readSettings = (): AccountSettings => ({ accounts: settingsIn(ACCOUNT) as AccountSettings["accounts"], agents: settingsIn(AGENT) as AccountSettings["agents"] });
 
-function writeSettings(s: AccountSettings): AccountSettings {
-  mkdirSync(stateDir(), { recursive: true });
-  const tmp = `${file()}.tmp`;
-  writeFileSync(tmp, JSON.stringify(s, null, 1));
-  renameSync(tmp, file());
-  return s;
+/** Takes in the settings another machine exported: only of the accounts and agents this one has none for. */
+export function addSettings(inc: Partial<AccountSettings>): void {
+  const had = readSettings();
+  const lacking = (all: object | undefined, have: object): Record<string, unknown> => Object.fromEntries(Object.entries(all ?? {}).filter(([k]) => !(k in have)));
+  putSettings(ACCOUNT, lacking(inc.accounts, had.accounts));
+  putSettings(AGENT, lacking(inc.agents, had.agents));
 }
 
 const clean = (a: AccountSetting): AccountSetting => {
@@ -45,19 +40,16 @@ const clean = (a: AccountSetting): AccountSetting => {
 
 /** Sets the given keys of one account; a key set to its empty value is removed. */
 export function setAccount(agent: string, id: string, patch: AccountSetting): AccountSetting {
-  const s = readSettings(), key = `${agent}:${id}`;
-  const next = clean({ ...(s.accounts[key] ?? {}), ...patch });
-  if (Object.keys(next).length) s.accounts[key] = next; else delete s.accounts[key];
-  writeSettings(s);
+  const key = `${agent}:${id}`;
+  const next = clean({ ...(readSettings().accounts[key] ?? {}), ...patch });
+  putSettings(ACCOUNT, { [key]: Object.keys(next).length ? next : undefined });
   return next;
 }
 
 export function setAgent(agent: string, patch: AgentSetting): AgentSetting {
-  const s = readSettings();
-  const next: AgentSetting = { ...(s.agents[agent] ?? {}), ...patch };
+  const next: AgentSetting = { ...(readSettings().agents[agent] ?? {}), ...patch };
   if (next.order) next.order = [...new Set(next.order.map(String))];
-  s.agents[agent] = next;
-  writeSettings(s);
+  putSettings(AGENT, { [agent]: next });
   return next;
 }
 
