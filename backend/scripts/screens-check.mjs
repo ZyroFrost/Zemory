@@ -9,6 +9,7 @@
 //   OVERLAP  text drawn over other text - every element's own text boxes, cut by every frame that clips them (itself included);
 //            text hidden in a closed <details> or by visibility/opacity is not judged
 //   SIDEWAYS the page itself scrolls sideways
+//   CUT      on the Chat page, with the seams dragged as far as a large window lets them: a talk that leaves its card, or has too little room
 // Exit: 0 green · 1 findings (each printed with screen, page, tab and both elements) · 3 not checked (no browser / no app).
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -88,6 +89,15 @@ const MEASURE = `(() => {
   return [...out].slice(0, 8);
 })()`;
 
+// the widths a large window left behind, and a talk open: what a smaller window makes of them
+const DRAGGED = `(async () => { const q = s => document.querySelector(s), set = v => { q('.rm-grid').style.setProperty('--rooms', v); q('.rm-stage').style.setProperty('--rmchat', v); };
+  set('2000px'); q('.rm-side .rm-row')?.click(); await new Promise(r => setTimeout(r, 600));
+  const m = q('.rm-mid').getBoundingClientRect(), l = [...document.querySelectorAll('.rp')].map(e => e.getBoundingClientRect()).filter(r => r.width), out = [];
+  if (!l.length) out.push('LOST no talk is open');
+  for (const r of l) { if (r.left < m.left - 1 || r.right > m.right + 1 || r.bottom > m.bottom + 1) out.push('CUT a talk from ' + Math.round(r.left) + ' to ' + Math.round(r.right) + ' px in a card from ' + Math.round(m.left) + ' to ' + Math.round(m.right));
+    if (r.width < 280) out.push('CUT a talk is ' + Math.round(r.width) + ' px wide'); }
+  set(''); return out; })()`;
+
 let found = 0;
 const started = Date.now();
 for (const [id, nm, w, h, phone] of SIZES) {
@@ -101,6 +111,7 @@ for (const [id, nm, w, h, phone] of SIZES) {
       let tab = "";
       if (tabs) { tab = await ev(`(() => { const b = document.querySelectorAll('${sel}')[${i}]; b?.click(); return (b?.textContent || '').trim().slice(0, 20); })()`); await sleep(1200); }
       const f = (await ev(MEASURE)) || ["LOST the measure gave no answer"];
+      if (p === "chat") f.push(...((await ev(DRAGGED)) || ["LOST the dragged seams gave no answer"]));
       const on = await ev("document.querySelector('.screen.on')?.dataset.s");
       if (on !== p) f.push(`LOST the page on screen is ${on}`); // a page that jumped away is never counted as measured
       if (f.length) { found += f.length; console.log(`${id} ${w}x${h} (${nm}) · ${p}${tab ? " › " + tab : ""}`); for (const x of f) console.log("    " + x); }

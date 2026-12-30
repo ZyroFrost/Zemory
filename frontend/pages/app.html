@@ -188,7 +188,7 @@
       <!-- PROJECTS (list -> detail: Harness|Graph|Checks) -->
       <!-- multi chat: the rooms and agents with the state of each · the wall of talks (rooms-wall.js, which puts them into #rmPane), or the company (company.js) with one talk beside it; run by rooms.js -->
       <section class="screen" data-s="chat">
-        <div class="grid grow rzgrid rm-grid" style="grid-template-columns:var(--rooms,217px) 8px minmax(0,1fr)">
+        <div class="grid grow rzgrid rm-grid" style="grid-template-columns:min(var(--rooms,217px),max(180px,100% - 386px)) 8px minmax(0,1fr)">
           <div class="card rm-side"><div class="card-h"><div class="t" data-i18n="rm.rooms">Phòng</div><span class="hd" id="rmHd"><button class="icb" id="rmFind" data-icon="find" aria-expanded="false" data-i18n-aria="rm.find" data-i18n-title="rm.find" aria-label="Tìm câu đã chat" title="Tìm câu đã chat"></button></span></div>
             <input class="tin" id="rmQ" type="search" data-i18n-ph="rm.find" data-i18n-aria="rm.find" placeholder="Tìm câu đã chat" aria-label="Tìm câu đã chat" autocomplete="off" hidden>
             <div class="card-b">

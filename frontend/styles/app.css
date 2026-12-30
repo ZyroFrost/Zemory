@@ -83,7 +83,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .brand small{display:block;color:var(--text-faint);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;margin-top:1px}
 /* the menu gives way when the window is short (it scrolls); the status chips never do: they stay anchored at the bottom.
    Before, the rail clipped the chips that did not fit (overflow:hidden) - four chips showed as two, then one. */
-.nav{display:flex;flex-direction:column;gap:2px;margin-top:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-gutter:stable}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
 .nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;color:var(--text-dim);cursor:pointer;font-size:14px;user-select:none;transition:background .12s,color .12s}
 .nav a .ic{width:18px;text-align:center;opacity:.9}
 .nav a:hover{background:var(--surface-2);color:var(--text)}
