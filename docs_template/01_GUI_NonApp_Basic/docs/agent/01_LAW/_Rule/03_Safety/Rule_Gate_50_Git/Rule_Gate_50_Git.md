@@ -2,11 +2,11 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 26
+version: 27
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v26 #442e5fe9c43c
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v27 #0475df48ca5f
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -28,7 +28,8 @@ command. History is never rewritten or destroyed without asking first.
    `clean` over uncommitted work.
 5. In another repo, commit only the paths this session wrote (`git commit --only <paths>`); what that repo's own session is
    editing stays for it.
-6. One batch of work = one version number, given when the batch is checked; a fix in the middle of a batch gets no version number of its own.
+6. One batch of work = one version number, given in the batch's last commit once the batch is checked; a fix in the middle of a batch gets no version number of its own.
+   A deploy sends a build out as a push does ⇒ code that changed since the number was last set goes out under a new number, never the old one, and the reply names the number that runs.
 7. A repo with no git remote (department repos are local by standard) ⇒ never mention push in a report and never ask about it; backup goes through zemory, not git.
 
 ## Example
@@ -52,7 +53,12 @@ command. History is never rewritten or destroyed without asking first.
 - Guard hook `hook.cjs`: a `git commit` with `-a` (alone or bundled, `-am`) or `--all`, in this repo or another, is blocked:
   it sweeps in what another session is editing; `git commit --only <paths>` passes (Do 5). The guard's block of `git add -A`
   with no path named, of `git add .` and of a commit in another repo without `.allow-outside` holds the same step from the other side.
-- Do 6; judgment: what one batch of work is, and when it is checked, is read from the work, not from a tool call.
+- Guard hook `hook_number.cjs`: a deploy script is blocked while code that ships changed after the commit that last set the number - run straight, under a wrapper,
+  inside a scratch script or on another repo. A dry run, a check, a step back to an older build and a repo that holds no number pass. A push that carries
+  code under the number its upstream has is refused by the same reading. The number stands in the version file (`package.json` · `pyproject.toml` · `Cargo.toml` · `build.gradle`,
+  at the root or under `backend/` · `frontend/`) or in `__version__` of the Python package; a file `versionFile` of the committed `docs/.harness.json` names counts
+  beside them, never in their place (Do 6).
+- Stop hook: a turn that ran a deploy and ends with a reply that names no version number is blocked once with this law (Do 6).
 - Stop hook: in a repo with no git remote, a reply that speaks of a push is blocked once with this law, unless the person's own
   words of the turn named a push (Do 7).
 

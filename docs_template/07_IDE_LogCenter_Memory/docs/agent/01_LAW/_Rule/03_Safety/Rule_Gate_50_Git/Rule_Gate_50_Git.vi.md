@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -22,7 +22,8 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
    `reset --hard` hay `clean` đè lên việc chưa commit.
 5. Ở repo khác, chỉ commit các đường mà phiên này đã ghi (`git commit --only <paths>`); những gì phiên riêng của repo đó đang
    sửa thì để cho nó.
-6. Một đợt việc = một số phiên bản, đặt khi đợt đã được kiểm; bản sửa giữa đợt không có số phiên bản riêng.
+6. Một đợt việc = một số phiên bản, đặt ở commit cuối của đợt khi đợt đã được kiểm; bản sửa giữa đợt không có số phiên bản riêng.
+   Deploy cũng là đưa một bản ra như push ⇒ mã đã đổi từ lần đặt số gần nhất thì đi dưới số mới, không bao giờ dưới số cũ, và câu trả lời nêu số đang chạy.
 7. Repo không có git remote (repo phòng ban làm local theo chuẩn) ⇒ báo cáo không nhắc push, không hỏi push; sao lưu đi qua zemory, không qua git.
 
 ## Ví dụ
@@ -44,7 +45,11 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 - Hook của guard `hook.cjs`: `git commit` có `-a` (đứng riêng hay gộp, `-am`) hoặc `--all`, ở repo này hay repo khác, bị chặn:
   nó gom cả việc phiên khác đang sửa; `git commit --only <đường>` thì qua (Do 5). Guard chặn lệnh thêm cả cây vào git (`git add -A` không ghi đường dẫn, `git add .`) và chặn
   commit vào repo khác khi chưa có `.allow-outside`, giữ cùng bước đó từ phía kia.
-- Do 6; judgment: thế nào là một đợt việc, và lúc nào nó được kiểm xong, đọc từ việc đã làm, không từ lệnh gọi công cụ.
+- Hook của guard `hook_number.cjs`: script deploy bị chặn khi mã sẽ lên máy đã đổi sau commit đặt số gần nhất, dù chạy thẳng, chạy qua lệnh bọc, nằm trong script nháp
+  hay deploy cho repo khác. Chạy thử, chỉ kiểm, lùi về bản cũ và repo không có số thì qua. Push có mã mà số vẫn bằng số trên remote cũng bị chặn, cùng một cách
+  đọc số. Số nằm ở file phiên bản (`package.json` · `pyproject.toml` · `Cargo.toml` · `build.gradle`, ở gốc hoặc dưới `backend/` · `frontend/`) hoặc ở `__version__` của
+  gói Python; file mà khoá `versionFile` trong bản đã commit của `docs/.harness.json` nêu tên thì được tính thêm, không bao giờ thay chỗ các file trên (Do 6).
+- Stop hook: lượt có chạy deploy mà câu trả lời cuối không nêu số phiên bản nào thì bị chặn một lần kèm luật này (Do 6).
 - Stop hook: ở repo không có git remote, câu trả lời nhắc tới việc push bị chặn một lần kèm luật này, trừ khi chính lời người dùng
   trong lượt đó có nhắc push (Do 7).
 

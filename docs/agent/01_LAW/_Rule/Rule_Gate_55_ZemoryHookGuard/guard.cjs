@@ -1872,29 +1872,13 @@ function scriptNamer(bare, expandLit) {
 }
 
 // ── PUSH WITH A VERSION ALREADY ON UPSTREAM (added 2026-10-07, rule audit) ───────────────────
-// 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared
-// 3.5.0, so the other machine's `selfupdate` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are
-// exempt (the rule says so). No flag: the fix is to bump the number, not to ask permission. Fail-open on any git error.
-// 16/12: not only package.json - the first version file found of a Python, Rust or Android repo (Skill_App_Release).
-const VERSION_FILES = [["package.json", (t) => JSON.parse(t).version], ["pyproject.toml", (t) => (/^version\s*=\s*["']([^"']+)["']/m.exec(t) || [])[1]],
-  ["Cargo.toml", (t) => (/^version\s*=\s*["']([^"']+)["']/m.exec(t) || [])[1]], ["app/build.gradle", (t) => (/versionName\s*=?\s*["']([^"']+)["']/.exec(t) || [])[1]],
-  ["app/build.gradle.kts", (t) => (/versionName\s*=?\s*["']([^"']+)["']/.exec(t) || [])[1]]];
+// Every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared 3.5.0, so the other
+// machine's `selfupdate` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are exempt. No flag: the fix is
+// to raise the number, not to ask permission. The law's own hook reads the number, at a push and at a deploy alike (29/12: this
+// file knew five places of its own - one repo's pushes were judged by a 0.1.0 nobody raises, another's were never asked).
 function versionClash(root = ROOT) {
   try {
-    const vf = VERSION_FILES.find(([f]) => fs.existsSync(path.join(root, f)));
-    if (!vf) return null;
-    const mine = vf[1](fs.readFileSync(path.join(root, vf[0]), "utf8"));
-    if (!mine) return null;
-    const { execFileSync } = require("node:child_process");
-    const git = (...a) => String(execFileSync("git", ["-C", root, ...a], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
-    const up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
-    if (!up) return null;
-    let theirs = null;
-    try { theirs = vf[1](git("show", up + ":" + vf[0])); } catch { return null; }
-    if (theirs !== mine) return null;
-    const touched = git("diff", "--name-only", up + "..HEAD").split(/\r?\n/).filter(Boolean);
-    const code = touched.filter((f) => !/^(docs\/|docs_visual\/|README|CHANGELOG|.*\.md$)/i.test(f));
-    return code.length ? { version: mine, upstream: up, files: code.length, file: vf[0] } : null;
+    return require(path.join(ROOT, (POLICY.rule_dirs || []).find((d) => /(?:^|\/)Rule_Gate_50_Git$/.test(d)), "hook_number.cjs")).pushedNumber(root);
   } catch {
     return null;
   }

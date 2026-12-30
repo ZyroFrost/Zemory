@@ -2,6 +2,7 @@
 // for real: a rule hook gets each example's files in a temp folder and the example's tool call; a slot gets the files and
 // its conform check. A gate with a hook or a conform check and no example of either kind is a finding too — an untested
 // gate proves nothing (rule 02-13). Read-only on the store; examples write only into their own temp folders.
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -16,6 +17,8 @@ import { quotesOf } from "../modules/rule-hooks/quotes.js";
 interface Example {
   note?: string;
   files?: Record<string, string>;
+  /** a hook that asks git: each entry is written and committed in turn; `files` then lie in the tree uncommitted */
+  commits?: Array<Record<string, string>>;
   policy?: Record<string, unknown>;
   tool_name?: string;
   tool_input?: Record<string, unknown>;
@@ -107,14 +110,20 @@ function fires(gate: Gate, ex: Example): boolean {
 
 const requireHere = createRequire(import.meta.url);
 
-function withFiles<T>(files: Record<string, string> | undefined, run: (root: string) => T): T {
-  const root = mkdtempSync(join(tmpdir(), "zemory-gate-ex-"));
-  try {
-    for (const [rel, text] of Object.entries(files ?? {})) {
+function withFiles<T>(files: Record<string, string> | undefined, run: (root: string) => T, commits: Array<Record<string, string>> = []): T {
+  const root = mkdtempSync(join(tmpdir(), "_scratch_gate-ex-"));
+  const write = (of: Record<string, string>): void => {
+    for (const [rel, text] of Object.entries(of)) {
       const p = join(root, rel);
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, text);
     }
+  };
+  const git = (...a: string[]) => execFileSync("git", ["-C", root, "-c", "user.name=example", "-c", "user.email=example@example.invalid", ...a], { stdio: "ignore", windowsHide: true });
+  try {
+    if (commits.length) git("init", "-q");
+    for (const c of commits) { write(c); git("add", "-A"); git("commit", "-q", "--no-verify", "-m", "example"); }
+    write(files ?? {});
     return run(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -149,7 +158,7 @@ function blocks(part: Part, gate: Gate, ex: Example): boolean {
       });
     }
     return slotGateFailures(root, part.dir).length > 0;
-  });
+  }, ex.commits);
 }
 
 function skillHasDoor(gatePath: string): boolean {

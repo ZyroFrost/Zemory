@@ -15,7 +15,7 @@ import { seenThisTurn } from "./turn-checks.js"; import { replyToQuiet } from ".
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
 import { redAdmitted, checkWentRed, neverRan } from "./turn-checks.js"; // a check that went red is no proof (22/12)
-import { replyReading } from "./turn-reading.js"; import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
+import { replyReading } from "./turn-reading.js"; import { downloadsLeft } from "./turn-downloads.js"; import { deployUnnamed } from "./turn-deploy.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
 
 /** Does the repo at `root` have a git remote? No plain `.git` folder to read (a worktree, no repo) counts as yes: nothing is judged. */
 function hasRemote(root: string): boolean {
@@ -300,7 +300,7 @@ export function stopDecision(
       checks.quiet ? replyToQuiet(text) : null,
       checks.doors ? checks.doors(last) : null, // layer C of the door reminders (door-remind.ts endDoorReminder)
       vmDataLeft(callsThisTurn(text), root), /^[\w-]+$/.test(String(payload.session_id ?? "")) ? replyLiveRuns(last, String(payload.session_id)) : null,
-      downloadsLeft(callsThisTurn(text), typedThisTurn(text)),
+      downloadsLeft(callsThisTurn(text), typedThisTurn(text)), checks.commitask ? deployUnnamed(callsThisTurn(text), last, root) : null,
     ].filter((x): x is string => Boolean(x));
     // each block points at the law it applies, once per law; the guard holds the next call until it is read (11/12)
     const quoted = new Set<string>();

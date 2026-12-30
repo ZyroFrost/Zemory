@@ -35,6 +35,44 @@
       "note": "Do 5 (hook.cjs): --all in another repo",
       "tool_name": "PowerShell",
       "tool_input": { "command": "git -C D:/repo/other commit --all -m \"fix\"" }
+    },
+    {
+      "note": "Do 6 (hook_number.cjs): the code changed after the number was set, and the deploy runs under a wrapper",
+      "commits": [
+        {"package.json": "{\n  \"name\": \"x\",\n  \"version\": \"1.0.0\"\n}\n", "backend/src/a.js": "1\n", "backend/scripts/deploy_linux.ps1": "ssh server\n"},
+        {"backend/src/a.js": "2\n"}
+      ],
+      "tool_name": "Bash",
+      "tool_input": { "command": "node heartbeat.mjs --every 60 --label d --basis \"took 7 min; a guess\" -- powershell -NoProfile -File backend/scripts/deploy_linux.ps1" }
+    },
+    {
+      "note": "Do 6 (hook_number.cjs): the raise lies uncommitted, a deploy sends the commit",
+      "commits": [
+        {"package.json": "{\n  \"name\": \"x\",\n  \"version\": \"1.0.0\"\n}\n", "backend/src/a.js": "1\n", "backend/scripts/deploy_linux.ps1": "ssh server\n"},
+        {"backend/src/a.js": "2\n"}
+      ],
+      "files": { "package.json": "{\n  \"name\": \"x\",\n  \"version\": \"1.0.1\"\n}\n" },
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "& ./backend/scripts/deploy_linux.ps1" }
+    },
+    {
+      "note": "Do 6 (hook_number.cjs): a package.json on one line whose dependencies changed with the code, not its number",
+      "commits": [
+        {"package.json": "{\"name\":\"x\",\"version\":\"1.0.0\"}\n", "backend/src/a.js": "1\n", "backend/scripts/deploy_linux.ps1": "ssh server\n"},
+        {"package.json": "{\"name\":\"x\",\"version\":\"1.0.0\",\"dependencies\":{\"y\":\"2\"}}\n", "backend/src/a.js": "2\n"}
+      ],
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "& ./backend/scripts/deploy_linux.ps1" }
+    },
+    {
+      "note": "Do 6 (hook_number.cjs): versionFile names a file that is not there and a new package brings a number of its own: the number raised last still counts",
+      "commits": [
+        {"docs/.harness.json": "{\"versionFile\": \"no/such.json\"}\n", "package.json": "{\n  \"version\": \"1.0.0\"\n}\n", "backend/src/a.js": "1\n", "backend/scripts/deploy_linux.ps1": "ssh server\n"},
+        {"package.json": "{\n  \"version\": \"1.0.1\"\n}\n"},
+        {"backend/shop/__init__.py": "__version__ = \"0.1.0\"\n", "backend/src/a.js": "2\n"}
+      ],
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "& ./backend/scripts/deploy_linux.ps1" }
     }
   ],
   "pass": [
@@ -51,8 +89,27 @@
       "note": "Do 5 (hook.cjs): --amend and a message holding -a are not the all flag",
       "tool_name": "Bash",
       "tool_input": { "command": "git commit --amend --only src/a.ts -m \"use -a carefully\"" }
+    },
+    {
+      "note": "Do 6 (hook_number.cjs): the number was raised with the code; words written after it ship nothing",
+      "commits": [
+        {"package.json": "{\n  \"name\": \"x\",\n  \"version\": \"1.0.0\"\n}\n", "backend/src/a.js": "1\n", "backend/scripts/deploy_linux.ps1": "ssh server\n"},
+        {"backend/src/a.js": "2\n", "package.json": "{\n  \"name\": \"x\",\n  \"version\": \"1.0.1\"\n}\n"},
+        {"docs/a.md": "x\n"}
+      ],
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "& ./backend/scripts/deploy_linux.ps1" }
+    },
+    {
+      "note": "Do 6 (hook_number.cjs): the check of the build that runs, and a command that only reads the script",
+      "commits": [
+        {"package.json": "{\n  \"name\": \"x\",\n  \"version\": \"1.0.0\"\n}\n", "backend/src/a.js": "1\n", "backend/scripts/deploy_linux.ps1": "ssh server\n"},
+        {"backend/src/a.js": "2\n"}
+      ],
+      "tool_name": "Bash",
+      "tool_input": { "command": "grep -n ssh backend/scripts/deploy_linux.ps1; powershell -File backend/scripts/deploy_linux.ps1 -GateOnly" }
     }
   ],
-  "hook": "hook.cjs",
+  "hook": ["hook.cjs", "hook_number.cjs"],
   "match": { "tool": ["Bash", "PowerShell"] }
 }
