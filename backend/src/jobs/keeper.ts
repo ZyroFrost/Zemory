@@ -35,8 +35,9 @@ import { RETRY_MS } from "./repo-autoupdate.js";
 import { judgeBeat } from "./run-watch.js";
 
 export const KEEPER = "harness-keeper";
-/** The first wait before the same marks are tried again (waitOf). */
-export const AGAIN_MS = 24 * 60 * 60_000;
+const HOUR = 60 * 60_000;
+/** How long the marks a run left wait for the next one, by the runs on them so far: the next look takes them at once, and a mark is never left for more than a day. */
+const WAITS = [0, HOUR, 4 * HOUR, 12 * HOUR, 24 * HOUR];
 /** How long the session at work has the marks to itself; then the agent opens beside it. */
 export const ASK_MS = 3 * 60 * 60_000;
 /** One repo gets one letter in this time, however often its marks change. */
@@ -82,8 +83,7 @@ function log(line: string): void {
   appendFileSync(keeperLog(), `${new Date().toISOString()} ${line}\n`);
 }
 
-/** The same marks are tried again after one day, then two, four, seven: what it takes may have changed, and nothing else looks at them. */
-export const waitOf = (tries = 1): number => AGAIN_MS * Math.min(2 ** (tries - 1), 7);
+export const waitOf = (tries = 1): number => WAITS[Math.min(Math.max(tries, 1), WAITS.length) - 1];
 
 /** `at`: the session at work in the repo, `how`: the keeper as it is now. */
 export interface Look { gap: string; note?: KeeperNote; asked?: Asked; at?: { entry: string }; freeMb: number; how: string }
