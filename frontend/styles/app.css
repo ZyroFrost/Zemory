@@ -514,7 +514,8 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .zst{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;vertical-align:-2px;color:var(--text-dim)}.zst svg{width:14px;height:14px}
 .zst[data-c="ok"]{color:var(--success)}.zst[data-c="warn"]{color:var(--warn)}.zst[data-c="bad"]{color:var(--danger)}
 .zst[data-m="dot"]::before,.zst[data-m="ring"]::before{content:'';box-sizing:border-box;width:9px;height:9px;border-radius:50%}
-.zst[data-m="dot"]::before{background:currentColor}.zst[data-m="ring"]::before{border:1px solid var(--border-strong)}@keyframes zbloom{0%{content:'\B7'}17%{content:'\2722\FE0E'}34%{content:'\2733\FE0E'}50%{content:'\2736\FE0E'}67%{content:'\273B\FE0E'}84%{content:'\273D\FE0E'}}@media(prefers-reduced-motion:reduce){.chat-busy::before,.zst[data-m="spin"]::before{animation:none}}
+.zst[data-m="dot"]::before{background:currentColor}.zst[data-m="ring"]::before{border:1px solid var(--border-strong)}@keyframes zbloom{0%{content:'\B7'}17%{content:'\2722\FE0E'}34%{content:'\2733\FE0E'}50%{content:'\2736\FE0E'}67%{content:'\273B\FE0E'}84%{content:'\273D\FE0E'}}
+/* no reduced-motion cut for the flower: it is the only sign that an agent works, and it changes its shape in place, nothing travels (a Windows with its animations off showed it dead) */
 /* an icon alone as a button: as high as every control, a ground only under the pointer */
 .icb{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;box-sizing:border-box;height:var(--ctl-h);min-width:var(--ctl-h);padding:0;border:0;border-radius:7px;background:none;color:var(--text-dim);font:inherit;font-size:var(--ctl-fs);cursor:pointer}
 .icb svg{width:16px;height:16px;flex:none}.icb:hover:not(:disabled),.icb:focus-visible{background:var(--surface-2);color:var(--text)}.icb:disabled{opacity:.45;cursor:default}
