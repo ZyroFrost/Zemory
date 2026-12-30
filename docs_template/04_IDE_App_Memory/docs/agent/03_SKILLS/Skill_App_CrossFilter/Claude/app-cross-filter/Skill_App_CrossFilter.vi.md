@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 
@@ -51,12 +51,21 @@ lang: vi
 - **Lọc của thanh thì lọc, không làm mờ** (v13, mọi app): một điểm chỉ mờ khi đang chọn một điểm của một hình. Một
   kỳ chọn trên thanh lọc mọi hình như bộ lọc ngày - dòng của kỳ khác mất hẳn, không xám đi - và chỉ hình tự đặt kỳ của
   riêng nó mới giữ cả khung. [cf-dim-picked]
+- **Kỳ chỉ lọc, không làm mờ gì, chọn ở đâu cũng vậy** (v24, mọi app; như bộ lọc ngày của Power BI, ô chọn khoảng ngày của
+  Looker Studio, nơi quét chọn trên chuỗi thời gian cũng là ô đó): kỳ chọn trên thanh, hay mốc thời gian bấm trên chart, thu mọi
+  hình về các ngày của nó, và không dòng, ô hay điểm nào xám đi vì nó. Chỉ chart nơi bấm mốc thời gian giữ cả khung, điểm được
+  chọn sáng, các điểm khác giữ màu. Kỳ không phải cú bấm: bảng bị cắt theo kỳ, không bao giờ giữ dòng của kỳ khác rồi làm mờ, và
+  giữ chiều cao khi một mốc thời gian bấm trên chart còn đứng, nên không panel nào bên dưới nhảy. [cf-period-no-dim] [cf-dim-picked]
+- **Làm mờ là việc của tô sáng** (v24): hình vừa bấm làm mờ các điểm không được chọn, và ô tìm kiếm có thể tô sáng cái nó tìm
+  thấy và làm mờ phần còn lại (kiểu highlighter); slicer của thanh và kỳ không bao giờ làm mờ. [cf-dim-picked]
 
 ## 3. Khuôn markup
 
 - Một điểm dữ liệu mang `data-cf-dim` (trường) · `data-cf-value` (giá trị) · `aria-pressed` (đang chọn) · `role="button"` ·
   `tabindex="0"` · một tên đọc được (`title` hoặc `aria-label`). Điểm bị mờ mang class `cf-dim`, điểm được chọn `cf-picked`.
   [cf-points]
+- Kỳ của trang là trường `period` (v24); trang có kỳ là một trường riêng (các tháng của một báo cáo) khai nó trên gốc trang:
+  `data-cf-period="month"`, nhiều trường cách nhau một dấu cách. [cf-period-no-dim]
 - Mỗi trường mà một hình lọc theo là một ô lọc của thanh trang: `data-filter-id` = trường (một điểm đứng trên hai trường ghi
   `data-cf-dim="month|grade"` và `data-cf-value="T3|A"`); nút lọc `#filter-toggle` đếm chúng ở `.filter-count`. [filter-one]
 - Trường được một ô lọc khác của thanh phủ (v15) - một nhóm đã gộp vào ô lọc dạng cây, như nhóm kênh nằm dưới cây kênh - không
@@ -69,7 +78,8 @@ lang: vi
 ## 4. Cách dựng
 
 - Phần logic chọn là hàm thuần, có test: `pick(selection, field, value, additive)` · `filterRows(rows, selection, fields, except)`
-  · `isPicked`. Các hình và KPI đọc dòng đã lọc; không hình nào giữ lựa chọn riêng.
+  · `isPicked`. Các hình và KPI đọc dòng đã lọc; không hình nào giữ lựa chọn riêng. Điểm có xám hay không do một hàm thuần quyết,
+  hàm này bỏ qua các trường kỳ của trang (v24); kỳ chọn trên thanh không thêm lựa chọn nào.
 - Công thức KPI ở MỘT chỗ (chỉ số của server); bản tính lại ở trình duyệt lặp đúng công thức đó, ghi rõ trong chú thích, và đổi
   trong cùng một lần đổi.
 - Màu của trạng thái chọn / mờ là token của kiểu (`--g-accent`), chuyển động chỉ dừng bằng công tắc Hiệu ứng của người dùng (`html.fx-off`), không theo chế độ giảm chuyển động của hệ thống (skill app-glass).
@@ -91,6 +101,9 @@ lang: vi
   không làm mờ hàng nào (OPS_01 Mix), hai bảng trùng tên được phân biệt theo thứ tự (OPS_01 Hourly): cả hai không đỏ.
   `TABLE_SELF_TEST` chứng minh: trang tốt làm mờ, trang lỗi cắt hàng và đỏ, trang `alike` (hai bảng trùng tên, một mốc thời
   gian đọc lại cả kỳ) giữ xanh. [cf-table-keep]
+- (v24) `cf-period-no-dim` báo đỏ một điểm của kỳ mang `cf-dim`, và `cf-dim-picked` không tính một điểm kỳ đang sáng là đã chọn
+  (kỳ trên thanh từng làm sáng điểm mang tên nó và che mọi dòng ngày bị xám khỏi luật); trang lỗi của phép tự kiểm có một điểm kỳ
+  bị xám.
 - Test đơn vị của repo phủ `pick` và `filterRows`, mỗi trường hợp mới được chứng minh đỏ bằng cách làm hỏng hàm nó canh.
 
 ## Thi hành luật
