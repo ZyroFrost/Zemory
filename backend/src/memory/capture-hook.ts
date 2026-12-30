@@ -42,7 +42,7 @@ import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, end
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { coreBack, readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
 import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js"; import { owedNotice } from "./mail-owed.js"; // Rule_Gate_89
-import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
+import { MAIL_WAKE, deadRuns, late, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
 import { letterBy } from "../docs/person-letter.js";
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
@@ -223,7 +223,7 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   // text quotes agent output, so keyword doors fired on it (two reminders on one task notification, 2026-10-14).
   if (/<task-notification>|\[SYSTEM NOTIFICATION|^\s*<system-reminder>/i.test(prompt)) return out.join("\n");
   // Rule_Gate_83 step 7 (v18, the person 06/12): who makes the HS work a peer asks the zemory session for (hs-owner.ts)
-  const upward = /<cross-session-message\b/i.test(prompt) && cwd ? asksUpwardWork(prompt) : null;
+  const upward = /<cross-session-message\b/i.test(prompt) && !prompt.includes("── mail ") && cwd ? asksUpwardWork(prompt) : null; // a typed letter carries that note itself (mail-text.ts)
   if (upward && isHsHolder(repoKey(findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)))) { const note = hsWorkNote(prompt, upward); if (note) out.push(note); }
   // The first message a person types in a session, whatever it says ("làm tiếp" is enough): the whole opening routine,
   // so the person no longer has to ask for "read the docs, title the session, then continue" (skill session-open).
@@ -735,7 +735,7 @@ export function mailNotice(payload: any): string {
   const sid = String(payload?.session_id ?? payload?.transcript_path ?? "");
   if (!cwd || !sid) return "";
   const here = toLocalPath(sessionDir(sid, cwd));
-  const rows = unreadFor(repoKey(findProjectRoot(here) ?? here));
+  const rows = unreadFor(repoKey(findProjectRoot(here) ?? here)).filter(late); // the others are being typed into their session (jobs/mail-type.ts)
   if (!rows.length) return "";
   const ledger = join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.mail`);
   let told: string[];

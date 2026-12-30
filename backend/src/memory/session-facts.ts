@@ -100,7 +100,8 @@ export function sessionFactsOf(transcript: string): SessionFacts {
     if (o.type === "system" && o.subtype === "compact_boundary") {
       f.compactions.push({ at: when, pre: Number(o.compactMetadata?.preTokens ?? 0), trigger: String(o.compactMetadata?.trigger ?? "") });
     } else if (o.type === "attachment" && o.attachment?.type === "queued_command" && o.attachment?.origin?.kind === "human") {
-      f.words.push({ at: when, line: i + 1, text: String(o.attachment.prompt ?? "") });
+      const t = String(o.attachment.prompt ?? "");
+      if (!t.startsWith("<cross-session-message")) f.words.push({ at: when, line: i + 1, text: t }); // a letter typed in while the session worked
     } else if (o.type === "user" && Array.isArray(o.message?.content) && o.message.content.some((x: any) => x?.type === "tool_result")) {
       for (const x of o.message.content) {
         if (x?.type !== "tool_result") continue;
@@ -112,7 +113,7 @@ export function sessionFactsOf(transcript: string): SessionFacts {
       const c = o.message?.content;
       const t = typeof c === "string" ? c : Array.isArray(c) ? c.filter((x: any) => x?.type === "text").map((x: any) => x.text).join("\n") : "";
       if (!t.trim()) continue;
-      if (/^(Another Claude session sent a message|<cross-session-message)/.test(t.trim())) f.relayed.push({ at: when, line: i + 1, text: t });
+      if (/^(Another Claude session sent a message|<cross-session-message)/.test(t.trim())) { if (!t.includes("── mail ")) f.relayed.push({ at: when, line: i + 1, text: t }); } // a letter typed in stands in lettersIn
       else if (/^<command-name>\/(clear|rename|model|compact)/.test(t.trim())) f.words.push({ at: when, line: i + 1, text: (/<command-name>([^<]+)</.exec(t)?.[1] ?? "") + " " + (/<command-args>([^<]*)</.exec(t)?.[1] ?? "") });
       else if (!HOST_TEXT.test(t.trim())) f.words.push({ at: when, line: i + 1, text: t });
     } else if (o.type === "assistant" && Array.isArray(o.message?.content)) {

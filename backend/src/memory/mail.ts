@@ -1,5 +1,5 @@
-// Agent mailbox between machines (plan/40): a letter is queued here, carried by the p2p channel (`mail` / `mailack`
-// frames), and lands in the other machine's inbox, where `zemory msg wait` wakes the agent of the target repo.
+// The letters between agents (plan/40): one for another machine is queued here, carried by the p2p channel (`mail` / `mailack` frames) and lands in
+// that machine's store; from the store the app types it into the open session it is for (jobs/mail-type.ts).
 //
 // Why a store of its own and not the GM: HP 18 keeps the GM folder to `global_memory.db` alone, and mail is the
 // MACHINE's state (what is queued, what is read), not memory. A delivered letter still reaches the GM the normal way:
@@ -43,7 +43,6 @@ export interface OutboxRow {
   queuedAt: string;
   ackedAt: string | null;
 }
-
 
 /** A body over this is refused: mail carries instructions, not payloads (files are step ⑤, packages go by mirror). */
 export const MAIL_MAX_BODY = 256 * 1024;
@@ -138,7 +137,7 @@ export function queueMail(
   const host = o.host ?? hostname();
   if (sameHost(o.to.host, host)) {
     // a session or the person on THIS machine (22/12: letters are the only channel between sessions, so the project chat
-    // has every one of them): it lands straight in this inbox, where the waiter of the target repo's session wakes it
+    // has every one of them): it lands straight in this store, and the app types it into the session it is for
     return deliverHere({ ...o, host }, path);
   }
   const body = redact(o.body.replace(/\r\n/g, "\n")).trim();
@@ -175,7 +174,7 @@ export function queueMail(
 
 /**
  * A letter from the person at this machine's interface to an agent on THIS machine (plan/41 §6b, the project chat): no
- * channel to cross, so it lands straight in this inbox, where the hooks wake the target repo's session. Same shape and
+ * channel to cross, so it lands straight in this store, from where it is typed into its session. Same shape and
  * redaction as `queueMail`.
  */
 export function deliverHere(
@@ -262,11 +261,7 @@ export function asEnvelope(x: unknown): MailEnvelope | null {
 }
 
 /** Store a letter from `fromHost`. A letter already held is kept as it is (idempotent by id) - the caller acks either way. */
-export function receiveMail(
-  env: MailEnvelope,
-  fromHost: string,
-  path?: string,
-): boolean {
+export function receiveMail(env: MailEnvelope, fromHost: string, path?: string): boolean {
   // the repo's session is about to be woken by this letter, with no prompt hook to say so: mark it working (plan/41 §6b).
   // Only for the live store - a test's own mail file must not touch this machine's marks.
   if (!path) {

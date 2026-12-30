@@ -17,15 +17,16 @@ var zThread = (function () {
     return here && time(m.timestamp) > here ? { from: 'terminal' } : undefined;
   }
   function lines(repo, c) {
-    var out = [], open = [], slips = {}, got, end, from, to;
+    var out = [], open = [], slips = {}, got, end, from, to, own;
     if (!c || !c.session) return out;
     got = (c.thread && c.thread.messages) || [];
+    own = ((c.thread && c.thread.letters) || []).map(function (l) { return flat(zRoomText.plain(l.body)); }); // these have their row below, also once they are typed in
     ((c.thread && c.thread.places) || []).forEach(function (p) { slips[p.placed] = p; });
     got = got.concat(zLive.since(c.session.sessionId, got));
     end = got.reduce(function (n, m) { return Math.max(n, time(m.timestamp)); }, time(c.session.endedAt));
     got.forEach(function (m) {
       var w = zRoomText.read(m);
-      if (w && (w.body || (m.atts && m.atts.length))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, place: m.role === 'user' && !w.from ? placeOf(m, c, slips) : undefined });
+      if (w && (w.body || (m.atts && m.atts.length)) && !(w.id && !w.from && own.indexOf(flat(w.body)) >= 0)) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, id: w.id, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, place: m.role === 'user' && !w.from ? placeOf(m, c, slips) : undefined });
       var u = zRoomText.tools(m);
       if (u && u.calls) out.push({ repo: repo, role: 'steps', body: '', at: m.timestamp, steps: u.calls.map(function (s, i) { s.key = repo + m.timestamp + i; steps[s.key] = s; open.push(s); return s; }) });
       else if (u && open.length) open.shift().out = u.out; // the results come in the order of the calls

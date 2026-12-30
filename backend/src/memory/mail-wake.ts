@@ -4,18 +4,25 @@
 // alone), anything else ends it with exit 0 and nothing shown. No background task, no Monitor, no "took over" notice:
 // a newer waiter of the same session makes the older one leave silently, and so does the end of its session (msg wait,
 // 07/12). Measured on the laptop 05/12: one waiter stayed 2.5 h with nothing in the chat, then a letter from the PC woke it.
+// Since 30/12 the app types a letter into its session itself (jobs/mail-type.ts); the waiter brings only what nobody could type (late).
 // deadRuns: the other hidden watch - a run that died with its session is told to the next one.
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { getChatLive } from "../config/settings.js";
 import { findProjectRoot } from "../core/config.js";
 import { harnessState } from "../core/harness-home.js";
 import { claimRunEvent } from "../jobs/run-watch.js";
-import { sessionDir } from "./mail.js";
+import { sessionDir, type InboxRow } from "./mail.js";
 import { reviveDaemon } from "../platform/daemon-revive.js";
 import { toLocalPath } from "../util/hostpath.js";
 
 export const MAIL_WAKE = "zemory hook mail-wake";
+
+/** Does the app type letters into their session here? Not on another system, nor with the Chat page switched off. */
+export const typesLetters = (): boolean => process.platform === "win32" && getChatLive();
+/** Nobody typed this letter in all that time (a chat of VS Code takes no line, the app is not running): the hooks and the waiter of its session bring it. */
+export const late = (r: InboxRow): boolean => !typesLetters() || Date.now() - Date.parse(r.receivedAt) > 20_000;
 
 /** Is the hidden waiter wired in this settings file? Then nobody asks the agent to start a waiter of its own. */
 export function mailWakeInstalled(settingsPath: string): boolean {

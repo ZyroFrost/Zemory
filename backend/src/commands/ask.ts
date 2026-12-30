@@ -6,7 +6,7 @@
 // Not answered yet -> exit 3 and the command that goes on waiting for the same question.
 import { basename } from "node:path";
 import { findProjectRoot } from "../core/config.js";
-import { landedSince, markRead, type InboxRow } from "../memory/mail.js";
+import { landedSince, markRead, registerWaiter, type InboxRow } from "../memory/mail.js";
 import { tellPerson } from "../modules/agents/notify.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
@@ -49,6 +49,8 @@ export async function cmdAsk(args: string[]): Promise<void> {
   if (!resumed) console.error(`zemory ask - question ${sent.id.slice(0, 8)} sent to the person; it stays open ${timeoutS} s`);
   const closes = Date.parse(sent.sentAt) + timeoutS * 1000;
   const until = Math.min(closes, Date.now() + CALL_S * 1000);
+  // known as one that waits, so the app leaves the person's answer to this command and does not type it into the session too (jobs/mail-type.ts asked)
+  try { registerWaiter(repo, "", undefined, "ask"); } catch { /* then the answer stands in the session as well */ }
   for (;;) {
     const hit = answerOf(landedSince(repo, sent.sentAt), sent.id);
     if (hit) {

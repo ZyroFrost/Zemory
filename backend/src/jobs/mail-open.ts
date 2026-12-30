@@ -1,5 +1,5 @@
-// plan/45 §6f - a letter that names work for a repo with no open session opens that repo's session by itself; before this it lay in the inbox until
-// somebody opened the repo. The daemon looks every 30 s (ui.ts). How a session opens is settled in modules/chat/launch.ts, the one way in: never a
+// plan/45 §6f - a letter that names work for a repo with no open session opens that repo's session by itself, and is then typed into it (mail-type.ts);
+// before this it lay there until somebody opened the repo. The daemon looks every 30 s (ui.ts). How a session opens is settled in modules/chat/launch.ts, the one way in: never a
 // second one of a repo, one not closed is gone back to, one opened session at work at a time, 1 GB of memory free. A letter opens a session once; an
 // answer, news and a letter of the app itself open none.
 import { readFileSync } from "node:fs";
@@ -41,13 +41,15 @@ export function due(rows: InboxRow[], done: Opens, now: number): InboxRow[] {
   });
 }
 
-/** The first message of the session. No person typed it, and its first words say so to whatever reads the transcript (OPENED). */
+/** The first message of the session. No person typed it, and its first words say so to whatever reads the transcript (OPENED). The letter is typed in as
+ *  the next line (mail-type.ts). */
 export function firstWords(l: MailEnvelope, folder: string): { say: string; sayToClose: string } {
-  const head = `Need ${folder}: a letter of ${l.from.repo} that asks for work waits in the mailbox of this repo. No session was open here, so zemory opened this one for it. No person wrote this line. `;
+  const head = `Need ${folder}: the work ${l.from.repo} asks for in its letter. No session was open here, so zemory opened this one for it. No person wrote this line. ` +
+    `The letter comes in as the next line, and zemory msg read ${l.id} prints it too. `;
   return {
-    say: `${head}Read it with zemory msg read ${l.id}, do the whole of what it asks, and answer it with zemory msg send --reply ${l.id}. A fact or a decision that is missing is asked of the sender by letter, ` +
+    say: `${head}Do the whole of what it asks, and answer it with zemory msg send --reply ${l.id}. A fact or a decision that is missing is asked of the sender by letter, ` +
       "not in this window. Once the work is done and answered, run harness-session-close, then zemory rest --ready, which closes this session.",
-    sayToClose: `${head}This session is full, so it only hands the work on. Read the letter with zemory msg read ${l.id}, write what it asks into 04_TODO.md as the first open item, with the id of the letter and the repo to answer, ` +
+    sayToClose: `${head}This session is full, so it only hands the work on. Write what the letter asks into 04_TODO.md as the first open item, with the id of the letter and the repo to answer, ` +
       "run harness-session-close in full, then zemory next with that item.",
   };
 }

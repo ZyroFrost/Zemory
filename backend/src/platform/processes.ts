@@ -201,7 +201,7 @@ export const APP_PROCESSES: AppProcess[] = [
   },
   {
     shownAs: "WindowsTerminal.exe → claude.exe (a session an agent opened in another repo)",
-    spawnedBy: "modules/chat/launch.ts (`zemory agent open`, or jobs/mail-open.ts for a letter with work; when the setting or the call says terminal, plan/45 §6f)",
+    spawnedBy: "modules/chat/launch.ts, through openWindow of modules/agents/runner.ts (`zemory agent open`, or jobs/mail-open.ts for a letter with work; when the setting or the call says terminal, plan/45 §6f)",
     lifetime: "window",
     hidden: false,
     note: "A terminal the person sees and closes, with the task as the first message of its session. Started apart: it outlives the command that opened it.",
@@ -215,4 +215,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn site without updating both ⇒ red. Deliberately a NUMBER rather than a list of paths —
  * paths change with every file move, while "how many places launch processes" does not.
  */
-export const spawnSites = 35;
+export const spawnSites = 34;

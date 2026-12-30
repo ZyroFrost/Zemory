@@ -18,16 +18,25 @@ var zRoomText = (function () {
     return { text: files.length ? text.trim() : text, files: files };
   }
 
+  /** A letter typed into a session (backend memory/mail-text.ts), without the lines round its words: { id, from, body }; `from` is null for one the
+   *  person wrote themselves. Null for anything else. */
+  function typed(tag, s) {
+    var m = /^── mail ([\w-]+)\n[\s\S]*?\n\n((?: {3}.*(?:\n|$)|\n)*)/m.exec(s), end = (/from="([^"]*)"/.exec(tag) || ['', ''])[1].split('/');
+    return m && { id: m[1], from: person({ host: end[0], repo: end[1] }) ? null : end[2] || end[1] || '?', body: m[2].replace(/^ {3}/gm, '') };
+  }
+
   /** One stored message as { from, body, steps }: `from` = the session that sent it (null = the person or the agent itself),
-   *  `steps` = the tools it called. Null when nothing of it is for people. */
+   *  `steps` = the tools it called, `id` = the number of the letter it is. Null when nothing of it is for people. */
   function read(m) {
-    var c = String((m && m.content) || ''), from = null, steps = [];
+    var c = String((m && m.content) || ''), from = null, steps = [], mail = null;
     if (!m || (m.role !== 'user' && m.role !== 'assistant')) return null;
     if (m.role === 'user') {
       if (SYS.test(c)) return null;
       // a tool result is what a command printed: a letter quoted in it (a file, a log) is not a letter
       var p = /^\s*\[tool_result\]/.test(c) ? null : PEER.exec(c);
-      if (p) { from = (/from-name="([^"]*)"/.exec(p[1]) || [])[1] || '?'; c = p[2]; }
+      mail = p && typed(p[1], p[2]);
+      if (mail) { from = mail.from; c = mail.body; }
+      else if (p) { from = (/from-name="([^"]*)"/.exec(p[1]) || [])[1] || '?'; c = p[2]; }
     }
     var body = c.split(CUT).filter(function (s) {
       var u = /^\[tool_use:([^\]]*)\]/.exec(s);
@@ -36,7 +45,7 @@ var zRoomText = (function () {
     }).join('\n').replace(/<system-reminder>[\s\S]*?(<\/system-reminder>|$)/g, '').replace(/^\[image:[^\]]*\]\s*$/gm, '').trim();
     if (m.role === 'user') body = plain(body);
     // a picture inside a tool result is one the agent opened, not one the person sent
-    return body || steps.length || (m.atts && m.atts.length && !/^\s*\[tool_result\]/.test(c)) ? { from: from, body: body, steps: steps } : null;
+    return body || steps.length || (m.atts && m.atts.length && !/^\s*\[tool_result\]/.test(c)) ? Object.assign({ from: from, body: body, steps: steps }, mail && { id: mail.id }) : null;
   }
 
   /** What a stored message holds of the tools: { calls: [{ name, what, full }] } from the agent, { out } = what one printed; null for any other. */
@@ -57,8 +66,8 @@ var zRoomText = (function () {
   /** One end of a letter is the person, at this page or on a paired phone; any other end is a repo's agent. */
   function person(end) { return key(end.repo) === 'user' || /^phone-/.test(end.host || ''); }
   /** A letter of the zemory mailbox between the agents of two repos (/mail/thread), as a line of the room: { id, from, to, body, at }.
-   *  Null for the person's letters either way (the room shows them from the session's thread) and a repo's letter to itself. A letter reaches its reader as the output of
-   *  `zemory msg read`, a tool result the room never shows, so this is the one place an agent's letter is seen (22/12). */
+   *  Null for the person's letters either way (the room shows them from the session's thread) and a repo's letter to itself. The same letter stands in the
+   *  talk of the session it was typed into, with the same number (read above). */
   function letter(l) {
     var e = l && l.env, f = e && e.from, t = e && e.to;
     // only two agents of two repos: a letter to or from the person, or a repo to itself (a test, a run's notice), is not one
