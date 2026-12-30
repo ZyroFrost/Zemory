@@ -65,7 +65,7 @@ export function plan(o: Order, w: World): Launch {
   const say = o.say.trim(), by = o.by ?? w.setting();
   if (by !== "terminal" && by !== "zemory") throw new Error("--by takes terminal or zemory");
   if (!say) throw new Error('--say "<the first message>" is missing');
-  // Windows Terminal splits its line at ; and a quote ends the message early; a hidden launch may still fall back to it
+  // Windows Terminal splits its line at ; and a quote ends the message early
   if (/[;"`\r\n]/.test(say + (o.sayToClose ?? ""))) throw new Error("the first message holds a semicolon, a double quote, a backtick or a line break: write it with , . or '");
   const root = repoOf(o.to, w.roots()), folder = folderName(root), projects = join(w.home, "projects");
   const here = w.live().find((p) => p.cwd && same(p.cwd, root));
@@ -85,23 +85,22 @@ export function plan(o: Order, w: World): Launch {
   return { root, name: prior?.title || fresh, resume: prior?.id ?? "", say: (prior?.full && o.sayToClose) || say, by };
 }
 
-export interface Opened { by: AgentOpens; pid: number; session: string; note: string }
+export interface Opened { by: AgentOpens; pid: number; session: string }
 
-/** Opens it. Hidden did not work ⇒ a terminal, once it is sure that nothing opened: two sessions of one repo are worse than none. */
+/** Opens it where the setting says and nowhere else: one that could not open hidden is told, no terminal comes up in its place. */
 export async function launch(l: Launch, w: World): Promise<Opened> {
-  let note = "";
   if (l.by === "zemory") {
     const r = await w.hidden(l), why = !r ? "zemory is not running" : r.off === true ? "Chat is off or cannot start" : String(r.why ?? r.error ?? "no reason given");
-    if (r?.ok === true) return { by: "zemory", pid: Number(r.pid) || 0, session: String(r.session ?? ""), note };
+    if (r?.ok === true) return { by: "zemory", pid: Number(r.pid) || 0, session: String(r.session ?? "") };
     if (r && r.off !== true) {
       const pr = w.probe(), up = pr?.procs.find((p) => launchedName(p.cmd) === l.name);
       if (!pr || up) throw new Error(up ? `the session runs (pid ${up.pid}) but did not come up right (${why}): look at its window, open no second one` : `it did not open (${why}) and the running sessions could not be listed: look before opening again`);
     }
-    note = `Zemory could not open it (${why}), so it opened in a terminal`;
+    throw new Error(`Zemory could not open it (${why}): nothing was opened`);
   }
   const bad = await w.terminal(l);
   if (bad) throw new Error(`the terminal did not open: ${bad}`);
-  return { by: "terminal", pid: 0, session: "", note };
+  return { by: "terminal", pid: 0, session: "" };
 }
 
 /** What one session hands the programs it starts would make the new one its child, and NO_COLOR would take its colours. */

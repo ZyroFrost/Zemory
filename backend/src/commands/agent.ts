@@ -110,7 +110,6 @@ export async function cmdAgent(args: string[]): Promise<void> {
     if (rest.includes("--dry")) return void console.log(`zemory agent open - would open ${what} by ${l.by}; nothing was opened`);
     if (more) unlinkSync(word); // one use
     const r = await launch(l, w);
-    if (r.note) console.log(`zemory agent open - ${r.note}`);
     console.log(`zemory agent open - ${what} opened ${r.by === "zemory" ? `on the Chat page, hidden: session ${r.session}, pid ${r.pid}` : "in a terminal window of its own"}`);
     return;
   }
