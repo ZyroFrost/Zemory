@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 use std::{thread::sleep, time::{Duration, Instant}};
 
 const BACK_TAB: &str = "\u{1b}[Z"; // shift+tab, as a terminal sends it
+/// How long a screen may take to show what a key did. A machine at its limit takes seconds, and one given up on is a pick that is lost; a quick one is
+/// never waited for.
+const DRAWN: u64 = 6000;
 const FOLDED: &str = "▸"; // the heading "▸   More models", ▾ once unfolded
 const MORE: [&str; 2] = ["↑", "↓"]; // "↓ 5 more": a low window shows a part of the table
 #[derive(Clone, Debug, PartialEq)]
@@ -90,7 +93,7 @@ impl Talk {
         for _ in 0..3 {
             if self.eye.look(pid).is_ok_and(|v| v["box"] == true) { return; }
             self.key(pid, ESC);
-            if self.until(pid, 900, |v| v["box"] == true).is_some() { return; }
+            if self.until(pid, DRAWN, |v| v["box"] == true).is_some() { return; } // a second Esc in the box would open something else
         }
     }
 
@@ -113,8 +116,10 @@ impl Talk {
             "effort" => self.choose(&l, "/effort", efforts, to, (37, 39)),
             _ => no("what"),
         };
-        let r = set();
-        if r["why"] == "other" { set() } else { r } // it took another row: once more, then the page is told
+        let (from, r) = (Instant::now(), set());
+        // it took another row, or the screen came too late: once more, then the page is told
+        let again = r["why"].as_str().is_some_and(|w| ["other", "changed", "table", "lost"].contains(&w)) && what != "mode" && from.elapsed() < Duration::from_secs(20);
+        if again && self.until(l.pid, DRAWN, |v| v["box"] == true && v["draft"] == "").is_some() { set() } else { r }
     }
     /// Shift+Tab walks the modes in a ring: round once, and it stands where it stood.
     fn mode(&self, l: &Live, was: &str, to: &str) -> Value {
@@ -131,20 +136,27 @@ impl Talk {
     }
     fn choose(&self, l: &Live, line: &str, read: Read, to: &str, (back, on): (u16, u16)) -> Value {
         let pid = l.pid;
-        if self.eye.text(pid, line).is_err() || self.until(pid, 2500, |v| v["draft"] == line).is_none() { self.clear(pid); return no("lost"); }
+        if self.eye.text(pid, line).is_err() || self.until(pid, DRAWN, |v| v["draft"] == line).is_none() { self.clear(pid); return no("lost"); }
         self.key(pid, ENTER);
-        let Some(mut list) = self.table(pid, 4000, read, |_| true) else { self.away(pid); self.clear(pid); return no("table") };
-        let mut seen = vec![];
+        let Some(mut list) = self.table(pid, DRAWN, read, |_| true) else { self.away(pid); self.clear(pid); return no("table") };
+        let (mut seen, mut sure) = (vec![], false);
         while let Some(here) = list.iter().position(|r| r.on) {
             let key = match step(&list, here, to, &mut seen) {
-                Step::Nowhere => { self.away(pid); return no("none"); }
+                Step::Nowhere if sure => { self.away(pid); return no("none"); }
+                Step::Nowhere => { // a table still being drawn lacks rows: looked at once more, and walked again
+                    sleep(Duration::from_millis(400));
+                    let Some(t) = self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on)) else { break };
+                    (list, sure) = (t, true);
+                    seen.clear();
+                    continue;
+                }
                 Step::Take => {
                     // the mark is drawn a moment before the table goes by it: a key at once has set the row it came from (29/12, 1 of 11)
                     sleep(Duration::from_millis(200));
-                    if self.table(pid, 0, read, |t| t.iter().any(|r| r.on && r.name == list[here].name)).is_none() || self.eye.text(pid, "s").is_err() { break; }
+                    if self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on && r.name == list[here].name)).is_none() || self.eye.text(pid, "s").is_err() { break; }
                     // it may ask once more (another model reads a long talk anew): that question is the person's, and the page shows it
                     let left = |v: &Value| v["box"] == true || (!v["ask"].is_null() && self.table(pid, 0, read, |_| true).is_none());
-                    if self.until(pid, 4000, left).is_none() { break; }
+                    if self.until(pid, DRAWN, left).is_none() { break; }
                     let asks = self.until(pid, 700, |v| v["box"] == true).is_none(); // a table being wiped looks like a question for a moment
                     if !asks && set_other(&self.rows(pid).1, to) { return no("other"); }
                     return json!({ "ok": true, "now": to, "asks": asks });
@@ -155,7 +167,7 @@ impl Talk {
             };
             self.key(pid, key);
             let was = list[here].name.clone();
-            let Some(t) = self.table(pid, 900, read, |t| t.iter().any(|r| r.on && r.name != was)) else { break };
+            let Some(t) = self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on && r.name != was)) else { break };
             list = t;
         }
         self.away(pid);
