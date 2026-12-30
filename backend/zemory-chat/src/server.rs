@@ -61,7 +61,7 @@ fn call(path: &str, q: &Value, t: &Talk) -> Option<Value> {
         "/answer" => t.answer(q),
         "/tune" => t.tune(q),
         "/window" => t.window(session, q["show"] == true),
-        "/open" => match t.open(q["cwd"].as_str().unwrap_or(""), q["resume"].as_str(), &Start { name: q["name"].as_str().unwrap_or(""), say: q["say"].as_str().unwrap_or(""), bypass: q["bypass"] == true, trust: q["trust"] == true }) { Ok(l) => { t.hub.wake(); json!({ "ok": true, "session": l.session, "pid": l.pid }) } Err(e) => e },
+        "/open" => match t.open(q["cwd"].as_str().unwrap_or(""), q["resume"].as_str(), &Start { name: q["name"].as_str().unwrap_or(""), say: q["say"].as_str().unwrap_or(""), bypass: q["bypass"] == true, trust: q["trust"] == true, run: q["run"].clone() }) { Ok(l) => { t.hub.wake(); json!({ "ok": true, "session": l.session, "pid": l.pid }) } Err(e) => e },
         _ => return None,
     })
 }

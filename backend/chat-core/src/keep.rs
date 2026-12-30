@@ -9,16 +9,16 @@ pub struct Keep { db: Db, pub placed: u64 }
 pub fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) }
 /// A line on its way. `state`: `new` (nothing typed) · `typing` (its keys were sent) · `sent` · `ram` (waits for room to open its session) ·
 /// `back` (given back to the person). `open`: what to do when the session is closed - `resume` it, open a `new` one, or nothing.
-/// `place`: where it was typed (`page`, `phone:<name>`). `uuid`: the message of the record it became, once it was found there (land.rs).
+/// `run`: what a closed session is opened again with, as JSON (start.rs). `place`: where it was typed (`page`, `phone:<name>`). `uuid`: the message of the record it became, once it was found there (land.rs).
 #[derive(Clone, Default)]
-pub struct Line { pub client: String, pub session: String, pub text: String, pub state: String, pub open: String, pub at: u64, pub place: String, pub uuid: String }
+pub struct Line { pub client: String, pub session: String, pub text: String, pub state: String, pub open: String, pub at: u64, pub place: String, pub uuid: String, pub run: String }
 
 impl Keep {
     pub fn open(file: &Path) -> Result<Keep, String> {
         let db = Db::open(file)?;
         db.rows("CREATE TABLE IF NOT EXISTS own(pid TEXT PRIMARY KEY, made TEXT NOT NULL, cwd TEXT NOT NULL, used TEXT NOT NULL)", &[])?;
         db.rows("CREATE TABLE IF NOT EXISTS outbox(client TEXT PRIMARY KEY, session TEXT NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, open TEXT NOT NULL, at TEXT NOT NULL)", &[])?;
-        for c in ["place", "uuid"] { let _ = db.rows(&format!("ALTER TABLE outbox ADD COLUMN {c} TEXT NOT NULL DEFAULT ''"), &[]); } // refused where it is there already
+        for c in ["place", "uuid", "run"] { let _ = db.rows(&format!("ALTER TABLE outbox ADD COLUMN {c} TEXT NOT NULL DEFAULT ''"), &[]); } // refused where it is there already
         // the second this file first kept places, in the one number SQLite leaves to the program
         let since = || db.rows("PRAGMA user_version", &[]).ok().and_then(|r| r.first()?.first()?.parse::<u64>().ok()).unwrap_or(0);
         if since() == 0 { db.rows(&format!("PRAGMA user_version = {}", now_ms() / 1000), &[])?; }
@@ -49,17 +49,17 @@ impl Keep {
         rows.iter().filter(|r| at(&r[1]) == at(cwd)).filter_map(|r| r[0].parse().ok()).filter(|p| own.iter().any(|(o, _)| o == p)).collect()
     }
     fn lines(&self, tail: &str, values: &[&str]) -> Vec<Line> {
-        let rows = self.db.rows(&format!("SELECT client, session, text, state, open, at, place, uuid FROM outbox {tail}"), values).unwrap_or_default();
+        let rows = self.db.rows(&format!("SELECT client, session, text, state, open, at, place, uuid, run FROM outbox {tail}"), values).unwrap_or_default();
         rows.into_iter().map(|r| {
             let mut r = r.into_iter();
             let mut s = || r.next().unwrap_or_default();
-            Line { client: s(), session: s(), text: s(), state: s(), open: s(), at: s().parse().unwrap_or(0), place: s(), uuid: s() }
+            Line { client: s(), session: s(), text: s(), state: s(), open: s(), at: s().parse().unwrap_or(0), place: s(), uuid: s(), run: s() }
         }).collect()
     }
     /// Takes a line in. The answer is what is already known of its mark: None = it is new, or was given back and is tried again.
     pub fn take(&self, l: &Line) -> Result<Option<Line>, String> {
         if let Some(old) = self.lines("WHERE client = ?", &[&l.client]).pop().filter(|o| o.state != "back") { return Ok(Some(old)); }
-        self.db.rows("INSERT OR REPLACE INTO outbox(client, session, text, state, open, at, place) VALUES(?, ?, ?, 'new', ?, ?, ?)", &[&l.client, &l.session, &l.text, &l.open, &now_ms().to_string(), &l.place]).map(|_| None)
+        self.db.rows("INSERT OR REPLACE INTO outbox(client, session, text, state, open, at, place, run) VALUES(?, ?, ?, 'new', ?, ?, ?, ?)", &[&l.client, &l.session, &l.text, &l.open, &now_ms().to_string(), &l.place, &l.run]).map(|_| None)
     }
     /// The lines that wait for room, oldest first.
     pub fn waiting(&self) -> Vec<Line> { self.lines("WHERE state = 'ram' ORDER BY CAST(at AS INTEGER)", &[]) }

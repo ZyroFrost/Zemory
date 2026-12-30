@@ -13,6 +13,7 @@ import { titleNamesRepo } from "../../memory/title-repo.js";
 import { launchedName, probeClaude, type ClaudeProbe } from "../../platform/claude-probe.js";
 import { listKnownProjects } from "../../projects.js";
 import { openWindow } from "../agents/runner.js";
+import { runOf, type Run } from "./kept.js";
 
 /** The memory a session needs free before it opens. */
 export const ROOM = 1024 * 1024 * 1024;
@@ -107,8 +108,9 @@ export async function launch(l: Launch, w: World): Promise<Opened> {
 export const cleanEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(env).filter(([k]) => !/^(NO_COLOR|FORCE_COLOR|TERM|COLORTERM|CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_PROJECT_DIR|CLAUDE_CODE_(?!GIT_BASH_PATH$).*)$/i.test(k)));
 
-export const terminalArgs = (l: Launch): string[] =>
-  ["-w", "new", "new-tab", "--title", l.name, "-d", l.root, "claude", ...(l.resume ? ["--resume", l.resume] : []), "--permission-mode", "bypassPermissions", "--name", l.name, l.say];
+export const terminalArgs = (l: Launch, run: Run = {}): string[] =>
+  ["-w", "new", "new-tab", "--title", l.name, "-d", l.root, "claude", ...(l.resume ? ["--resume", l.resume] : []),
+    ...(run.model ? ["--model", run.model] : []), ...(run.effort ? ["--effort", run.effort] : []), "--permission-mode", "bypassPermissions", "--name", l.name, l.say];
 
 async function askDaemon(l: Launch): Promise<Said | null> {
   try {
@@ -132,6 +134,6 @@ export const machine = (): World => ({
   setting: getAgentOpens,
   hidden: askDaemon,
   terminal: (l) => new Promise((done) => {
-    openWindow(terminalArgs(l), l.root, cleanEnv(process.env)).once("error", (e) => done(e.message)).once("spawn", () => done(null));
+    openWindow(terminalArgs(l, l.resume ? runOf(l.resume) : {}), l.root, cleanEnv(process.env)).once("error", (e) => done(e.message)).once("spawn", () => done(null));
   }),
 });

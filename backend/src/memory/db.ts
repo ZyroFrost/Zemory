@@ -219,6 +219,16 @@ CREATE TABLE IF NOT EXISTS sync_state (
   updated_at      TEXT
 );
 
+-- Every setting of this machine, one row each (config/settings-store.ts): whose it is, which one, its value as JSON.
+-- Local state like sync_state: it never travels inside a bundle.
+CREATE TABLE IF NOT EXISTS settings (
+  scope TEXT NOT NULL,
+  key   TEXT NOT NULL,
+  value TEXT NOT NULL,
+  at    TEXT NOT NULL,
+  PRIMARY KEY (scope, key)
+);
+
 -- RECEIVER side of delta Drive sync: remembers which OTHER-machine bundle files
 -- this machine has already merged, so a sync only pulls files that are new or
 -- changed. Keyed by file name; sig = size + header createdAt (read from the

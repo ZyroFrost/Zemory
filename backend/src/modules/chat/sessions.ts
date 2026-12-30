@@ -11,6 +11,7 @@ import { listPeers, type PeerSession } from "../../memory/send-guard.js";
 import { listKnownProjects } from "../../projects.js";
 import { askChat, type Answer } from "./core.js";
 import { rootOf } from "./edits.js";
+import { runOf } from "./kept.js";
 import { repoOf } from "./launch.js";
 
 const PART = 128 * 1024, ROOM = 1024 * 1024 * 1024;
@@ -77,5 +78,5 @@ export async function openFor(req: IncomingMessage): Promise<Answer | null> {
   const root = q.cwd ? listKnownProjects().find((k) => same(k.root))?.root : undefined;
   if (!root) return { ok: false, why: "folder" };
   if (!q.name || !q.say) return { ok: false, why: "empty" };
-  return inTurn(root, async (live) => (live ? { ok: false, why: "live" } : askChat("/open", { cwd: root, resume: q.resume ?? null, name: q.name, say: q.say, bypass: true }, 45_000)));
+  return inTurn(root, async (live) => (live ? { ok: false, why: "live" } : askChat("/open", { cwd: root, resume: q.resume ?? null, name: q.name, say: q.say, bypass: true, ...(q.resume ? { run: runOf(String(q.resume)) } : {}) }, 45_000)));
 }

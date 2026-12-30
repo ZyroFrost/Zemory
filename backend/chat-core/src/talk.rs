@@ -104,7 +104,7 @@ impl Talk {
     /// A line of the person: { client, session, text, draft?, place?, open?: "resume" | "new", cwd? = the folder of a repo that has no session yet, trust? }.
     pub fn send(&self, q: &Value) -> Value {
         let word = |k: &str| q[k].as_str().unwrap_or("").to_string();
-        let l = Line { client: word("client"), session: word("session"), text: word("text").replace("\r\n", "\n").trim_end().to_string(), open: word("open"), place: word("place"), ..Default::default() };
+        let l = Line { client: word("client"), session: word("session"), text: word("text").replace("\r\n", "\n").trim_end().to_string(), open: word("open"), place: word("place"), run: if q["run"].is_object() { q["run"].to_string() } else { String::new() }, ..Default::default() };
         if l.client.is_empty() || l.text.trim().is_empty() { return no("empty"); }
         match self.keep.take(&l) {
             Ok(Some(_)) => { // asked again: the first try, or the one that took over after a crash, says how it went
@@ -137,7 +137,7 @@ impl Talk {
             None => {
                 let worked = || record::file_of(&self.home, "", &l.session).and_then(|f| record::cwd_of(&f));
                 let Some(cwd) = first.map(String::from).or_else(worked) else { return no("folder") };
-                (self.open(&cwd, (l.open == "resume").then_some(l.session.as_str()), &Start { trust: q["trust"] == true, ..Start::default() }), 25_000)
+                (self.open(&cwd, (l.open == "resume").then_some(l.session.as_str()), &Start { trust: q["trust"] == true, run: serde_json::from_str(&l.run).unwrap_or_default(), ..Start::default() }), 25_000)
             }
         };
         if let Ok(x) = &live && x.session != l.session { self.keep.moved(&l.client, &x.session); }

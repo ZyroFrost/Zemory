@@ -15,13 +15,17 @@ fn quoted(s: &str) -> String {
     out + &"\\".repeat(back) + "\""
 }
 /// What a session is started with when an agent opens it for another repo: its name, its first message, and no prompt nobody would see. `trust`: a
-/// folder it never saw is taken as trusted, for the first session of a repo the person wrote to.
+/// folder it never saw is taken as trusted, for the first session of a repo the person wrote to. `run`: { model, effort, mode } it had when it was
+/// closed, which Claude Code itself forgets.
 #[derive(Default)]
-pub struct Start<'a> { pub name: &'a str, pub say: &'a str, pub bypass: bool, pub trust: bool }
+pub struct Start<'a> { pub name: &'a str, pub say: &'a str, pub bypass: bool, pub trust: bool, pub run: Value }
 impl Start<'_> {
     pub(crate) fn words(&self) -> String {
         let mut out = String::new();
-        if self.bypass { out += " --permission-mode bypassPermissions"; }
+        // one plain word each: nothing in them can end the word and start another
+        let plain = |k: &str| self.run[k].as_str().filter(|v| v.starts_with(|c: char| c.is_ascii_alphanumeric()) && v.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)));
+        for (k, flag) in [("model", "--model"), ("effort", "--effort")] { if let Some(v) = plain(k) { out += &format!(" {flag} {v}"); } }
+        if let Some(m) = if self.bypass { Some("bypassPermissions") } else { plain("mode") } { out += &format!(" --permission-mode {m}"); }
         if !self.name.is_empty() { out += &format!(" --name {}", quoted(self.name)); }
         if !self.say.is_empty() { out += &format!(" {}", quoted(self.say)); }
         out
@@ -92,7 +96,15 @@ mod tests {
     fn a_first_message_stays_one_word_of_the_line() {
         assert_eq!(quoted(r"C:\a b\"), r#""C:\a b\\""#);
         assert_eq!(quoted(r#"say "x""#), r#""say \"x\"""#);
-        let s = Start { name: "Shop_Claude_1-2-2026", say: "do it, then report", bypass: true, trust: false };
+        let s = Start { name: "Shop_Claude_1-2-2026", say: "do it, then report", bypass: true, ..Start::default() };
         assert_eq!(s.words(), r#" --permission-mode bypassPermissions --name "Shop_Claude_1-2-2026" "do it, then report""#);
+    }
+    #[test]
+    fn a_session_is_opened_again_with_what_it_had() {
+        let words = |bypass: bool, run: Value| Start { bypass, run, ..Start::default() }.words();
+        assert_eq!(words(false, json!({ "model": "claude-opus-4-6", "effort": "high", "mode": "acceptEdits" })), " --model claude-opus-4-6 --effort high --permission-mode acceptEdits");
+        assert_eq!(words(true, json!({ "model": "claude-opus-4-6", "mode": "plan" })), " --model claude-opus-4-6 --permission-mode bypassPermissions");
+        assert_eq!(words(false, json!({ "model": "x --name y", "effort": "--print", "mode": "a\"b" })), "", "a value of more than one word is left out");
+        assert_eq!(words(false, Value::Null), "");
     }
 }

@@ -20,6 +20,7 @@ import { far } from "./far.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
 import { openFor, openNew, sendFirst } from "./sessions.js";
+import { runOf, took } from "./kept.js";
 import { choices, picked, tune } from "./tune.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
@@ -120,7 +121,8 @@ export async function sendInto(session: string, text: string, q: URLSearchParams
   if (r?.why === "closed") {
     const open = q.get("open"), fresh = open === "new";
     if (!fresh && open !== "resume" && wasClosed(session)) return { ok: false, live: true, why: "done" };
-    r = await askChat("/send", { ...line, open: fresh ? "new" : "resume" }, 60_000);
+    r = await askChat("/send", { ...line, ...(fresh ? { open: "new" } : { open: "resume", run: runOf(session) }) }, 60_000);
+    if (!fresh && r?.ok === true) took(session);
   }
   if (r?.ok !== true) daemonLog(`chat: a line for ${session || repo} was not typed: ${String(r?.why ?? "nobody to type")}`);
   return !first && (!r || /^(screen|open|folder|died|session|store)$/.test(String(r.why ?? ""))) ? null : { ...r, live: true, id: line.client };
