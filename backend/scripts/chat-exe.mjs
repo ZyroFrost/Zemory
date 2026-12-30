@@ -72,7 +72,9 @@ export async function bring({ root = ROOT, api = "https://api.github.com", platf
 
 function pack() {
   const p = paths(ROOT);
-  const r = spawnSync("cargo", ["build", "--release", "--locked", "-p", "zemory-chat"], { cwd: join(ROOT, "backend"), stdio: "inherit", windowsHide: true });
+  // the linker leaves the time out of the file: the same sources give the same program every time and in every checkout (the GNU linker, as built here)
+  const env = { ...process.env, RUSTFLAGS: "-Clink-arg=-Wl,--no-insert-timestamp" };
+  const r = spawnSync("cargo", ["build", "--release", "--locked", "-p", "zemory-chat"], { cwd: join(ROOT, "backend"), stdio: "inherit", windowsHide: true, env });
   if (r.status !== 0) throw new Error("cargo build failed: the pin is left as it was");
   const exe = readFileSync(p.own), source = sourceSum();
   if (/[A-Z]:[\\/]Users[\\/]/i.test(exe.toString("latin1"))) throw new Error("the program carries a path of a person's folder: not packed");
