@@ -201,7 +201,7 @@ export const APP_PROCESSES: AppProcess[] = [
   },
   {
     shownAs: "WindowsTerminal.exe → claude.exe (a session an agent opened in another repo)",
-    spawnedBy: "modules/chat/launch.ts (`zemory agent open`, when the setting or the call says terminal, plan/45 §6f)",
+    spawnedBy: "modules/chat/launch.ts (`zemory agent open`, or jobs/mail-open.ts for a letter with work; when the setting or the call says terminal, plan/45 §6f)",
     lifetime: "window",
     hidden: false,
     note: "A terminal the person sees and closes, with the task as the first message of its session. Started apart: it outlives the command that opened it.",

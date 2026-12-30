@@ -21,7 +21,7 @@ import { getMainMachine, getPeerNames, setMainMachine } from "../config/settings
 import { letterWorkNote } from "../memory/hs-owner.js"; // whose HS work a letter asks for (Rule_Gate_83 step 7)
 import { letterBy } from "../docs/person-letter.js";
 import { transcriptOf } from "../docs/person-word.js";
-import { titleOfTranscript } from "../memory/send-guard.js";
+import { namesWork, titleOfTranscript } from "../memory/send-guard.js";
 import {
   forSession, inboxLetter, landedSince, listInbox, listOutbox, markRead, pidAlive, queueMail, registerWaiter, repoKey,
   sameHost, sessionDir, supersededWaiter, unreadFor, waiterCommand, type InboxRow,
@@ -146,7 +146,7 @@ async function send(args: string[]): Promise<void> {
   if (sameHost(addr.host, hostname())) {
     const where = repoKey(addr.repo) === "user" ? "shown in the project chat"
       : target.live ? `${target.live} is open and is woken by it`
-      : `no session of ${addr.repo} is open: it waits in the inbox and is read by the next one`;
+      : `no session of ${addr.repo} is open: ${namesWork(body) && me.session ? "the app opens one for it by itself, mostly within a minute (one opened session at work at a time, 1 GB of memory free) - open none yourself" : "it waits in the inbox and is read by the next one"}`;
     console.log(`zemory msg send: delivered ${env.id} to ${addr.repo} on this machine - ${where}`);
     return;
   }

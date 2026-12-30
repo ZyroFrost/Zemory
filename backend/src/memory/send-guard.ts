@@ -744,7 +744,7 @@ export function fileHasAny(path: string, needles: string[]): boolean {
 
 // Rule_Gate_89_MessageOnlyWithWork: a message to another session's agent carries work for it, or answers it.
 const WORK_LINE = /^(?:Cần|Need)\s+(?!(?:biết|lưu ý|nắm|to know|know|fyi|info|note)(?=[\s:]))[^:\n]{1,80}:\s*\S/i; // "Cần biết:" is news
-
+export const namesWork = (text: string): boolean => WORK_LINE.test((text.split(/\r?\n/).find((l) => l.trim()) ?? "").trim());
 /**
  * null = the letter goes; otherwise why not. Goes: a first line naming the reader's work (`Cần <repo>: <việc>`), or a repo
  * that has written to this session before (a session of it, this one or an earlier one, is a sender in this session's
@@ -757,8 +757,7 @@ export function judgeSendPurpose(
   transcriptPath: string,
   hasSpoken: (path: string, needles: string[]) => boolean = fileHasAny,
 ): string | null {
-  const first = text.split(/\r?\n/).find((l) => l.trim()) ?? "";
-  if (WORK_LINE.test(first.trim())) return null;
+  if (namesWork(text)) return null;
   // a message Claude Code carried before 22/12 has no letter id to answer: its sender's name in the transcript stands for it
   const askers = [...new Set([titleRepo(repo), repo])];
   if (hasSpoken(transcriptPath, askers.flatMap((r) => [`from-name="${r}_`, `from-name=\\"${r}_`]))) return null;

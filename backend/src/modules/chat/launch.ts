@@ -15,14 +15,16 @@ import { launchedName, probeClaude, type ClaudeProbe } from "../../platform/clau
 import { listKnownProjects } from "../../projects.js";
 import { findTerminal } from "../agents/runner.js";
 
-const ROOM = 1024 * 1024 * 1024;
+/** The memory a session needs free before it opens. */
+export const ROOM = 1024 * 1024 * 1024;
 type Said = Record<string, unknown>;
 interface Prior { id: string; title: string; unclosed: number; full: string | null }
 interface Latch {
   judge: (cmd: string, pr: ClaudeProbe, sessions: string) => { msg: string } | null;
   resumable: (cmd: string, repo: string, projects: string, now: number) => Prior | null;
 }
-export interface Order { to: string; say: string; by?: string; toClose?: boolean }
+/** `sayToClose` = said in place of `say` when the session to go back to is full and not closed. */
+export interface Order { to: string; say: string; by?: string; toClose?: boolean; sayToClose?: string }
 export interface Launch { root: string; name: string; resume: string; say: string; by: AgentOpens }
 
 /** What the machine answers; a test gives a machine of its own. */
@@ -64,7 +66,7 @@ export function plan(o: Order, w: World): Launch {
   if (by !== "terminal" && by !== "zemory") throw new Error("--by takes terminal or zemory");
   if (!say) throw new Error('--say "<the first message>" is missing');
   // Windows Terminal splits its line at ; and a quote ends the message early; a hidden launch may still fall back to it
-  if (/[;"`\r\n]/.test(say)) throw new Error("the first message holds a semicolon, a double quote, a backtick or a line break: write it with , . or '");
+  if (/[;"`\r\n]/.test(say + (o.sayToClose ?? ""))) throw new Error("the first message holds a semicolon, a double quote, a backtick or a line break: write it with , . or '");
   const root = repoOf(o.to, w.roots()), folder = folderName(root), projects = join(w.home, "projects");
   const here = w.live().find((p) => p.cwd && same(p.cwd, root));
   if (here) throw new Error(`${folder} already has a live session: ${here.name} (pid ${here.pid}) - hand it the work by letter, never open a second one`);
@@ -75,12 +77,12 @@ export function plan(o: Order, w: World): Launch {
   if (!fresh) throw new Error(`no session name can be built for ${folder}`);
   // the path without its drive is the whole tail of the repo's transcript folder: another repo whose name ends alike is not taken for it
   const prior = theLatch().resumable("claude --name x", root.replace(/^[A-Za-z]:/, ""), projects, Date.now());
-  if (prior?.full && !o.toClose) throw new Error(`session ${prior.title || prior.id} of ${folder} is full and not closed (${prior.unclosed} change(s)): open it with --to-close, its message only to write the task into 04_TODO.md, run harness-session-close, then zemory next`);
+  if (prior?.full && !o.toClose && !o.sayToClose) throw new Error(`session ${prior.title || prior.id} of ${folder} is full and not closed (${prior.unclosed} change(s)): open it with --to-close, its message only to write the task into 04_TODO.md, run harness-session-close, then zemory next`);
   // no projects folder given: the session to go back to is settled above, and the judge would look for it by the last word of the path alone
   const no = theLatch().judge(`claude ${prior ? `--resume ${prior.id} ` : ""}--name ${fresh}`, pr, join(w.home, "sessions"));
   if (no) throw new Error(no.msg.split("\n\nThe skill")[0]);
   if (w.free() < ROOM) throw new Error(`${Math.round(w.free() / 1048576)} MB of memory free, a session needs 1024: nothing was opened`);
-  return { root, name: prior?.title || fresh, resume: prior?.id ?? "", say, by };
+  return { root, name: prior?.title || fresh, resume: prior?.id ?? "", say: (prior?.full && o.sayToClose) || say, by };
 }
 
 export interface Opened { by: AgentOpens; pid: number; session: string; note: string }
