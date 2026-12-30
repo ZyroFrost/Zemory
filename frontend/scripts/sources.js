@@ -127,8 +127,8 @@
   // the legend popover (? beside the panel title) opens through the app's one popover mechanism (chrome.js, data-zpop)
 
   // Groups folded: {laneKey:1}. Remembered across sessions; a wrong shape counts as nothing folded.
-  var FOLD={};try{FOLD=JSON.parse(localStorage.getItem('zemory.scopeFold')||'{}')||{};}catch(x){FOLD={};}
-  function foldSet(key,on){if(on)FOLD[key]=1;else delete FOLD[key];try{localStorage.setItem('zemory.scopeFold',JSON.stringify(FOLD));}catch(x){}}
+  var FOLD={};try{FOLD=JSON.parse(zKeep.get('zemory.scopeFold')||'{}')||{};}catch(x){FOLD={};}
+  function foldSet(key,on){if(on)FOLD[key]=1;else delete FOLD[key];zKeep.set('zemory.scopeFold',JSON.stringify(FOLD));}
   document.addEventListener('click',function(e){
     var f=e.target.closest?e.target.closest('[data-fold]'):null;if(!f)return;
     if(e.target.closest('.zscope')||e.target.closest('.zbadge'))return; // the checkbox/badge has its own job
@@ -159,7 +159,7 @@
       // An account row already TAKES its name as the label ⇒ the name is not repeated after the dot.
       var who=(n.conn&&n.conn.who&&n.conn.who!==n.label)?' <span class="muted" style="font-size:10.5px">· '+stdEsc(n.conn.who)+'</span>':'';
       // FOLD BY GROUP (user 2026-08-29): a row with children carries an arrow ▾/▸; clicking the arrow or
-      // the row name folds/unfolds; the checkbox stays a checkbox. The state is remembered across sessions (localStorage).
+      // the row name folds/unfolds; the checkbox stays a checkbox. The state is remembered across sessions (zKeep).
       var hasKids=!!(n.children&&n.children.length),folded=hasKids&&FOLD[n.key]===1;
       var caret=hasKids
         ?'<button type="button" class="zcaret" data-fold="'+stdEsc(n.key)+'" aria-expanded="'+(folded?'false':'true')+'" title="'+stdEsc(t(folded?'scope.expand':'scope.collapse'))+'">'+(folded?'▸':'▾')+'</button>'
@@ -254,12 +254,12 @@
     if(!all.length){box.innerHTML='<div class="muted">'+t('proj.noneLinked')+'</div>';return;}
     if(!ps.length){box.innerHTML='<div class="muted">'+t('proj.noMatch')+'</div>';return;}
     // zemory's own home (`locked`) STANDS FIRST ABSOLUTELY, then the pinned group; within a group:
-    // 'manual' = drag-and-drop order (localStorage), the rest by the chosen criterion (name · most sessions ·
+    // 'manual' = drag-and-drop order (zKeep), the rest by the chosen criterion (name · most sessions ·
     // latest update). `locked` comes before `pinned` because a HARD pin is a class of its own, not "pinned
     // earlier": without this half, pinning one more project lets the sort criterion push zemory away
     // (2026-09-17: pinning another project then clicking again makes it jump order). The backend already sorts
     // right in `listKnownProjects`, but this surface SORTS AGAIN — so it must keep the same invariant.
-    var ord=[];try{ord=JSON.parse(localStorage.getItem('zProjOrder')||'[]');}catch(_){}
+    var ord=[];try{ord=JSON.parse(zKeep.get('zProjOrder')||'[]');}catch(_){}
     function oi(p){var i=ord.indexOf(String(p.path).toLowerCase());return i<0?1e9:i;}
     ps.sort(function(a,b){var ka=pinMap[String(a.path).toLowerCase()]||{},kb=pinMap[String(b.path).toLowerCase()]||{};
       var la=!!ka.locked,lb=!!kb.locked;if(la!==lb)return la?-1:1;
@@ -317,14 +317,14 @@
   document.addEventListener('drop',function(e){if(!zdrag)return;var c=pcard(e);if(!c)return;e.preventDefault();var tgt=String(c.dataset.openProj),src=zdrag;zdrag=null;if(tgt===src)return;
     var seq=[].slice.call(document.querySelectorAll('#projGrid .proj-card')).map(function(x){return String(x.dataset.openProj);}).filter(function(x){return x!==src;});
     seq.splice(seq.indexOf(tgt),0,src);
-    localStorage.setItem('zProjOrder',JSON.stringify(seq.map(function(x){return x.toLowerCase();})));
+    zKeep.set('zProjOrder',JSON.stringify(seq.map(function(x){return x.toLowerCase();})));
     renderProjGrid((Z.mem&&Z.mem.coverage)||{});
   });
   // Projects filter/search/sort — re-render the grid live; type+sort persisted.
   function pjRerender(){renderProjGrid((Z.mem&&Z.mem.coverage)||{});if(typeof agDraw==='function')agDraw();} // the Org chart reads the same memory figures
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='pjSearch')pjRerender();});
-  document.addEventListener('change',function(e){if(e.target&&(e.target.id==='pjType'||e.target.id==='pjSort')){try{localStorage.setItem('zemory.'+e.target.id,e.target.value);}catch(_){}pjRerender();}});
-  (function(){try{var pt=localStorage.getItem('zemory.pjType');if(pt&&zid('pjType'))zid('pjType').value=pt;var pss=localStorage.getItem('zemory.pjSort');if(pss&&zid('pjSort'))zid('pjSort').value=pss;}catch(_){}})();
+  document.addEventListener('change',function(e){if(e.target&&(e.target.id==='pjType'||e.target.id==='pjSort')){zKeep.set('zemory.'+e.target.id,e.target.value);pjRerender();}});
+  (function(){try{var pt=zKeep.get('zemory.pjType');if(pt&&zid('pjType'))zid('pjType').value=pt;var pss=zKeep.get('zemory.pjSort');if(pss&&zid('pjSort'))zid('pjSort').value=pss;}catch(_){}})();
   /** Turns the RUNNING state (spinning dot) on/off for one status line — shared by
    *  both Scan and Sync, one mechanism, not one kind per place. */
   function zrun(id,on){var e=zid(id);if(e)e.classList.toggle('run',!!on);}

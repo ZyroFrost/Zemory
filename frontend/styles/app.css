@@ -747,7 +747,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
    job group. A single column like the old one (made for the narrow GM grid column) stretched the buttons down the page and
    made the eye jump between picture and numbers. Below 900px it falls back to one column. */
 /* Two adjacent panels ⇒ MUST be draggable (`02_RULES §Panel resize`): use `.rzgrid` + `.seam` like every
-   other screen, the variable `--drv1` is the REAL width of the left column, remembered in localStorage, double-click resets. */
+   other screen, the variable `--drv1` is the REAL width of the left column, remembered by zKeep, double-click resets. */
 .drv2col{gap:0 16px;align-items:start}
 .drv2col>.seam{align-self:stretch}
 @media (max-width:900px){.drv2col{grid-template-columns:1fr !important}.drv2col>.seam{display:none}} @media (max-width:900px){.drv2col{grid-template-rows:none !important;grid-auto-rows:auto}.drv2col>.card{grid-column:1 !important;grid-row:auto !important;max-height:none}}
@@ -788,7 +788,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .dsec>.section-t{margin-top:10px}
 .dsec .set-row:last-of-type{border-bottom:0}
 .muted{color:var(--text-faint)}
-/* Resize seam (§5): drag to resize columns · dblclick resets · saved in localStorage. */
+/* Resize seam (§5): drag to resize columns · dblclick resets · saved by zKeep. */
 /* THE DIVIDER RUNS THE FULL HEIGHT — the default, for every draggable grid (user decision 2026-09-16).
    Why a line of its own: `align-self:stretch` only stretches the divider over the ROW, and the row is as tall as
    the longest panel — a shorter panel leaves an empty gap and the divider stops midway, looking like

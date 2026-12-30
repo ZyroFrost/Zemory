@@ -9,7 +9,7 @@ var zInfo = (function () {
       few: { 'Haiku 4.5': [] }, effort: ['low', 'medium', 'high', 'xhigh', 'max'] }; // until the machine has told its own: a list never opens empty
   var sid = '', view = null, facts = {}, set = {}, open = '', quota = null, readAt = 0, quotaAt = 0, last = {}, hushed = kept(), rested = true;
   var going = null, drag = false, aim = '', aimed = 0, modes = {}, all = {}; // what is being set · the slider is held · the mode Shift+Tab stands on · the mode last seen of each session · what each told last: the row is there at once when the box comes back to it
-  function kept() { try { return localStorage.getItem('ri.hushed') || ''; } catch (x) { return ''; } }
+  function kept() { return zKeep.get('ri.hushed') || ''; }
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function note(k) { var s = t(k); return s === k ? '' : s; }
@@ -50,8 +50,8 @@ var zInfo = (function () {
   /** The modes this session can walk through; the loose one only where it was seen in it, as Claude Code itself offers it. */
   function ring_() {
     var seen = [], m = modes[sid] || '';
-    try { seen = JSON.parse(localStorage.getItem('ri.loose') || '[]'); } catch (x) { /* none */ }
-    if (m === LOOSE && seen.indexOf(sid) < 0) { seen.push(sid); try { localStorage.setItem('ri.loose', JSON.stringify(seen.slice(-50))); } catch (x) { /* asked again next time */ } }
+    try { seen = JSON.parse(zKeep.get('ri.loose') || '[]'); } catch (x) { /* none */ }
+    if (m === LOOSE && seen.indexOf(sid) < 0) { seen.push(sid); zKeep.set('ri.loose', JSON.stringify(seen.slice(-50))); }
     var l = MODES.concat(seen.indexOf(sid) >= 0 ? [LOOSE] : []);
     return l.concat(m && l.indexOf(m) < 0 ? [m] : []);
   }
@@ -142,7 +142,7 @@ var zInfo = (function () {
   document.addEventListener('click', function (e) {
     var q = function (x) { return e.target.closest && e.target.closest(x); }, b = q('[data-ri]'), o = q('[data-ri-to]'), what;
     if (o) { what = open; open = ''; draw(); pick(what, o.dataset.riTo); el('rmIn').focus(); return; }
-    if (q('[data-ri-hush]')) { hushed = q('[data-ri-hush]').dataset.riHush; try { localStorage.setItem('ri.hushed', hushed); } catch (x) { /* said again after a reload */ } draw(); return; }
+    if (q('[data-ri-hush]')) { hushed = q('[data-ri-hush]').dataset.riHush; zKeep.set('ri.hushed', hushed); draw(); return; }
     if (q('[data-ri-compact]')) { if (view.far) zToast(t('ri.no_far'), 'warn'); else zSend.say('/compact'); shut(); return; }
     if (q('[data-ri-see]')) { shut(); document.querySelector('.nav a[data-s="accounts"]').click(); return; }
     if (!b) { if (!q('.ri-pop')) shut(); return; }

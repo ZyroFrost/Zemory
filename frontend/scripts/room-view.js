@@ -19,12 +19,12 @@ var zRoomView = (function () {
     /** The view of last time; the first time the company, on a narrow screen the talk. */
     start: function () {
       if (!slim) { slim = matchMedia('(max-width:600px)'); slim.addEventListener('change', seat); seat(); }
-      if (!view) try { view = localStorage.getItem(KEY); } catch (e) {}
+      if (!view) view = zKeep.get(KEY);
       if (view !== 'co' && view !== 'chat') view = matchMedia('(max-width:900px)').matches ? 'chat' : 'co';
       draw();
     },
     /** Turns to a view; the company comes whole, with no talk beside it. */
-    set: function (v) { view = v; open = false; try { localStorage.setItem(KEY, v); } catch (e) {} draw(); },
+    set: function (v) { view = v; open = false; zKeep.set(KEY, v); draw(); },
     /** The talk opens beside the company. */
     pane: function () { open = true; draw(); },
   };

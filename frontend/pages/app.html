@@ -764,7 +764,7 @@
 <!-- Tách từ app.js 2026-08-06 — THỨ TỰ LÀ RÀNG BUỘC THẬT (global scope, không bundler):
      core trước (hộp đồ nghề mọi file gọi lúc nạp) · boot cuối (gọi go()/zboot() khi mọi
      định nghĩa đã có — hồi còn một IIFE thì hoisting che hộ chuyện này). -->
-<script src="/scripts/core.js"></script>
+<script src="/scripts/keep.js"></script><script src="/scripts/core.js"></script>
 <script src="/scripts/shell.js"></script>
 <script src="/scripts/graph-render.js"></script>
 <script src="/scripts/graph-levels.js"></script>

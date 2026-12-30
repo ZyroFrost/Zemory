@@ -40,6 +40,7 @@ import type { AttachmentMeta } from "./memory/attachments.js";
 import { DEFAULT_SEARCH_LIMIT, SNIPPET_MAX_CHARS, getMessageContext, getSessionThread, search } from "./memory/search.js";
 import { digestBackfill } from "./memory/digest.js";
 import { relocateMemory, storageInfo } from "./memory/relocate.js";
+import { withSettings } from "./config/page-settings.js";
 import { setContextWarnPercent } from "./config/settings.js";
 import { isWithinBase } from "./util/safe-path.js";
 import { embedFrontierId, memoryStats, vectorCount, vectorIndexInfo } from "./memory/vectors.js";
@@ -2810,7 +2811,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
     // the page never waits for the look: it runs behind the answer and the next load shows what it found
     if (p === "/accounts-web") void recheckSignedLanes().catch(() => undefined); // behind the answer (16/12, PC: the page waited up to 12 s)
-    if (p.startsWith("/accounts") || p.startsWith("/agents") || p.startsWith("/chat/") || p === "/reviews") { // plan/42 accounts · plan/44 the management tree · plan/45 the live sessions · plan/46 the reviews of the laws
+    if (p.startsWith("/accounts") || p.startsWith("/agents") || p.startsWith("/chat/") || p === "/page/settings" || p === "/reviews") { // plan/42 accounts · plan/44 the management tree · plan/45 the live sessions · plan/46 the reviews of the laws
       const r = await (await import("./modules/routes.js")).moduleRoute(req, p);
       // the web rows say whether the daemon is watching their sign-in window now (the page reads again while it is)
       if (p === "/accounts-web" && r && Array.isArray((r as { rows?: unknown[] }).rows))
@@ -2998,8 +2999,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     // /ui-state + /set-ui-state retired along with the old cockpit (2026-07-27). They existed
     // because the cockpit bound a random port on each run so localStorage (keyed by
-    // origin) lost the layout. The app now pins port 4444 ⇒ localStorage persists, the seam saves
-    // it by itself. The old source is in attic/frontend-cockpit/.
+    // origin) lost the layout. What the page keeps now goes through /page/settings (config/page-settings.ts).
+    // The old source is in attic/frontend-cockpit/.
     if (p === "/set-scope-exclude") {
       // Toggle one provenance lane in/out of the exclude list (sync + recall).
       const lane: ScopeLane = {};
@@ -4702,11 +4703,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // no-store: the shell is read straight from disk on each request; without it the WebView2 window could
     // show an old cached page after an edit + restart.
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    res.end(readFileSync(join(FRONTEND_DIR, "pages", "app.html"), "utf8"));
+    res.end(withSettings(readFileSync(join(FRONTEND_DIR, "pages", "app.html"), "utf8"), req.headers));
   }));
 
-  // FIXED port so the UI always lives at one address (bookmarkable, and the
-  // browser keeps its localStorage — a random port lost it every run). If it is
+  // FIXED port so the UI always lives at one address (bookmarkable; the settings
+  // of the page lie in settings.db, not in the browser). If it is
   // already taken by OUR UI, don't start a rival: just open that one.
   const wanted = uiPort();
   const running = await probeZemoryUi(wanted);

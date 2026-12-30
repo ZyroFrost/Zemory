@@ -222,7 +222,7 @@
       if(sm.__wired)return;sm.__wired=1;
       var key=sm.dataset.seam,cvar='--'+key,cont=sm.parentElement,tell=sm.dataset.seamTell!=null;
       function say(d){sm.dispatchEvent(new CustomEvent('seam',{bubbles:true,detail:d}));}
-      if(!tell)try{var v=localStorage.getItem('zemory.seam.'+key);if(v)cont.style.setProperty(cvar,v);}catch(e){}
+      if(!tell){var v=zKeep.get('zemory.seam.'+key);if(v)cont.style.setProperty(cvar,v);}
       sm.addEventListener('mousedown',function(e){e.preventDefault();}); // no text is selected on the way
       sm.addEventListener('pointerdown',function(e){
         // The drag direction is declared as DATA (`data-seam-dir="row"`), not a branch by kind:
@@ -232,10 +232,10 @@
         var span=row?cr.height:cr.width,start=row?rr.top:rr.left,end=row?cr.bottom:cr.right;
         var min=row?90:180,keep=row?140:240;
         function mv(ev){var at=row?ev.clientY:ev.clientX;if(tell)return say({at:at-(row?cr.top:cr.left)});var px=after?(end-at):(at-start);px=Math.max(min,Math.min(px,span-keep));cont.style.setProperty(cvar,px+'px');}
-        function up(){sm.removeEventListener('pointermove',mv);sm.removeEventListener('lostpointercapture',up);sm.classList.remove('drag');if(tell)return say({done:true});try{localStorage.setItem('zemory.seam.'+key,cont.style.getPropertyValue(cvar));}catch(e){}}
+        function up(){sm.removeEventListener('pointermove',mv);sm.removeEventListener('lostpointercapture',up);sm.classList.remove('drag');if(tell)return say({done:true});zKeep.set('zemory.seam.'+key,cont.style.getPropertyValue(cvar));}
         sm.classList.add('drag');sm.setPointerCapture(e.pointerId);sm.addEventListener('pointermove',mv);sm.addEventListener('lostpointercapture',up);
       });
-      sm.addEventListener('dblclick',function(){if(tell)return say({reset:true});cont.style.removeProperty(cvar);try{localStorage.removeItem('zemory.seam.'+key);}catch(e){}});
+      sm.addEventListener('dblclick',function(){if(tell)return say({reset:true});cont.style.removeProperty(cvar);zKeep.drop('zemory.seam.'+key);});
     });
   }
 

@@ -24,7 +24,7 @@
     var ti=TITLES[s]||['',''];
     // t() returns the key itself when there is no translation ⇒ 'Home'/'Recall' stay as they are, safe.
     document.getElementById('topTitle').innerHTML='<h1>'+stdEsc(t(ti[0]))+'</h1><p>'+stdEsc(t(ti[1]))+'</p>';
-    if(scrollEl)scrollEl.scrollTop=0;try{localStorage.setItem('zemory.app.screen',s);}catch(e){}
+    if(scrollEl)scrollEl.scrollTop=0;zKeep.set('zemory.app.screen',s);
     if(s==='projects')showProjList();
     ensureScreen(s);
   }
@@ -55,7 +55,7 @@
   // The data-pt group was removed 2026-09-16 with the "Project documents" block — the project detail now has only Graph.
   var PERSIST={'data-rc':'recall','data-gm':'gmem','data-ht':'harness','data-pj':'projects','data-sy':'sync'};
   function subSet(attr,v){if(!subApply(attr,v))return;
-    var k=PERSIST[attr];if(k){try{localStorage.setItem('zemory.sub.'+k,v);}catch(_){}}
+    var k=PERSIST[attr];if(k)zKeep.set('zemory.sub.'+k,v);
     subLoad(attr,v);
   }
   // Entering a screen loads only the sub-tab that is open (no fetch for a hidden sub).
@@ -121,7 +121,7 @@
     var nv=e.target.closest('[data-nav]');if(nv)go(nv.dataset.nav);
   });
   // theme
-  function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('zemory.app.theme',t);}catch(e){}
+  function setTheme(t){document.documentElement.dataset.theme=t;zKeep.set('zemory.app.theme',t);
     var d=document.getElementById('setDark'),l=document.getElementById('setLight');if(d&&l){d.classList.toggle('on',t==='dark');l.classList.toggle('on',t==='light');}}
   document.addEventListener('click',function(e){if(e.target.id==='setLight')setTheme('light');if(e.target.id==='setDark')setTheme('dark');});
   // Settings dialog (M) — opened by the ⚙ in the top-right; ESC / backdrop / ✕ close.

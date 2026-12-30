@@ -38,11 +38,11 @@ var zWall = (function () {
   }
 
   function keep() {
-    try { localStorage.setItem(KEY + '.cur', at); localStorage.setItem(KEY + '.wall', JSON.stringify({ panes: panes, shut: shut, back: back, size: size })); } catch (e) { /* it holds for this visit */ }
+    zKeep.set(KEY + '.cur', at); zKeep.set(KEY + '.wall', JSON.stringify({ panes: panes, shut: shut, back: back, size: size }));
   }
   function load() {
     var s = null, c = '';
-    try { c = localStorage.getItem(KEY + '.cur') || ''; s = JSON.parse(localStorage.getItem(KEY + '.wall')); } catch (e) { /* the wall of a first visit */ }
+    try { c = zKeep.get(KEY + '.cur') || ''; s = JSON.parse(zKeep.get(KEY + '.wall')); } catch (e) { /* the wall of a first visit */ }
     if (s) { panes = s.panes || []; shut = s.shut || []; back = s.back || {}; size = s.size || {}; }
     at = (c !== 'steward' && c.replace(/^(repo|agent):/, '')) || X.first; // `steward`, `repo:x`, `agent:#x`: as older builds kept it
   }

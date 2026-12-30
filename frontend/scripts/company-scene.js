@@ -107,11 +107,11 @@ var zCompanyScene = (function () {
   function place() { return JSON.stringify(cam.position.toArray().concat(ctl.target.toArray()).map(function (v) { return Math.round(v * 100) / 100; })); }
   function keep() {
     if (performance.now() - stir < 400) { later = setTimeout(keep, 400); return; } // let go of, it glides on for a moment
-    later = 0; if (place() !== from) try { localStorage.setItem('co.view', place()); } catch (x) { /* it opens as a whole */ }
+    later = 0; if (place() !== from) zKeep.set('co.view', place());
   }
-  function forget() { try { localStorage.removeItem('co.view'); } catch (x) { /* none */ } }
+  function forget() { zKeep.drop('co.view'); }
   function back() {
-    var v = null; try { v = JSON.parse(localStorage.getItem('co.view')); } catch (x) { /* none */ }
+    var v = null; try { v = JSON.parse(zKeep.get('co.view')); } catch (x) { /* none */ }
     if (!Array.isArray(v) || v.length !== 6 || !v.every(isFinite)) return false;
     cam.position.fromArray(v); ctl.target.fromArray(v, 3); cam.lookAt(ctl.target); cam.updateMatrixWorld(); goal = null;
     return true;

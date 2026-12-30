@@ -1,6 +1,6 @@
 /**
  * The one place a setting of this machine is kept: `settings/settings.db` in the machine's data folder, one row each. `scope` = whose setting it is
- * (`app` · `account` · `session:<id>` …), `key` = which one, `value` = JSON.
+ * (`app` · `account` · `page` · `session:<id>` …), `key` = which one, `value` = JSON.
  *
  * Why not a table of the GM (30/12): a write there stands in the write queue behind syncs, and waits of 89-364 s are measured (jobs/writeturn.ts) - a
  * switch that takes minutes is lost when the app starts again meanwhile. Here one write is 11 ms and waits for nobody. It is no memory, so it is not
@@ -87,6 +87,10 @@ function copyOf(path: string): { print: string; values: Values } | null {
   } catch { return null; }
 }
 const markOf = (rows: Row[], scope: string): unknown => parsed(rows.filter((r) => r.scope === MOVED && r.key === scope))[0]?.value;
+/** Was what held this group before taken in? */
+export function takenIn(scope: string, path: string = settingsDb()): boolean {
+  try { return markOf(rowsOf(path), scope) !== undefined; } catch { return false; }
+}
 /** What the file of this group holds that the database has not taken in yet. */
 function news(home: Home, mark: unknown): Values | null {
   if (!home.copy) return mark === undefined ? (home.old?.() ?? null) : null;
