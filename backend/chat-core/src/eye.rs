@@ -35,7 +35,7 @@ fn answer(q: &Value, last: &mut HashMap<u32, u64>) -> Result<Value, String> {
             let mut v = screen::read(&p);
             v["shown"] = json!(shown);
             v["unread"] = json!(unread);
-            if q["rows"] == json!(true) { v["rows"] = json!(p.rows); }
+            if q["rows"] == json!(true) { v["rows"] = json!(p.rows); v["cur"] = json!([p.cur.0, p.cur.1]); }
             Ok(v)
         }
         "keys" => { // `text` is typed as characters; `vk` is one key, with its character when it has one

@@ -18,7 +18,7 @@ fn holds(v: &Value, text: &str) -> bool {
     let draft = v["draft"].as_str().unwrap_or("");
     let (d, t) = (letters(draft), letters(text));
     if t.is_empty() || draft.contains("[Pasted text") { return !draft.is_empty(); }
-    d == t || (v["more"].as_u64() > Some(0) && t.ends_with(&d))
+    d == t || (v["more"].as_u64() > Some(0) && !d.is_empty() && t.ends_with(&d))
 }
 /// Are these words the rest of an earlier try to type this text? Of a long one the box may show a piece from its middle.
 fn ours(draft: &str, text: &str) -> bool {
@@ -74,8 +74,8 @@ impl Talk {
         let v = self.until(l.pid, wait, |v| (v["box"] == true && v["unread"] == 0) || !v["ask"].is_null()).ok_or_else(|| no(if self.eye.look(l.pid).is_ok_and(|v| odd(&v)) { "asking" } else { "screen" }))?;
         if !v["ask"].is_null() { return Err(no("asking")); }
         let old = v["draft"].as_str().unwrap_or("");
-        if !old.is_empty() {
-            if (letters(old) != letters(seen) || v["more"] != 0) && !ours(old, text) { return Err(json!({ "ok": false, "why": "draft", "draft": old, "more": v["more"] })); }
+        if !old.is_empty() || v["more"] != 0 {
+            if (letters(old) != letters(seen) || v["more"] != 0) && (old.is_empty() || !ours(old, text)) { return Err(json!({ "ok": false, "why": "draft", "draft": old, "more": v["more"] })); }
             if !self.clear(l.pid) { return Err(no("screen")); }
             // a line that had gone came back to the box with these words: the message that comes now is not its own
             for o in self.keep.missing().iter().filter(|o| o.session == l.session && o.state == "sent" && !letters(&o.text).is_empty() && holds(&v, &o.text)) { self.keep.mark(&o.client, "back"); }

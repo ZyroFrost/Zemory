@@ -117,12 +117,34 @@ fn below(list: &[(bool, String)], row: &str) -> bool {
     list[at..].iter().take_while(|(_, r)| !r.trim().is_empty()).any(|(on, _)| *on)
 }
 
+/// The rows of the box from `first` on, up to its lower line, as what was typed: a row that ran to the edge goes on in the next one.
+fn typed(p: &Pane, first: String, from: usize, end: usize) -> String {
+    let mut text = first;
+    for y in from..end {
+        if p.rows[y - 1].chars().count() + 4 <= p.width { text.push('\n'); } else if !text.ends_with(' ') { text.push(' '); }
+        text.push_str(p.rows[y].strip_prefix("  ").unwrap_or(&p.rows[y]));
+    }
+    text.trim_end().to_string()
+}
+/// A text of more rows than the screen has. In the plain look of Claude Code (tui "default") the box shows them all, so its upper line is out of sight and
+/// what stands over the lower one is the end of the text; in the full-screen look the box has ten rows (hidden). What tells it from a question or the talk:
+/// the cursor stands in it, every row is indented as the box does it, and right under the lower line comes the host's own, never a list of answers.
+fn headless(p: &Pane) -> Option<(usize, String, u64)> {
+    let end = p.rows.iter().rposition(|r| r.starts_with('─') && rule(r)).filter(|e| *e > 0 && (0..*e as i16).contains(&p.cur.1))?;
+    let foot: Vec<&String> = p.rows[end + 1..].iter().filter(|r| !r.trim().is_empty()).collect();
+    if foot.is_empty() || foot.len() > 4 || !p.rows[end + 1].starts_with("  ") || foot.iter().any(|r| r.contains('❯')) { return None; }
+    let whole = PROMPTS.contains(p.rows[0].chars().next().unwrap_or(' ')); // only the line itself is out of sight
+    if !p.rows[whole as usize..end].iter().all(|r| r.trim().is_empty() || r.starts_with("  ")) { return None; }
+    let first: String = if whole { p.rows[0].chars().skip(1).collect() } else { p.rows[0].clone() };
+    Some((0, typed(p, first.trim_start().to_string(), 1, end), !whole as u64))
+}
+
 /// How many rows of a long text the box does not show: it shows ten, and says "─── ↑ 15 more ───" in the line above them, "↓" in the one under them.
 fn hidden(rule: &str, way: char) -> u64 { rule.split_once(way).and_then(|(_, r)| r.trim_start().split_once(" more")?.0.parse().ok()).unwrap_or(0) }
 
 /// The words typed and not sent: the row of the box's upper line, what the box shows, how many rows it does not. The box is the last pair of lines across
 /// the screen with a prompt mark right under the upper one, or with rows hidden above it. They start in the first column; a line drawn in what was typed
-/// stands two further in.
+/// stands two further in. A box taller than the screen has one line only (headless).
 fn draft(p: &Pane) -> Option<(usize, String, u64)> {
     let rules: Vec<usize> = (0..p.rows.len()).filter(|i| p.rows[*i].starts_with('─') && rule(&p.rows[*i])).collect();
     for w in rules.windows(2).rev() {
@@ -135,14 +157,9 @@ fn draft(p: &Pane) -> Option<(usize, String, u64)> {
         if end == top + 2 && p.cur.1 as usize == top + 1 && (p.cur.0 as usize) <= indent(&p.rows[top + 1]) + 2 { return Some((top, String::new(), more)); }
         let mut text = if over > 0 { first } else { first[mark.len_utf8()..].trim_start_matches([' ', '\u{a0}']) }.to_string();
         if mark == '!' && over == 0 { text.insert(0, '!'); }
-        for y in top + 2..end {
-            let full = p.rows[y - 1].chars().count() + 4 > p.width; // the row above ran to the edge: one line, broken by the screen
-            if !full { text.push('\n'); } else if !text.ends_with(' ') { text.push(' '); }
-            text.push_str(p.rows[y].strip_prefix("  ").unwrap_or(&p.rows[y]));
-        }
-        return Some((top, text.trim_end().to_string(), more));
+        return Some((top, typed(p, text, top + 2, end), more));
     }
-    None
+    headless(p)
 }
 
 /// What the session may do unasked, by the line under the box: "⏵⏵ auto mode on (shift+tab to cycle)" is "auto".
@@ -190,5 +207,23 @@ mod tests {
         let line = "─".repeat(24);
         assert_eq!(boxed(0, &["look at", &line, "what is it"])["draft"], format!("look at\n{line}\nwhat is it"));
         assert_eq!((&boxed(0, &["go on"])["draft"], &boxed(0, &["go on"])["more"]), (&json!("go on"), &json!(0)));
+    }
+    /// 30/12: the plain look shows every row of a long text, so its upper line was out of sight: a letter of 108 rows stood half typed in the box for good.
+    #[test]
+    fn a_text_taller_than_the_screen_is_known_by_its_end_and_a_question_is_never_taken_for_one() {
+        let line = "─".repeat(80);
+        let see = |rows: &[&str], cur: (i16, i16)| read(&Pane { width: 80, rows: rows.iter().map(|r| r.to_string()).collect(), cur });
+        let foot = "  ⏵⏵ auto mode on (shift+tab to cycle)";
+        let v = see(&["     1. one", "     2. two", "", "  </end>", &line, foot, ""], (8, 3));
+        assert_eq!((&v["box"], &v["more"], &v["draft"], &v["ask"], &v["mode"]), (&json!(true), &json!(1), &json!("1. one\n   2. two\n\n</end>"), &Value::Null, &json!("auto")));
+        let v = see(&["❯ go", "  on", &line, foot], (4, 1)); // the line alone is out of sight
+        assert_eq!((&v["draft"], &v["more"]), (&json!("go\non"), &json!(0)));
+        let v = see(&["", &line, foot, ""], (2, 0)); // nearly emptied: something may stand above
+        assert_eq!((&v["box"], &v["draft"], &v["more"]), (&json!(true), &json!(""), &json!(1)));
+        // the end of an answer, then a question: the cursor stands under all of it
+        let asks = ["  words of the answer", "  and more of them", &line, " Do you want to proceed?", " ❯ 1. Yes", "   2. No", "", " Esc to cancel · Tab to amend"];
+        for cur in [(0, 8), (3, 1)] { assert_eq!(see(&asks, cur)["box"], false); }
+        assert_eq!(see(&asks, (0, 8))["ask"]["picks"].as_array().unwrap().len(), 2);
+        assert_eq!(see(&["● words of an answer", "  and more of them", &line, foot], (3, 1))["box"], false);
     }
 }
