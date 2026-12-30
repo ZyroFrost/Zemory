@@ -1,7 +1,7 @@
 //! What a session runs with - its model, how hard it thinks, what it may do unasked - read off Claude Code's own tables and set there, for this
 //! session only: Enter in those tables (and `/model <name>` too) would make the choice the default of the whole machine. Nothing is pressed
 //! blind: every step is seen on the screen before the next one, and a table that is not as known is left with Esc.
-use crate::{live::Live, talk::{ENTER, ESC, Talk, no}};
+use crate::{live::Live, screen::arrow, talk::{ENTER, ESC, Talk, no}};
 use serde_json::{Value, json};
 use std::{thread::sleep, time::{Duration, Instant}};
 
@@ -17,15 +17,14 @@ type Read = fn(&[String]) -> Option<Vec<Row>>;
 pub fn models(rows: &[String]) -> Option<Vec<Row>> {
     let from = rows.iter().rposition(|r| r.trim() == "Select model")?;
     let list: Vec<Row> = rows[from..].iter().filter_map(|r| {
-        let t = r.trim_start();
-        let (on, t) = t.strip_prefix('❯').map_or((false, t), |x| (true, x.trim_start()));
+        let (on, t) = arrow(r).map_or((false, r.trim_start()), |x| (true, x.trim_start()));
         if let Some((sign, note)) = t.split_once(' ').filter(|(s, _)| [FOLDED, "▾", MORE[0], MORE[1]].contains(s)) {
             return Some(Row { name: sign.to_string(), note: note.trim().to_string(), on, now: false });
         }
         let (n, rest) = t.split_once(". ")?;
         n.parse::<u8>().ok()?;
         let (name, note) = rest.trim().split_once("  ").unwrap_or((rest.trim(), ""));
-        Some(Row { now: name.contains('✔'), name: name.replace('✔', "").trim().to_string(), note: note.trim().to_string(), on })
+        Some(Row { now: name.contains(['✔', '√']), name: name.replace(['✔', '√'], "").trim().to_string(), note: note.trim().to_string(), on })
     }).collect();
     (list.len() > 1).then_some(list)
 }
@@ -172,6 +171,8 @@ mod tests {
     fn the_tables_of_claude_code() {
         let m = models(&rows("❯ /model\n  Select model\n  Your pick is the default for new sessions. For other models, use --model.\n    1.  Default (recommended)  Opus 5.6 · For complex work\n    2.  Opus 5.6               For complex work\n  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers\n    ▸   More models\n  ◐ Medium effort (default) ←/→ to adjust")).unwrap();
         assert_eq!(m.iter().map(|r| (r.name.as_str(), r.on, r.now)).collect::<Vec<_>>(), [("Default (recommended)", false, false), ("Opus 5.6", false, false), ("Haiku 5.5", true, true), (FOLDED, false, false)]);
+        let p = models(&rows("> /model\n  Select model\n    1.  Default (recommended)  Opus 5.6 · For complex work\n  > 2.  Opus 5.6 √             For complex work\n    3.  Fable 5.2              For the toughest\n    ▸   More models")).unwrap(); // a plain terminal
+        assert_eq!(p.iter().map(|r| (r.name.as_str(), r.on, r.now)).collect::<Vec<_>>(), [("Default (recommended)", false, false), ("Opus 5.6", true, true), ("Fable 5.2", false, false), (FOLDED, false, false)]);
         let e = efforts(&rows("  Effort\n        Faster                             Smarter\n        ──────────▲───────────────────────────────      Ultracode  off\n        low     medium     high     xhigh      max      tab to toggle")).unwrap();
         assert_eq!(e.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["low", "medium", "high", "xhigh", "max"]);
         assert_eq!(e.iter().position(|r| r.on), Some(1));

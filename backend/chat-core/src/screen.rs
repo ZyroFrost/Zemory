@@ -51,15 +51,21 @@ fn work(row: &str) -> Option<Value> {
 
 /// How far a row is indented, in characters.
 fn indent(row: &str) -> usize { row.chars().take_while(|c| *c == ' ').count() }
-/// The row without the mark of the answer chosen now, and whether it has it.
-fn chosen(row: &str) -> (bool, String) { if row.trim_start().starts_with('❯') { (true, row.replacen('❯', " ", 1)) } else { (false, row.to_string()) } }
+/// What stands behind the arrow of a list. In a terminal Claude Code does not know - a console started outside of one, as a hidden session's is - it
+/// draws `>` for `❯` and `√` for `✔`.
+pub fn arrow(row: &str) -> Option<&str> { let t = row.trim_start(); t.strip_prefix('❯').or_else(|| t.strip_prefix('>').filter(|r| r.is_empty() || r.starts_with(' '))) }
+/// The row without the mark of the answer chosen now, and whether it has it. `plain`: the mark is `>` on this screen.
+fn chosen(row: &str, plain: bool) -> (bool, String) {
+    let mark = if plain { '>' } else { '❯' };
+    if arrow(row).is_some() && row.trim_start().starts_with(mark) { (true, row.replacen(mark, " ", 1)) } else { (false, row.to_string()) }
+}
 fn pick(on: bool, label: &str, tick: Option<bool>) -> Value { json!({ "label": label, "desc": "", "on": on, "tick": tick }) }
 
 /// "2. [x] Label" as (number, ticked, label, the column the label starts at).
 fn option(row: &str) -> Option<(usize, Option<bool>, String, usize)> {
     let (n, rest) = row.trim_start().split_once(". ")?;
     let n = n.parse().ok().filter(|_| n.len() <= 2)?;
-    let tick = [("[ ]", false), ("☐", false), ("[x]", true), ("[✔]", true), ("[✓]", true), ("☒", true), ("☑", true)].iter().find(|(m, _)| rest.trim_start().starts_with(m));
+    let tick = [("[ ]", false), ("☐", false), ("[x]", true), ("[✔]", true), ("[✓]", true), ("☒", true), ("☑", true), ("[√]", true), ("[×]", true)].iter().find(|(m, _)| rest.trim_start().starts_with(m));
     let label = tick.map_or(rest, |(m, _)| &rest.trim_start()[m.len()..]).trim();
     Some((n, tick.map(|t| t.1), label.to_string(), row.chars().count() - label.chars().count()))
 }
@@ -71,7 +77,11 @@ fn ask(rows: &[String], width: usize) -> Option<Value> {
     let rows = &rows[..rows.iter().rposition(|r| !r.trim().is_empty() && !rule(r))? + 1]; // a permission has a line below it too
     let from = rows.iter().rposition(|r| rule(r)).map_or(0, |i| i + 1);
     let (mut head, mut picks, mut keys, mut col): (Vec<String>, Vec<Value>, String, usize) = (vec![], vec![], String::new(), 0);
-    let list: Vec<(bool, String)> = rows[from..].iter().map(|r| chosen(r)).collect();
+    let plain = !rows[from..].iter().any(|r| r.trim_start().starts_with('❯'));
+    let mut list: Vec<(bool, String)> = rows[from..].iter().map(|r| chosen(r, plain)).collect();
+    if plain && let Some(first) = list.iter().position(|(_, r)| option(r).is_some_and(|o| o.0 == 1)) { // a `>` above the answers quotes something
+        for (l, r) in list[..first].iter_mut().zip(&rows[from..]) { *l = (false, r.clone()); }
+    }
     let numbered = list.iter().any(|(_, r)| option(r).is_some_and(|o| o.0 == 1));
     let mark = list.iter().position(|(on, _)| *on).map(|i| indent(&list[i].1));
     let mut above = 0; // how long the framed row right above was
@@ -132,7 +142,7 @@ fn typed(p: &Pane, first: String, from: usize, end: usize) -> String {
 fn headless(p: &Pane) -> Option<(usize, String, u64)> {
     let end = p.rows.iter().rposition(|r| r.starts_with('─') && rule(r)).filter(|e| *e > 0 && (0..*e as i16).contains(&p.cur.1))?;
     let foot: Vec<&String> = p.rows[end + 1..].iter().filter(|r| !r.trim().is_empty()).collect();
-    if foot.is_empty() || foot.len() > 4 || !p.rows[end + 1].starts_with("  ") || foot.iter().any(|r| r.contains('❯')) { return None; }
+    if foot.is_empty() || foot.len() > 4 || !p.rows[end + 1].starts_with("  ") || foot.iter().any(|r| r.contains('❯') || arrow(r).is_some()) { return None; }
     let whole = PROMPTS.contains(p.rows[0].chars().next().unwrap_or(' ')); // only the line itself is out of sight
     if !p.rows[whole as usize..end].iter().all(|r| r.trim().is_empty() || r.starts_with("  ")) { return None; }
     let first: String = if whole { p.rows[0].chars().skip(1).collect() } else { p.rows[0].clone() };
@@ -225,5 +235,22 @@ mod tests {
         for cur in [(0, 8), (3, 1)] { assert_eq!(see(&asks, cur)["box"], false); }
         assert_eq!(see(&asks, (0, 8))["ask"]["picks"].as_array().unwrap().len(), 2);
         assert_eq!(see(&["● words of an answer", "  and more of them", &line, foot], (3, 1))["box"], false);
+        assert_eq!(see(&asks.map(|r| r.replace('❯', ">")).each_ref().map(|r| r.as_str()), (3, 1))["box"], false);
+    }
+    /// Every session opened by the machine drew `>`, no row was known as the chosen one, so no question and no table could be walked.
+    #[test]
+    fn the_arrow_of_a_plain_terminal_is_an_arrow_and_a_quote_is_not() {
+        let line = "─".repeat(80);
+        let on = |rows: &[&str]| read(&Pane { width: 80, rows: rows.iter().map(|r| r.to_string()).collect(), cur: (0, rows.len() as i16) })["ask"].clone();
+        let at = |v: &Value| v["picks"].as_array().unwrap().iter().map(|p| (p["label"].as_str().unwrap().to_string(), p["on"] == true)).collect::<Vec<_>>();
+        let v = on(&[&line, "  Switch model?", "  > quoted", "", "    1. Yes, switch to Fable 5.2", "  > 2. No, go back", "", " enter to confirm · esc to cancel"]);
+        assert_eq!(at(&v), [("Yes, switch to Fable 5.2".to_string(), false), ("No, go back".to_string(), true)]);
+        assert_eq!(v["lines"], json!(["Switch model?", "> quoted"]));
+        let v = on(&[&line, "  Pick some", "  ❯ 1. [✔] > one", "    2. [ ] two", " enter to select · esc to cancel"]);
+        assert_eq!(at(&v), [("> one".to_string(), true), ("two".to_string(), false)]);
+        let v = on(&[&line, "  Pick some", "  > 1. [√] one", "    2. [ ] two", " enter to select · esc to cancel"]);
+        assert_eq!((&v["picks"][0]["tick"], &v["picks"][0]["on"], &v["picks"][1]["tick"]), (&json!(true), &json!(true), &json!(false)));
+        let v = on(&[&line, "  Trust it?", "  > Yes", "    No", " enter to confirm · esc to cancel"]);
+        assert_eq!(at(&v), [("Yes".to_string(), true), ("No".to_string(), false)]);
     }
 }
