@@ -19,7 +19,7 @@ import { edits, fileOf } from "./edits.js";
 import { far } from "./far.js";
 import { sessionFacts } from "./facts.js";
 import { attach, words } from "./files.js";
-import { openFor, openNew } from "./sessions.js";
+import { openFor, openNew, sendFirst } from "./sessions.js";
 import { choices, picked, tune } from "./tune.js";
 
 const NO_LIVE: Answer = { ok: false, off: true };
@@ -58,7 +58,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
   if (p === "/chat/launch") return req.method !== "POST" || req.headers[PHONE_HEADER] !== undefined ? { ok: false, why: "phone" } : (await openFor(req)) ?? NO_LIVE;
   if (req.method !== "POST" || !/^\/chat\/(stop|end|window|set|attach|new)$/.test(p)) return null;
   if (!fromPerson(req.headers)) return { ok: false, error: NOT_THE_PERSON };
-  if (p === "/chat/new") return (await openNew(session)) ?? NO_LIVE;
+  if (p === "/chat/new") return (await openNew(session, q.get("repo") ?? "")) ?? NO_LIVE;
   if (p === "/chat/attach") return attach(req, q.get("name") ?? "");
   if (p === "/chat/set") {
     const what = q.get("what") ?? "", to = q.get("to") ?? "";
@@ -94,7 +94,7 @@ function endsClosed(text: string): boolean {
     if (parts.some((b) => b.type === "tool_result" && /close: done \(|zemory-next-\S+ waits for this turn to end/.test(JSON.stringify(b.content ?? "")))) closed = true;
     const said = typeof c === "string" ? c : parts.filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n");
     if (/<command-name>\/?(harness-)?session-close</.test(said)) closed = true;
-    else if (said.trim() && !/^\s*(<(command-|local-command|task-notification|system-reminder)|\[Request interrupted)/.test(said)) closed = false;
+    else if (said.trim() && !/^\s*(<(command-|local-command|task-notification|system-reminder|cross-session-message(?! from="[^"]*\/user["/]))|\[Request interrupted)/.test(said)) closed = false; // a letter counts when the person wrote it
   }
   return closed;
 }
@@ -112,17 +112,18 @@ function wasClosed(session: string): boolean {
 
 /** The answer to a line of the person for a session of this machine, or null: it cannot be typed there and goes as a letter. A closed session is
  *  opened again with its talk; one that was closed out is asked about first (`done`), and what the person picks comes back as open=resume or open=new. `place` = where
- *  it was typed (person-door.ts placeOf). */
-export async function sendInto(session: string, text: string, q: URLSearchParams, place: string): Promise<Answer | null> {
-  const line = { client: q.get("client") ?? "", session, text, draft: q.get("draft") ?? "", place };
-  if (!line.client) return null; // a page from before this way
-  let r = await askChat("/send", line, 40_000);
+ *  it was typed (person-door.ts placeOf). open=first = `repo` has no session yet: what became of its first one is always answered, for no session would read a letter. */
+export async function sendInto(session: string, text: string, q: URLSearchParams, place: string, repo = ""): Promise<Answer | null> {
+  const first = !session && q.get("open") === "first", line = { client: q.get("client") ?? (first ? randomUUID() : ""), session, text, draft: q.get("draft") ?? "", place };
+  if (!line.client || (!session && !first)) return null; // the chat of a project, a letter to a repo
+  let r = first ? await sendFirst(line, repo) : await askChat("/send", line, 40_000);
   if (r?.why === "closed") {
     const open = q.get("open"), fresh = open === "new";
     if (!fresh && open !== "resume" && wasClosed(session)) return { ok: false, live: true, why: "done" };
     r = await askChat("/send", { ...line, open: fresh ? "new" : "resume" }, 60_000);
   }
-  return !r || /^(screen|open|folder|died|session|store)$/.test(String(r.why ?? "")) ? null : { ...r, live: true, id: line.client };
+  if (r?.ok !== true) daemonLog(`chat: a line for ${session || repo} was not typed: ${String(r?.why ?? "nobody to type")}`);
+  return !first && (!r || /^(screen|open|folder|died|session|store)$/.test(String(r.why ?? ""))) ? null : { ...r, live: true, id: line.client };
 }
 
 interface Pick { label: string; desc: string; tick: boolean | null; on: boolean }

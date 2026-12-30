@@ -90,9 +90,9 @@ async function send(args: string[]): Promise<void> {
     if (usage) for (const l of USAGE) console.log("  " + l);
     process.exitCode = 1;
   };
-  const asked = reply ? inboxLetter(reply) : null;
+  const asked = reply ? inboxLetter(reply) : null, by = asked?.env.from; // an answer goes to the very session that asked, while that one is open
   if (reply && !asked) return refuse(`no letter ${reply} in this machine's inbox (zemory msg ls)`);
-  const to = flag(args, "--to") || (asked ? `${asked.env.from.host}/${asked.env.from.repo}` : null);
+  const to = flag(args, "--to") || (by ? [by.host, by.repo, repoKey(by.repo) !== "user" && by.title].filter(Boolean).join("/") : null);
   if (!to) return refuse("--to <repo> or --reply <id> is required", true);
   if (!body.trim()) return refuse("the letter has no body", true);
   const here = hereRepo();
@@ -110,7 +110,7 @@ async function send(args: string[]): Promise<void> {
       : !target.live ? `no session of ${addr.repo} is open: ${namesWork(body) && me.session ? "the app opens one for it by itself, mostly within a minute (one opened session at work at a time, 1 GB of memory free) - open none yourself" : "it is typed into the next one that opens"}`
       : !typesLetters() ? `${target.live} is open and is woken by it`
       : (await (await import("../jobs/mail-type.js")).taken(env.id)) ? `typed into ${target.live}`
-      : `${target.live} is open but has not taken it yet (a question on its screen, words half written in its box): it goes in by itself, send nothing again`;
+      : `${target.live} is open but has not taken it yet: it goes in by itself, or its hook brings it, send nothing again`;
     console.log(`zemory msg send: delivered ${env.id} to ${addr.repo} on this machine - ${where}`);
     return;
   }
@@ -135,7 +135,7 @@ const orphaned = (): boolean => PARENT > 1 && !pidAlive(PARENT);
  *  (mail-wake.ts late). Where the app types none, and for a waiter of no session: a letter still unread, or one that landed since it started even when
  *  another process already marked it read (20/11: a leftover `msg watch` did, ~0.15 s after landing, and the session never woke). */
 function landed(repo: string, session: string, since: string, seen = new Set<string>()): InboxRow[] {
-  const rows = session && typesLetters() ? unreadFor(repo).filter(late) : [...unreadFor(repo), ...landedSince(repo, since)];
+  const rows = session && typesLetters() ? unreadFor(repo).filter((r) => late(r, session)) : [...unreadFor(repo), ...landedSince(repo, since)];
   return rows.filter((r) => forSession(r.env, session) && !seen.has(r.env.id) && !!seen.add(r.env.id));
 }
 

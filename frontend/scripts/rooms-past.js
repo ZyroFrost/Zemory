@@ -13,7 +13,7 @@ var zPast = (function () {
   }
   function draw(why) {
     el('rsList').innerHTML = list ? list.map(row).join('') || '<div class="muted">' + esc(t('rm.empty')) + '</div>' : '<div class="muted">' + esc(t(why || 'chat.loading')) + '</div>';
-    el('rsNew').disabled = !list || !list.some(function (s) { return !s.away; }); // a new one opens in the folder an older one worked in
+    el('rsNew').disabled = !list; // a new one opens in the folder an older one worked in, the first one in that of the repo
   }
   function open(r) {
     repo = r; list = null;
@@ -31,15 +31,15 @@ var zPast = (function () {
   function quick(r) {
     zGet('/chat/sessions?repo=' + encodeURIComponent(r)).then(function (d) {
       repo = r; list = (d.sessions || []).filter(function (s) { return !s.run && String(s.host || '').toLowerCase() === String(d.host || '').toLowerCase(); });
-      if (list.length) fresh(); else zToast(t('rs.fail'), 'warn');
+      fresh();
     }).catch(function () { zToast(t('rs.fail'), 'warn'); });
   }
   function fresh() {
     var r = repo, from = list.filter(function (s) { return !s.away; })[0], busy = zLive.of(r)[0];
     function go() {
       zToast(t('rs.opening'));
-      zSay('/chat/new?session=' + encodeURIComponent(from.sessionId), '').catch(function () { return { ok: false }; }).then(function (a) {
-        if (a.ok) X.opened(r, a.session); else zToast(t(a.why === 'ram' ? 'rs.ram' : 'rs.fail'), 'warn');
+      zSay('/chat/new?' + (from ? 'session=' + encodeURIComponent(from.sessionId) : 'repo=' + encodeURIComponent(r)), '').catch(function () { return { ok: false }; }).then(function (a) {
+        if (a.ok) X.opened(r, a.session); else zToast(t({ ram: 'rs.ram', window: 'rm.w_win' }[a.why] || 'rs.fail').replace('{n}', X.nameOf(r)), 'warn');
       });
     }
     zDlgClose();

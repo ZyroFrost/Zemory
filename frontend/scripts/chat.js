@@ -3,7 +3,7 @@
 // permission prompts it waits on, and a line that writes into that very session (a letter its hooks wake it with).
 // The same tab on the desktop and on the phone. Refreshes only while the tab is open.
 var zChat = (function () {
-  var repo = null, sess = null, list = [], pending = [], thread = null, timer = null, busy = false, lastSig = '', lastHtml = '', again = false;
+  var repo = null, sess = null, list = null, pending = [], thread = null, timer = null, busy = false, lastSig = '', lastHtml = '', again = false;
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)); }
   function repoOf(root) { return String(root || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop().toLowerCase(); }
@@ -13,7 +13,7 @@ var zChat = (function () {
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-  function cur() { return list.filter(function (s) { return s.sessionId === sess; })[0] || null; }
+  function cur() { return (list || []).filter(function (s) { return s.sessionId === sess; })[0] || null; }
   // until an answer came back the tab says it is loading, never "nothing here" (over the phone's link the first answer
   // can take seconds, and a failed call is retried on the next tick)
   function loading() { lastHtml = ''; el('chatList').innerHTML = '<div class="muted">' + esc(t('chat.loading')) + '</div>'; }
@@ -60,6 +60,8 @@ var zChat = (function () {
     ms.forEach(function (m) {
       var c = String(m.content || '');
       if (m.role === 'user' && zRoomText.host(c)) { out.push({ k: 'sys', body: c }); return; }
+      var w = m.role === 'user' ? zRoomText.read(m) : null;
+      if (w && w.id) { out.push({ k: 'msg', m: { role: w.from || 'user', content: w.body, timestamp: m.timestamp } }); return; } // a letter typed in: its words, under the name of who wrote it
       c.split(/\n(?=\[tool_use:|\[tool_result\])/).forEach(function (seg) {
         var mu = seg.match(/^\[tool_use:([^\]]*)\]\s*([\s\S]*)$/);
         if (mu) { out.push({ k: 'use', name: mu[1], body: mu[2] }); return; }
@@ -92,11 +94,12 @@ var zChat = (function () {
     var tsOf = function (m) { return Date.parse(m.timestamp || '') || 0; };
     var first = ms.length ? tsOf(ms[0]) : 0, last = ms.length ? tsOf(ms[ms.length - 1]) : 0;
     // What was written to THIS session from the chat lives in the GM with it (its mail:to:<session> thread, user
-    // 2026-11-20): the same on every machine and on the phone. A letter is not a prompt, so the session's record never
-    // holds it as one: the ones inside the shown stretch take their place by time; the ones after its last message wait
-    // at the end, marked so. A line just sent shows at once (pending) until the GM's copy comes back.
-    var stored = ((s && s.letters) || []).map(function (x) { return { body: x.body, sentAt: x.timestamp }; });
-    pending = pending.filter(function (p) { return p.session === (s && s.sessionId) && !stored.some(function (x) { return x.body === p.body; }); });
+    // 2026-11-20): the same on every machine and on the phone. The ones inside the shown stretch take their place by time,
+    // once: the session's record holds a letter too when it was typed in. The ones after its last message wait at the end,
+    // marked so. A line just sent shows at once (pending) until the GM's copy comes back.
+    var stored = ((s && s.letters) || []).map(function (x) { return { id: x.id, body: x.body, sentAt: x.timestamp }; });
+    ms = ms.filter(function (m) { var w = m.role === 'user' ? zRoomText.read(m) : null; return !(w && w.id && !w.from && stored.some(function (x) { return x.id === w.id || x.body.trim() === w.body; })); });
+    pending = pending.filter(function (p) { return p.session === (s ? s.sessionId : '') && !stored.some(function (x) { return x.body === p.body; }); });
     var mine = stored.concat(pending);
     var inline = mine.filter(function (x) { var t0 = Date.parse(x.sentAt); return t0 >= first && t0 <= last; });
     if (inline.length) {
@@ -129,7 +132,7 @@ var zChat = (function () {
       zGet('/approvals').catch(function () { return null; }),
     ]).then(function (r) {
       // no answer: keep what is on screen (the loading line, or the last thread) - an empty list is only an answer
-      if (!r[0]) return;
+      if (!r[0] || !r[0].sessions) return;
       list = r[0].sessions || [];
       if (!sess || !cur()) sess = list.length ? list[0].sessionId : null;
       drawSessions();
@@ -160,24 +163,23 @@ var zChat = (function () {
 
   var box = zPasteBox('chatIn');
   function send() {
-    var text = box.text();
-    var c = cur();
-    if (!text || !c) return;
+    var text = box.text(), c = cur(), id = c ? c.sessionId : '';
+    if (!text || !list) return;
     box.put('');
-    // into THIS session: its machine and repo (the session's hooks wake it on the letter)
-    var host = c.host || '';
+    // into THIS session: its machine and repo; a repo with no session yet gets its first one (plan/45 §4a)
+    if (!c) zToast(t('rs.opening'));
     // shown the moment it is sent, with its "waiting" line (it used to appear only after the send and a full refresh
     // came back: 2-3 s on the phone); the next refresh replaces it with the machine's own copy
-    var line = { body: text, sentAt: new Date().toISOString(), session: c.sessionId };
+    var line = { body: text, sentAt: new Date().toISOString(), session: id };
     pending.push(line);
-    if (thread) drawThread(thread);
-    zSay('/mail/send?to=' + encodeURIComponent(host + '/' + repo) + '&session=' + encodeURIComponent(c.sessionId), text)
+    if (thread || !c) drawThread(thread);
+    zSay('/mail/send?to=' + encodeURIComponent((c ? c.host || '' : '-') + '/' + repo) + '&session=' + encodeURIComponent(id) + (c ? '' : '&open=first'), text)
       .catch(function () { return { ok: false }; })
       .then(function (r) {
         if (!r.ok) {
           pending = pending.filter(function (x) { return x !== line; });
-          if (!el('chatIn').value) box.put(text); // a line that did not go is given back, not lost
-          zToast(t('rm.fail').replace('{n}', repo) + (r.error ? ': ' + r.error : ''), 'warn');
+          box.put([text, box.text()].filter(Boolean).join('\n')); // a line that did not go is given back, before what was written since
+          zToast(t({ ram: 'rs.ram', window: 'rm.w_win' }[r.why] || (c ? 'rm.fail' : 'rs.fail')).replace('{n}', repo) + (r.error ? ': ' + r.error : ''), 'warn');
         }
         lastSig = ''; refresh();
       });
@@ -205,7 +207,7 @@ var zChat = (function () {
       clearInterval(timer);
       timer = null;
       var r = repoOf(typeof curProjRoot === 'string' ? curProjRoot : '');
-      if (r !== repo) { repo = r; sess = null; list = []; thread = null; lastSig = ''; el('chatList').dataset.seen = ''; loading(); }
+      if (r !== repo) { repo = r; sess = null; list = null; thread = null; lastSig = ''; el('chatList').dataset.seen = ''; loading(); }
       if (!on || !repo) return;
       refresh();
       timer = setInterval(function () {

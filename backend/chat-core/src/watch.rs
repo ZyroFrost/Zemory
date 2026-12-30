@@ -11,7 +11,8 @@ const BLIND: Duration = Duration::from_secs(30); // a console that cannot be rea
 /// The register, the hidden sessions and the lines on their way are asked for this often, and at once when something stirs. Asked on every round
 /// of a talk on screen they were most of what this program cost.
 const LISTS: Duration = Duration::from_millis(500);
-struct Seat { live: Live, next: Instant, screen: Value, odd: Option<Instant>, asleep: bool }
+/// `hand`: our own hand was in the box when `screen` was seen, so what stood there says nothing of the box now.
+struct Seat { live: Live, next: Instant, screen: Value, odd: Option<Instant>, asleep: bool, hand: bool }
 
 /// What the page gets of one session: the register's words and the screen's, in one piece.
 fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: bool) -> Value {
@@ -20,7 +21,7 @@ fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: bool) -> Value {
         "session": l.session, "pid": l.pid, "repo": l.repo(), "cwd": l.cwd, "name": l.name, "state": state, "can": !s["box"].is_null(), "own": own, "shown": s["shown"], "since": l.since,
         "work": s["work"], "mode": s["mode"],
         "ask": if tuning { &Value::Null } else { &s["ask"] }, "raw": if tuning { &Value::Null } else { &s["raw"] }, // a table our own hand opened
-        "draft": if typing { &Value::Null } else { &s["draft"] }, // our own hand is in the box
+        "draft": if typing || s["more"].as_u64() > Some(0) { &Value::Null } else { &s["draft"] }, // our own hand is in the box, or it shows a part of a long text alone
     })
 }
 
@@ -55,14 +56,17 @@ pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicU64>) {
         for l in lives.iter().filter(|l| l.cli) {
             let (ours, read) = (own.iter().any(|(p, _)| *p == l.pid), t.hub.is_read(&l.session));
             if !page && !ours { continue; }
-            let seat = seats.entry(l.session.clone()).or_insert_with(|| Seat { live: l.clone(), next: now, screen: Value::Null, odd: None, asleep: false });
+            let seat = seats.entry(l.session.clone()).or_insert_with(|| Seat { live: l.clone(), next: now, screen: Value::Null, odd: None, asleep: false, hand: false });
             if read {
                 if !tails.contains_key(&l.session) && let Some(f) = record::file_of(&t.home, &l.cwd, &l.session) { tails.insert(l.session.clone(), Tail::new(f)); }
                 if let Some(x) = tails.get_mut(&l.session) { t.hub.messages(&l.session, x.read()); }
             }
             // a talk that comes on screen is looked at now, whatever its beat was
             let pace = Duration::from_millis(match (read, seat.screen["busy"] == true) { (true, true) => 80, (true, false) => 200, _ if page => 1000, _ => 5000 });
-            if seat.next <= now || (read && seat.next > now + pace) {
+            let hand = || t.typing.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
+            let typing = hand();
+            // a line just sent was told as words left in the box in 4 of 24 (30/12), and the page took it for given back
+            if (seat.hand && !typing) || seat.next <= now || (read && seat.next > now + pace) {
                 match t.eye.ask(json!({ "op": "look", "pid": l.pid, "again": stale.remove(&l.pid) })) {
                     Ok(v) if v["same"] == true && !seat.screen.is_null() => seat.next = now + pace,
                     Ok(v) if v["same"] == true => seat.next = now, // seen before this seat was taken: asked whole below
@@ -72,11 +76,11 @@ pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicU64>) {
                     Err(_) => { seat.screen = Value::Null; seat.next = now + BLIND; }
                 }
                 if seat.screen.is_null() && seat.next == now { seat.screen = t.eye.look(l.pid).unwrap_or(Value::Null); seat.next = now + pace; }
+                seat.hand = typing || hand();
             }
             seat.live = l.clone();
-            let typing = t.typing.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
             let tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
-            t.hub.view(&l.session, view(l, &seat.screen, ours, typing, tuning));
+            t.hub.view(&l.session, view(l, &seat.screen, ours, seat.hand || hand(), tuning));
             next = next.min(seat.next).min(now + if read { pace } else { Duration::from_secs(1) });
         }
         if page { t.hub.round(); }

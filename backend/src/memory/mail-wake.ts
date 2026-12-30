@@ -7,13 +7,14 @@
 // Since 30/12 the app types a letter into its session itself (jobs/mail-type.ts); the waiter brings only what nobody could type (late).
 // deadRuns: the other hidden watch - a run that died with its session is told to the next one.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { getChatLive } from "../config/settings.js";
 import { findProjectRoot } from "../core/config.js";
 import { harnessState } from "../core/harness-home.js";
 import { claimRunEvent } from "../jobs/run-watch.js";
-import { sessionDir, type InboxRow } from "./mail.js";
+import { repoKey, sessionDir, waitersDir, type InboxRow } from "./mail.js";
+import { listPeers } from "./send-guard.js";
 import { reviveDaemon } from "../platform/daemon-revive.js";
 import { toLocalPath } from "../util/hostpath.js";
 
@@ -21,8 +22,24 @@ export const MAIL_WAKE = "zemory hook mail-wake";
 
 /** Does the app type letters into their session here? Not on another system, nor with the Chat page switched off. */
 export const typesLetters = (): boolean => process.platform === "win32" && getChatLive();
-/** Nobody typed this letter in all that time (a chat of VS Code takes no line, the app is not running): the hooks and the waiter of its session bring it. */
-export const late = (r: InboxRow): boolean => !typesLetters() || Date.now() - Date.parse(r.receivedAt) > 20_000;
+/** A mark on disk that counts for `ms`: what the app and the processes beside it (a hook, a waiter, a zemory ask) tell each other. One that cannot be written
+ *  costs a letter that comes twice, no more. */
+const markOf = (name: string): string => join(dirname(waitersDir()), "marks", name);
+const fresh = (name: string, ms: number): boolean => { try { return Date.now() - statSync(markOf(name)).mtimeMs < ms; } catch { return false; } };
+function mark(name: string, on = true): void {
+  try { if (on) { mkdirSync(dirname(markOf(name)), { recursive: true }); writeFileSync(markOf(name), ""); } else rmSync(markOf(name), { force: true }); } catch { /* as said above */ }
+}
+
+/** The app has this letter under its hands from now on, or no more. */
+export const handOn = (id: string, on: boolean): void => mark(id, on);
+/** Nobody typed this letter in all that time (a chat of VS Code takes no line, the app is not running): the hooks and the waiter of its session bring it.
+ *  One that is being typed is left to the app: a try takes 40 s at most. One that names another open session of the repo is that session's, never `reader`'s. */
+export const late = (r: InboxRow, reader: string): boolean => !typesLetters() || (Date.now() - Date.parse(r.receivedAt) > 20_000 && !fresh(r.env.id, 45_000) &&
+  !(r.env.to.title && listPeers().some((p) => p.title === r.env.to.title && p.sessionId !== reader && repoKey(p.repo) === repoKey(r.env.to.repo))));
+
+/** `zemory ask` waits in calls of 100 s: between two of them the person's answer is still left to it. */
+export const askRests = (repo: string): void => mark(`ask-${repoKey(repo)}`);
+export const askRested = (repo: string): boolean => fresh(`ask-${repoKey(repo)}`, 20_000);
 
 /** Is the hidden waiter wired in this settings file? Then nobody asks the agent to start a waiter of its own. */
 export function mailWakeInstalled(settingsPath: string): boolean {

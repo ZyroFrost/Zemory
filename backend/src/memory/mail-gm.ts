@@ -49,10 +49,10 @@ export function letterFromPerson(text: string): boolean {
   return from !== null && (repoKey(from[2]) === "user" || /^phone-/i.test(from[1]));
 }
 
-/** The person's own lines among the stored letters of a session's thread, as the chat shows them: the body, without the head of the letter. */
-export const personLetters = (stored: Array<{ content: string; uuid?: string | null; timestamp?: string | null }>): Array<{ body: string; timestamp: string | null }> => {
+/** The person's own lines among the stored letters of a session's thread, as the chat shows them: the letter's number, and its body without the head. */
+export const personLetters = (stored: Array<{ content: string; uuid?: string | null; timestamp?: string | null }>): Array<{ id: string; body: string; timestamp: string | null }> => {
   const typed = new Set(placesOf(stored).map((p) => p.client)); // sent from another machine and typed into the session there: its message stands in the talk itself
-  return stored.filter((m) => letterFromPerson(m.content) && !typed.has(String(m.uuid))).map((m) => ({ body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
+  return stored.filter((m) => letterFromPerson(m.content) && !typed.has(String(m.uuid))).map((m) => ({ id: String(m.uuid ?? ""), body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
 };
 
 /** Where the person typed one message of a session (plan/45 §7a): `from` = `page` or `phone:<name>`, `by` = the machine that took it, `on` = the one that holds

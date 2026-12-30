@@ -24,6 +24,8 @@ impl Keep {
         if since() == 0 { db.rows(&format!("PRAGMA user_version = {}", now_ms() / 1000), &[])?; }
         let placed = since() * 1000;
         db.rows("DELETE FROM outbox WHERE CAST(at AS INTEGER) < CAST(? AS INTEGER)", &[&(now_ms() - 7 * 86_400_000).to_string()])?;
+        // a line a program before this one left half way is given up after ten minutes (half_way): its mark may be used again
+        db.rows("UPDATE outbox SET state = 'back' WHERE state IN ('new', 'typing') AND CAST(at AS INTEGER) <= CAST(? AS INTEGER)", &[&(now_ms() - 600_000).to_string()])?;
         Ok(Keep { db, placed })
     }
     pub fn hold(&self, pid: u32, cwd: &str) {
@@ -40,6 +42,12 @@ impl Keep {
         }
         out
     }
+    /// Those of them that were opened in this folder.
+    pub fn own_in(&self, cwd: &str) -> Vec<u32> {
+        let (own, at) = (self.own(), |s: &str| s.replace('/', "\\").trim_end_matches('\\').to_lowercase());
+        let rows = self.db.rows("SELECT pid, cwd FROM own", &[]).unwrap_or_default();
+        rows.iter().filter(|r| at(&r[1]) == at(cwd)).filter_map(|r| r[0].parse().ok()).filter(|p| own.iter().any(|(o, _)| o == p)).collect()
+    }
     fn lines(&self, tail: &str, values: &[&str]) -> Vec<Line> {
         let rows = self.db.rows(&format!("SELECT client, session, text, state, open, at, place, uuid FROM outbox {tail}"), values).unwrap_or_default();
         rows.into_iter().map(|r| {
@@ -55,8 +63,11 @@ impl Keep {
     }
     /// The lines that wait for room, oldest first.
     pub fn waiting(&self) -> Vec<Line> { self.lines("WHERE state = 'ram' ORDER BY CAST(at AS INTEGER)", &[]) }
-    /// The same for the page.
-    pub fn waits(&self) -> Value { json!(self.waiting().iter().map(|l| json!({ "client": l.client, "session": l.session, "text": l.text, "at": l.at })).collect::<Vec<_>>()) }
+    /// The same for the page, with the lines of the last ten minutes no record holds yet: a page opened anew shows them on their way too.
+    pub fn waits(&self) -> Value {
+        let typed = self.missing().into_iter().filter(|l| l.at + 600_000 > now_ms() && !l.text.starts_with('/')); // a command becomes no message
+        json!(self.waiting().into_iter().chain(typed).map(|l| json!({ "client": l.client, "session": l.session, "text": l.text, "at": l.at, "ram": l.state == "ram" })).collect::<Vec<_>>())
+    }
     pub fn state(&self, client: &str) -> String { self.lines("WHERE client = ?", &[client]).pop().map(|l| l.state).unwrap_or_default() }
     pub fn mark(&self, client: &str, state: &str) { let _ = self.db.rows("UPDATE outbox SET state = ? WHERE client = ?", &[state, client]); }
     /// A new session took the line.

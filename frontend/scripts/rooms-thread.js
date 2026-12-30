@@ -20,13 +20,13 @@ var zThread = (function () {
     var out = [], open = [], slips = {}, got, end, from, to, own;
     if (!c || !c.session) return out;
     got = (c.thread && c.thread.messages) || [];
-    own = ((c.thread && c.thread.letters) || []).map(function (l) { return flat(zRoomText.plain(l.body)); }); // these have their row below, also once they are typed in
+    own = ((c.thread && c.thread.letters) || []).reduce(function (o, l) { return o.concat(l.id, flat(zRoomText.plain(l.body))); }, []); // these have their row below, also once they are typed in
     ((c.thread && c.thread.places) || []).forEach(function (p) { slips[p.placed] = p; });
     got = got.concat(zLive.since(c.session.sessionId, got));
     end = got.reduce(function (n, m) { return Math.max(n, time(m.timestamp)); }, time(c.session.endedAt));
     got.forEach(function (m) {
       var w = zRoomText.read(m);
-      if (w && (w.body || (m.atts && m.atts.length)) && !(w.id && !w.from && own.indexOf(flat(w.body)) >= 0)) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, id: w.id, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, place: m.role === 'user' && !w.from ? placeOf(m, c, slips) : undefined });
+      if (w && (w.body || (m.atts && m.atts.length)) && !(w.id && !w.from && (own.indexOf(w.id) >= 0 || own.indexOf(flat(w.body)) >= 0))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, id: w.id, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, place: m.role !== 'user' || w.from ? undefined : w.id ? { from: 'letter' } : placeOf(m, c, slips) });
       var u = zRoomText.tools(m);
       if (u && u.calls) out.push({ repo: repo, role: 'steps', body: '', at: m.timestamp, steps: u.calls.map(function (s, i) { s.key = repo + m.timestamp + i; steps[s.key] = s; open.push(s); return s; }) });
       else if (u && open.length) open.shift().out = u.out; // the results come in the order of the calls
@@ -47,7 +47,7 @@ var zThread = (function () {
    *  has no such mark and is known by its words. */
   function arrived(p, all) {
     var l = zLive.landed(p.client);
-    if (l) return Date.now() - l.at > 60000 || all.some(function (x) { return x.uuid === l.uuid; }); // a long talk may not show its row any more
+    if (l) return Date.now() - l.seen > 60000 || all.some(function (x) { return x.uuid === l.uuid; }); // a long talk may not show its row any more
     return p.letter && all.some(function (x) { return x.repo === p.repo && x.role === 'user' && flat(x.body) === flat(p.body) && time(x.at) >= time(p.at) - 60000; });
   }
   /** The rows of a room: `cache` = repo -> { session, thread, mail }, `mine` = the lines on their way, which leave that list once the record has them. */
@@ -55,7 +55,7 @@ var zThread = (function () {
     var all = [], out = [], ids = {};
     members.forEach(function (m) { all = all.concat(lines(m, cache[m])); });
     for (var i = mine.length - 1; i >= 0; i--) if (arrived(mine[i], all)) mine.splice(i, 1);
-    all = all.concat(mine.filter(function (p) { return members.indexOf(p.repo) >= 0; }).map(function (p) { return Object.assign({}, p, { wait: p.wait === 'rm.ram' ? t(p.wait) : waits(cache[p.repo]) }); }));
+    all = all.concat(mine.filter(function (p) { return members.indexOf(p.repo) >= 0; }).map(function (p) { return Object.assign({}, p, { wait: p.typed ? '' : p.wait === 'rm.ram' ? t(p.wait) : waits(cache[p.repo]) }); }));
     all.sort(function (a, b) { return time(a.at) - time(b.at); });
     all.forEach(function (x) {
       if (x.id) { if (ids[x.id]) return; ids[x.id] = 1; } // a letter between two members of the room is shown once

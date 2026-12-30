@@ -240,12 +240,12 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   // A door that opens on the person's complaint opened late: the call or request it should have caught came before. The
   // agent finds that case in its own recent turns and the door learns it on HS in one step (plan/38 §9). Only the person's
   // own words: a message from another session quotes a miss that happened there, not in this session's turns.
-  const complaint = !/^\s*<cross-session-message\b/i.test(prompt) && promptMatches(COMPLAINT, prompt);
+  const peer = /^\s*<cross-session-message\b/i.test(prompt), complaint = !peer && promptMatches(COMPLAINT, prompt);
   const late: string[] = [];
   for (const g of gates) {
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
     const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
-    if (fire && (g.part ? !/^\s*<cross-session-message\b/i.test(prompt) : once(g.kind))) out.push(g.part ? doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "") : g.text); // a law every time, never on another session's message (the doors learned the person's words); a skill once a session
+    if (fire && !peer && (g.part || once(g.kind))) out.push(g.part ? doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "") : g.text); // a law every time, a skill once a session; neither on another session's message (the doors learned the person's words, and the one reminder is for theirs)
     if (fire && complaint && once(`learn-${g.kind}`)) late.push(g.part ?? g.kind);
   }
   // one line for every door that opened late, not one per door (30/11: nine lines on one long message)
@@ -735,7 +735,7 @@ export function mailNotice(payload: any): string {
   const sid = String(payload?.session_id ?? payload?.transcript_path ?? "");
   if (!cwd || !sid) return "";
   const here = toLocalPath(sessionDir(sid, cwd));
-  const rows = unreadFor(repoKey(findProjectRoot(here) ?? here)).filter(late); // the others are being typed into their session (jobs/mail-type.ts)
+  const rows = unreadFor(repoKey(findProjectRoot(here) ?? here)).filter((r) => late(r, sid)); // the others are being typed into their session (jobs/mail-type.ts)
   if (!rows.length) return "";
   const ledger = join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.mail`);
   let told: string[];

@@ -7,6 +7,7 @@
 import { basename } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { landedSince, markRead, registerWaiter, type InboxRow } from "../memory/mail.js";
+import { askRests } from "../memory/mail-wake.js";
 import { tellPerson } from "../modules/agents/notify.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
@@ -62,6 +63,7 @@ export async function cmdAsk(args: string[]): Promise<void> {
     await new Promise((r) => setTimeout(r, Math.min(POLL_MS, Math.max(0, until - Date.now()))));
   }
   if (Date.now() < closes) {
+    askRests(repo);
     console.log(`zemory ask - no answer yet; go on waiting with: zemory ask --wait ${sent.id}@${sent.sentAt}${flagValue(args, "--timeout") ? ` --timeout ${timeoutS}` : ""}`);
     process.exitCode = 3;
     return;

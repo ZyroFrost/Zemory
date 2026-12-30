@@ -15,11 +15,15 @@ fn pane(rows: Vec<Vec<win::Cell>>, cur: (i16, i16)) -> Pane {
     Pane { width, rows: rows.iter().map(text).collect(), cur }
 }
 
+/// What the eye says when a question came up under its hands: the rest of the text would have answered it.
+pub const ASKS: &str = "asking";
+
 fn answer(q: &Value, last: &mut HashMap<u32, u64>) -> Result<Value, String> {
     let pid = q["pid"].as_u64().unwrap_or(0) as u32;
     let console = win::Console::of(pid)?;
     match q["op"].as_str().unwrap_or("") {
         "look" => {
+            let unread = if q["fresh"] == json!(true) { console.unread() } else { 0 }; // before the screen: what is read later is drawn later
             let (rows, cur) = console.screen()?;
             let shown = console.window(None);
             drop(console);
@@ -30,6 +34,7 @@ fn answer(q: &Value, last: &mut HashMap<u32, u64>) -> Result<Value, String> {
             let p = pane(rows, cur);
             let mut v = screen::read(&p);
             v["shown"] = json!(shown);
+            v["unread"] = json!(unread);
             if q["rows"] == json!(true) { v["rows"] = json!(p.rows); }
             Ok(v)
         }
@@ -37,7 +42,9 @@ fn answer(q: &Value, last: &mut HashMap<u32, u64>) -> Result<Value, String> {
             let mut keys = vec![];
             if let Some(t) = q["text"].as_str() { keys.extend(t.encode_utf16().flat_map(|c| win::key(c, 0))); }
             if let Some(vk) = q["vk"].as_u64() { keys.extend(win::key(q["ch"].as_u64().unwrap_or(0) as u16, vk as u16)); }
-            console.press(&keys)?;
+            if q["boxed"] == json!(true) && !console.screen().is_ok_and(|(rows, cur)| screen::read(&pane(rows, cur))["box"] == true) { return Err(ASKS.into()); }
+            let asks = || console.screen().is_ok_and(|(rows, cur)| !screen::read(&pane(rows, cur))["ask"].is_null());
+            console.press(&keys, || !(asks() && { std::thread::sleep(Duration::from_millis(60)); asks() })).map_err(|e| e.unwrap_or(ASKS.into()))?;
             Ok(json!({}))
         }
         "window" => Ok(json!({ "shown": console.window(q["show"].as_bool()) })),
@@ -75,12 +82,13 @@ impl Eye {
     }
     /// One question. A look is asked again through a new eye when the old one died; keys never are, for nobody knows how many arrived.
     pub fn ask(&self, q: Value) -> Result<Value, String> {
+        let ms = (4000 + q["text"].as_str().map_or(0, |t| t.len() as u64 * 8)).min(30_000); // a session at work takes a long text slowly
         let mut held = self.line.lock().unwrap_or_else(|e| e.into_inner());
         for turn in 0..2 {
             if held.is_none() { *held = Some(Eye::open()?); }
             let line = held.as_mut().ok_or("eye")?;
             let sent = line.child.stdin.as_mut().is_some_and(|i| writeln!(i, "{q}").and_then(|_| i.flush()).is_ok());
-            if let Some(a) = sent.then(|| line.heard.recv_timeout(Duration::from_secs(4)).ok()).flatten() {
+            if let Some(a) = sent.then(|| line.heard.recv_timeout(Duration::from_millis(ms)).ok()).flatten() {
                 let v: Value = serde_json::from_str(&a).map_err(|e| e.to_string())?;
                 return match v["err"].as_str() { Some(e) => Err(e.to_string()), None => Ok(v) };
             }
@@ -93,5 +101,7 @@ impl Eye {
     }
     pub fn look(&self, pid: u32) -> Result<Value, String> { self.ask(json!({ "op": "look", "pid": pid, "fresh": true })) }
     pub fn text(&self, pid: u32, text: &str) -> Result<(), String> { self.ask(json!({ "op": "keys", "pid": pid, "text": text })).map(|_| ()) }
+    /// Enter for the words in the box; Err(ASKS) when there is no box any more: a question that came up this moment is not answered by it.
+    pub fn enter(&self, pid: u32) -> Result<(), String> { self.ask(json!({ "op": "keys", "pid": pid, "vk": 13, "ch": 13, "boxed": true })).map(|_| ()) }
     pub fn key(&self, pid: u32, vk: u16, ch: u16) -> Result<(), String> { self.ask(json!({ "op": "keys", "pid": pid, "vk": vk, "ch": ch })).map(|_| ()) }
 }

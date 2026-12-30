@@ -9,10 +9,10 @@ const BACK: u64 = 8 * 1024 * 1024; // how far a record is read back for a line s
 
 /// A text by its letters and digits alone: a screen breaks lines and drops spaces where it likes.
 pub(crate) fn letters(s: &str) -> String { s.chars().filter(|c| c.is_alphanumeric()).collect() }
-/// Without the marks Claude Code and the page put around pasted words.
+/// Without the marks Claude Code and the page put around pasted words. Those of the page stand in the record with a backslash after their `<`.
 fn bare(s: &str) -> String {
     let (mut out, mut rest) = (String::new(), s);
-    while let Some(i) = ["<pasted_content", "</pasted_content"].iter().filter_map(|k| rest.find(k)).min() {
+    while let Some(i) = ["<pasted_content", "</pasted_content", "<\\pasted_content", "<\\/pasted_content"].iter().filter_map(|k| rest.find(k)).min() {
         let Some(end) = rest[i..].find('>') else { break };
         out.push_str(&rest[..i]);
         rest = &rest[i + end + 1..];
@@ -47,7 +47,7 @@ impl Land {
     /// Is a line still looked for? Then every round looks.
     pub fn waits(&self) -> bool { !self.tails.is_empty() }
     pub fn round(&mut self, home: &Path, keep: &Keep, hub: &Hub) {
-        let want = keep.missing();
+        let (want, mut found) = (keep.missing(), false);
         self.tails.retain(|s, _| want.iter().any(|l| l.session == *s));
         for l in &want {
             if self.tails.contains_key(&l.session) { continue; }
@@ -61,9 +61,11 @@ impl Land {
             let mut taken = keep.landed().into_iter().filter(|l| l.session == *s).map(|l| l.uuid).collect();
             for (client, uuid) in pair(&lines, &msgs, &mut taken) {
                 keep.land(&client, &uuid);
+                found = true;
                 if let Some(l) = lines.iter().find(|l| l.client == client) { hub.landed(told(l, &uuid)); }
             }
         }
+        if found { hub.waits(keep.waits()); }
     }
 }
 
@@ -89,7 +91,7 @@ mod tests {
         land.round(&dir, &keep, &hub);
         assert_eq!(keep.landed().iter().map(|l| (l.client.as_str(), l.uuid.as_str())).collect::<Vec<_>>(), [("one", "a")]);
         // the second one waited its turn while the agent worked: it lands later and is found then
-        let late = row("b", "2099-01-01T00:00:09.000Z", "<pasted_content id=\"1\">\ngo on\n</pasted_content id=\"1\">");
+        let late = row("b", "2099-01-01T00:00:09.000Z", "<\\pasted_content>\ngo on\n<\\/pasted_content>");
         std::fs::write(record.join("s.jsonl"), first + &late).unwrap();
         land.round(&dir, &keep, &hub);
         assert_eq!(keep.landed().iter().map(|l| (l.client.as_str(), l.uuid.as_str())).collect::<Vec<_>>(), [("one", "a"), ("two", "b")]);

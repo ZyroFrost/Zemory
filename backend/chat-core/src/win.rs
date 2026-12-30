@@ -1,6 +1,6 @@
 //! The Windows calls the chat needs, declared by hand: the console of a session (read its screen, type into it, show its window), the
 //! processes of this machine, and the one event that lets a new zemory-chat take the place of the old one.
-use std::{ffi::c_void, os::windows::ffi::OsStrExt, ptr::{null, null_mut}, thread::sleep, time::Duration};
+use std::{ffi::c_void, os::windows::ffi::OsStrExt, ptr::{null, null_mut}, thread::sleep, time::{Duration, Instant}};
 
 pub type Handle = *mut c_void;
 #[repr(C)] #[derive(Clone, Copy, Default)] pub struct Coord { pub x: i16, pub y: i16 }
@@ -76,25 +76,32 @@ impl Console {
         unsafe { CloseHandle(h) };
         out
     }
+    /// How many keys the program has not read yet.
+    pub fn unread(&self) -> u32 {
+        let mut n = 0;
+        if let Ok(h) = self.file("CONIN$") { unsafe { GetNumberOfConsoleInputEvents(h, &mut n); CloseHandle(h); } }
+        n
+    }
     /// Presses keys at the pace of a person: the next 128 characters go in once the program has read the ones before. Claude Code takes a
-    /// long run read at one go for a paste, and words marked as pasted do not count as the person's own.
-    pub fn press(&self, keys: &[Key]) -> Result<(), String> {
+    /// long run read at one go for a paste, and words marked as pasted do not count as the person's own. `on` is asked before each further part;
+    /// a no ends it there: Err(None).
+    pub fn press(&self, keys: &[Key], on: impl Fn() -> bool) -> Result<(), Option<String>> {
         let h = self.file("CONIN$")?;
         let mut done = 0;
         for part in keys.chunks(256) {
             let (mut n, mut left) = (0, 0);
             if done > 0 {
-                for _ in 0..500 {
-                    if unsafe { GetNumberOfConsoleInputEvents(h, &mut left) } == 0 || left == 0 { break; }
-                    sleep(Duration::from_millis(2));
-                }
+                let end = Instant::now() + Duration::from_secs(5); // a session at work may stand still for a moment
+                while unsafe { GetNumberOfConsoleInputEvents(h, &mut left) } != 0 && left > 0 && Instant::now() < end { sleep(Duration::from_millis(2)); }
+                if left > 0 { break; }
                 sleep(Duration::from_millis(10));
+                if !on() { unsafe { CloseHandle(h) }; return Err(None); }
             }
             if unsafe { WriteConsoleInputW(h, part.as_ptr(), part.len() as u32, &mut n) } == 0 { break; }
             done += n as usize;
         }
         unsafe { CloseHandle(h) };
-        if done == keys.len() { Ok(()) } else { Err(format!("typed {done} of {} keys", keys.len())) }
+        if done == keys.len() { Ok(()) } else { Err(Some(format!("typed {done} of {} keys", keys.len()))) }
     }
     /// Shows or hides the window of this console; the answer is whether it is on screen now.
     pub fn window(&self, show: Option<bool>) -> bool {

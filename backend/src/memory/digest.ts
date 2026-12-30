@@ -54,7 +54,7 @@ const PATH_RE = /(?:[A-Za-z]:\\[\w .%\\/-]{3,}|(?<![\w])\/(?:[\w.-]+\/){2,}[\w.-
 
 // Lines that are NOT natural language (agent tool calls / tool output / host
 // notices) — excluded from tasks & decisions so the digest stays human-readable.
-const NON_NL = /^\s*(\[tool[_ ]result|\[tool[_ ]use|\[Request interrupted|\[No response)/i;
+const NON_NL = /^\s*(\[tool[_ ]result|\[tool[_ ]use|\[Request interrupted|\[No response|<cross-session-message\b)/i;
 const TOOL_RESULT = /^\s*\[tool[_ ]result/i;
 
 function clip(s: string, n = 180): string {

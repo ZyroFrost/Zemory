@@ -2852,7 +2852,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const session = (u.searchParams.get("session") ?? "").trim().slice(0, 128);
       const to = session ? { ...parsed, session } : parsed;
       // a session at a console of this machine gets the line typed into it (plan/45 §6c); anything else is a letter
-      const live = session && sameHost(to.host, hostname()) ? await (await import("./modules/chat/routes.js")).sendInto(session, body, u.searchParams, placeOf(req.headers)) : null;
+      const live = sameHost(to.host, hostname()) || u.searchParams.get("open") === "first" ? await (await import("./modules/chat/routes.js")).sendInto(session, body, u.searchParams, placeOf(req.headers), to.repo) : null;
       if (live) return json(res, live);
       try {
         const o = { to, body, from: { repo: "user" }, id: u.searchParams.get("client")?.slice(0, 64) };

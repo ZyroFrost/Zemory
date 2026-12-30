@@ -9,8 +9,9 @@ var zRoomText = (function () {
   function host(c) { return SYS.test(String(c || '')); }
   var PEER = /<cross-session-message\b([^>]*)>\n?([\s\S]*?)(?:<\/cross-session-message>|$)/;
   var CUT = /\n(?=\[tool_use:|\[tool_result\])/;
-  /** A message without the marks around what the person pasted (zPasteBox, and the terminal's own): they are for the agent, not for reading. */
-  function plain(s) { return String(s || '').replace(/<\/?pasted_content[^>]*>/g, ''); }
+  /** A message without the marks around what the person pasted (zPasteBox, and the terminal's own): they are for the agent, not for reading. Claude Code
+   *  writes those that were typed with a backslash after the "<". */
+  function plain(s) { return String(s || '').replace(/<\\?\/?pasted_content[^>]*>/g, ''); }
 
   /** The files sent with a line (kept by /chat/attach, named in it as @path) apart from its words: { text, files: [{ path, name, pic }] }. */
   function sent(s) {
@@ -21,8 +22,8 @@ var zRoomText = (function () {
   /** A letter typed into a session (backend memory/mail-text.ts), without the lines round its words: { id, from, body }; `from` is null for one the
    *  person wrote themselves. Null for anything else. */
   function typed(tag, s) {
-    var m = /^── mail ([\w-]+)\n[\s\S]*?\n\n((?: {3}.*(?:\n|$)|\n)*)/m.exec(s), end = (/from="([^"]*)"/.exec(tag) || ['', ''])[1].split('/');
-    return m && { id: m[1], from: person({ host: end[0], repo: end[1] }) ? null : end[2] || end[1] || '?', body: m[2].replace(/^ {3}/gm, '') };
+    var m = /^── mail ([\w-]+)\n[\s\S]*?\n\n((?: {3}[^\n]*(?:\n|$)|\n)*)/m.exec(s), end = (/from="([^"]*)"/.exec(tag) || ['', ''])[1].split('/');
+    return m && { id: m[1], from: person({ host: end[0], repo: end[1] }) ? null : end.slice(2).join('/') || end[1] || '?', body: m[2].replace(/^ {3}/gm, '') };
   }
 
   /** One stored message as { from, body, steps }: `from` = the session that sent it (null = the person or the agent itself),

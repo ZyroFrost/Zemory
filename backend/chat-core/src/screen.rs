@@ -117,23 +117,30 @@ fn below(list: &[(bool, String)], row: &str) -> bool {
     list[at..].iter().take_while(|(_, r)| !r.trim().is_empty()).any(|(on, _)| *on)
 }
 
-/// The words typed and not sent. The box is the last pair of lines across the screen with a prompt mark right under the upper one.
-fn draft(p: &Pane) -> Option<(usize, String)> {
-    let rules: Vec<usize> = (0..p.rows.len()).filter(|i| rule(&p.rows[*i])).collect();
+/// How many rows of a long text the box does not show: it shows ten, and says "─── ↑ 15 more ───" in the line above them, "↓" in the one under them.
+fn hidden(rule: &str, way: char) -> u64 { rule.split_once(way).and_then(|(_, r)| r.trim_start().split_once(" more")?.0.parse().ok()).unwrap_or(0) }
+
+/// The words typed and not sent: the row of the box's upper line, what the box shows, how many rows it does not. The box is the last pair of lines across
+/// the screen with a prompt mark right under the upper one, or with rows hidden above it. They start in the first column; a line drawn in what was typed
+/// stands two further in.
+fn draft(p: &Pane) -> Option<(usize, String, u64)> {
+    let rules: Vec<usize> = (0..p.rows.len()).filter(|i| p.rows[*i].starts_with('─') && rule(&p.rows[*i])).collect();
     for w in rules.windows(2).rev() {
         let (top, end) = (w[0], w[1]);
+        let (over, more) = (hidden(&p.rows[top], '↑'), hidden(&p.rows[top], '↑') + hidden(&p.rows[end], '↓'));
         let Some(first) = p.rows.get(top + 1).filter(|_| end > top + 1).map(|r| r.trim_start()) else { continue };
-        let Some(mark) = first.chars().next().filter(|c| PROMPTS.contains(*c)) else { continue };
+        let mark = first.chars().next().unwrap_or(' '); // rows hidden above: the first one shown may be an empty one
+        if over == 0 && !PROMPTS.contains(mark) { continue; }
         // the cursor right after the mark: the box is empty and what stands there is a hint of the host
-        if end == top + 2 && p.cur.1 as usize == top + 1 && (p.cur.0 as usize) <= indent(&p.rows[top + 1]) + 2 { return Some((top, String::new())); }
-        let mut text = first[mark.len_utf8()..].trim_start_matches([' ', '\u{a0}']).to_string();
-        if mark == '!' { text.insert(0, '!'); }
+        if end == top + 2 && p.cur.1 as usize == top + 1 && (p.cur.0 as usize) <= indent(&p.rows[top + 1]) + 2 { return Some((top, String::new(), more)); }
+        let mut text = if over > 0 { first } else { first[mark.len_utf8()..].trim_start_matches([' ', '\u{a0}']) }.to_string();
+        if mark == '!' && over == 0 { text.insert(0, '!'); }
         for y in top + 2..end {
             let full = p.rows[y - 1].chars().count() + 4 > p.width; // the row above ran to the edge: one line, broken by the screen
             if !full { text.push('\n'); } else if !text.ends_with(' ') { text.push(' '); }
             text.push_str(p.rows[y].strip_prefix("  ").unwrap_or(&p.rows[y]));
         }
-        return Some((top, text.trim_end().to_string()));
+        return Some((top, text.trim_end().to_string(), more));
     }
     None
 }
@@ -147,18 +154,41 @@ fn mode(rows: &[String]) -> Option<String> {
     })
 }
 
-/// { busy, work, ask, box, draft, mode } and, for a screen that is neither at rest nor known, `raw`: its rows.
+/// { busy, work, ask, box, draft, more, mode } and, for a screen that is neither at rest nor known, `raw`: its rows.
 pub fn read(p: &Pane) -> Value {
     let typed = draft(p);
-    let under = typed.as_ref().and_then(|(top, _)| mode(&p.rows[*top..]));
+    let under = typed.as_ref().and_then(|(top, ..)| mode(&p.rows[*top..]));
     let foot = p.rows.iter().rev().filter(|r| !r.trim().is_empty()).take(5).any(|r| r.contains("esc to interrupt"));
-    let above = typed.as_ref().map_or(p.rows.len(), |(top, _)| *top);
+    let above = typed.as_ref().map_or(p.rows.len(), |(top, ..)| *top);
     let line = p.rows[above.saturating_sub(24)..above].iter().rev().find_map(|r| work(r));
     let busy = foot || line.as_ref().is_some_and(|w| !w["secs"].is_null());
     let ask = if typed.is_none() { ask(&p.rows, p.width) } else { None };
     let lost = typed.is_none() && ask.is_none() && !busy;
     json!({
-        "busy": busy, "work": if busy { line } else { None }, "ask": ask, "box": typed.is_some(), "draft": typed.map(|(_, t)| t).unwrap_or_default(),
+        "busy": busy, "work": if busy { line } else { None }, "ask": ask, "box": typed.is_some(), "more": typed.as_ref().map_or(0, |t| t.2), "draft": typed.map(|t| t.1).unwrap_or_default(),
         "mode": under, "raw": if lost { json!(p.rows) } else { Value::Null },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// A box of Claude Code as wide as the screen, with these rows in it and `over` more above them.
+    fn boxed(over: u64, rows: &[&str]) -> Value {
+        let top = if over > 0 { format!("{}─── ↑ {over} more ───", "─".repeat(60)) } else { "─".repeat(80) };
+        let mut all = vec!["● an answer".to_string(), String::new(), top];
+        all.extend(rows.iter().enumerate().map(|(i, r)| if i == 0 && over == 0 { format!("❯ {r}") } else if r.is_empty() { String::new() } else { format!("  {r}") }));
+        let cur = (4, all.len() as i16 - 1);
+        all.extend(["─".repeat(80), "  ⏵⏵ auto mode on (shift+tab to cycle)".to_string()]);
+        read(&Pane { width: 80, rows: all, cur })
+    }
+    /// 30/12: a letter of eight rows was typed, not found in the box and wiped, again and again: the first row shown was the empty one over its words.
+    #[test]
+    fn a_long_text_stands_in_the_box_whatever_its_first_row_shown_holds() {
+        let v = boxed(12, &["", "one", "two", "", "</end>"]);
+        assert_eq!((&v["box"], &v["more"], v["draft"].as_str().unwrap().trim_start()), (&json!(true), &json!(12), "one\ntwo\n\n</end>"));
+        let line = "─".repeat(24);
+        assert_eq!(boxed(0, &["look at", &line, "what is it"])["draft"], format!("look at\n{line}\nwhat is it"));
+        assert_eq!((&boxed(0, &["go on"])["draft"], &boxed(0, &["go on"])["more"]), (&json!("go on"), &json!(0)));
+    }
 }

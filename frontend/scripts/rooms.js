@@ -173,7 +173,7 @@ var zRooms = (function () {
     var mail = zGet('/mail/thread?repo=' + encodeURIComponent(repo)).then(function (m) { return (m && m.letters) || []; }).catch(function () { return old.mail || []; });
     // what a live session says comes from its record at once: the memory is read again now and then only
     if (live(repo) && old.tail === tail && !zSend.owes(repo) && Date.now() - old.read < REREAD) return mail.then(function (l) { old.mail = l; });
-    return zGet('/chat/sessions?repo=' + encodeURIComponent(repo)).then(function (r) {
+    return zGet('/chat/sessions?repo=' + encodeURIComponent(repo)).then(function (r) { if (!r.sessions) throw r; // no list is no answer
       var here = (r.sessions || []).filter(function (s) { return low(s.host) === low(r.host) && !s.run; }), names = mineOf(open, repo).map(function (x) { return x.name; });
       var find = function (f) { return here.filter(f)[0]; };
       if (cache[repo] !== was) return; // a session came to be shown meanwhile: the next look is its own
@@ -274,7 +274,7 @@ var zRooms = (function () {
     pick: function (repo, s) { chosen[repo] = s.sessionId; delete tails[repo]; cache[repo] = { session: s, thread: {}, mail: (cache[repo] || {}).mail }; draw(); refresh(); },
   });
   zSend.start({
-    live: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); }, members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
+    live: function () { var ms = room().members; return ms.length === 1 && live(ms[0]); }, members: function () { return room().members; }, session: session, known: function (m) { return !!cache[m]; }, nameOf: nameOf, draw: drawTalk, refresh: refresh,
     /** A line opened a new session: its talk takes the place of the closed one's. */
     moved: took,
   });

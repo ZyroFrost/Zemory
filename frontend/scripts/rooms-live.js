@@ -25,7 +25,7 @@ function zEye(far) {
     want.forEach(function (s) { from[s] = r.n; });
     (r.landed || []).forEach(function (l) { // `page@<machine>`: typed on the page of another machine
       var p = /^page@(.+)$/.exec(l.place);
-      landed[l.client] = l; places[l.uuid] = { from: p ? 'page' : l.place, by: p ? p[1] : r.host || host, on: r.host || host };
+      l.seen = Date.now(); landed[l.client] = l; places[l.uuid] = { from: p ? 'page' : l.place, by: p ? p[1] : r.host || host, on: r.host || host };
     });
     placed = r.placed || placed;
     at = r.n; waits = r.waits || []; host = r.host || host; on = true;
@@ -86,9 +86,9 @@ function zEye(far) {
       got.forEach(function (m) { has[m.role + m.timestamp] = 1; });
       return (said[session] || []).filter(function (m) { return !has[m.role + m.timestamp] && !(m.at < first); });
     },
-    /** The lines that wait for memory to open their session: { client, session, text, at }. */
+    /** The lines on their way: { client, session, text, at, ram }; `ram` = it waits for memory to open its session, else it went and no record holds it yet. */
     waits: function () { return waits; },
-    /** The message a line of a page became in its session, by the line's mark: { uuid, at }; nothing until it is found there. */
+    /** The message a line of a page became in its session, by the line's mark: { uuid, at, seen = when this page was told }; nothing until it is found there. */
     landed: function (client) { return landed[client]; },
     /** Where a message was typed, when it was typed on a page: { from, by, on }. */
     place: function (uuid) { return places[uuid]; },

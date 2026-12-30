@@ -7,8 +7,9 @@ import { closeSync, openSync, readFileSync, readSync, readdirSync, statSync } fr
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { daemonLog } from "../logging/daemon-log.js";
+import { clearPending } from "../memory/close-state.js";
 import { typedLetter } from "../memory/mail-text.js";
-import { typesLetters } from "../memory/mail-wake.js";
+import { askRested, handOn, typesLetters } from "../memory/mail-wake.js";
 import { inboxLetter, liveWaiters, mailDbPath, markRead, repoKey, unreadFor, type InboxRow, type MailEnvelope } from "../memory/mail.js";
 import { listPeers, type PeerSession } from "../memory/send-guard.js";
 import { transcriptOf } from "../memory/session-facts.js";
@@ -18,8 +19,8 @@ import { askChat } from "../modules/chat/core.js";
 const STALE_MS = 7 * 24 * 60 * 60_000;
 /** The next try after a refusal: a little later each time, five times this at most. */
 const AGAIN_MS = 3_000;
-/** The next try when the program that types is not there, and when the repo has no open session (one that opens is seen at once, stamp). */
-const NOBODY_MS = 30_000, NO_SESSION_MS = 5 * 60_000;
+/** The next try when the program that types is not there, and when the repo has no open session (NO_SESSION: one that opens ends that wait at once). */
+const NOBODY_MS = 30_000, NO_SESSION = "no session is open";
 /** A session nobody has spoken to is left to its first line for this long. */
 const OPENING_MS = 120_000;
 
@@ -49,9 +50,9 @@ function begun(p: PeerSession, now: number): boolean {
   } catch { return false; }
 }
 
-/** The person's answer to a question a running `zemory ask` waits for: that command hands it over. */
+/** The person's answer to a question a running `zemory ask` waits for, or one that rests between two of its calls: that command hands it over. */
 const asked = (env: MailEnvelope): boolean =>
-  (repoKey(env.from.repo) === "user" || /^phone-/i.test(env.from.host)) && liveWaiters().some((w) => w.kind === "ask" && w.repo === repoKey(env.to.repo));
+  (repoKey(env.from.repo) === "user" || /^phone-/i.test(env.from.host)) && (askRested(env.to.repo) || liveWaiters().some((w) => w.kind === "ask" && w.repo === repoKey(env.to.repo)));
 
 /** What the typing needs of the machine; a test gives one of its own. */
 export interface Hand {
@@ -59,42 +60,53 @@ export interface Hand {
   open: () => PeerSession[];
   begun: (p: PeerSession, now: number) => boolean;
   asked: (env: MailEnvelope) => boolean;
+  /** Does a /clear of `zemory next` wait for this session? A letter typed now would go to the talk that is about to be wiped, or hold the clear up. */
+  closing: (p: PeerSession) => boolean;
+  /** Told to the other processes: this letter is in the app's hands, or no more. */
+  hand: (id: string, on: boolean) => void;
   type: (line: { client: string; session: string; text: string }) => Promise<Record<string, unknown> | null>;
   took: (id: string) => void;
   log: (line: string) => void;
 }
-const HAND: Hand = {
-  rows: () => unreadFor(""), open: () => listPeers(), begun, asked, took: (id) => void markRead([id]), log: daemonLog,
+export const HAND: Hand = {
+  rows: () => unreadFor(""), open: () => listPeers(), begun, asked, closing: (p) => clearPending(p.sessionId), hand: handOn, took: (id) => void markRead([id]), log: daemonLog,
   type: (l) => askChat("/send", { ...l, draft: "", place: "" }, 40_000),
 };
 
 const waits = new Map<string, { at: number; tries: number; why: string }>(), going = new Set<string>(); // letter -> when it is tried next · the letters and sessions typed at now
 
-/** One look: every letter that is due is typed into its session, one at a time in each. The letter's own number is the mark of the line, so whatever is
- *  asked twice (after a refusal, an answer that never came, a daemon started again) is typed once. */
+/** One look: a session takes the letters for it one by one, the oldest first, so an order is never read after the letter that takes it back. The letter's own
+ *  number is the mark of the line, so whatever is asked twice (after a refusal, an answer that never came, a daemon started again) is typed once. */
 export async function typeLetters(h: Hand = HAND, now = Date.now()): Promise<void> {
   const rows = h.rows().filter((r) => repoKey(r.env.to.repo) !== "user" && now - Date.parse(r.receivedAt) < STALE_MS);
   for (const id of waits.keys()) if (!rows.some((r) => r.env.id === id)) waits.delete(id);
-  const due = rows.filter((r) => !going.has(r.env.id) && now >= (waits.get(r.env.id)?.at ?? 0));
+  // a look comes when something changed or a try is due: a letter with no session is looked at in each, for a session that opened is such a change
+  const due = (r: InboxRow): boolean => { const w = waits.get(r.env.id); return !w || now >= w.at || w.why === NO_SESSION; };
   const hold = (r: InboxRow, why: string, ms = 0): void => {
     const last = waits.get(r.env.id), tries = (last?.tries ?? 0) + 1;
     waits.set(r.env.id, { at: now + (ms || AGAIN_MS * Math.min(tries, 5)), tries, why });
     if (last?.why !== why) h.log(`[mail-type] ${r.env.id.slice(0, 8)} of ${r.env.from.repo} for ${r.env.to.repo}: not yet, ${why}`);
   };
-  const open = due.length ? h.open() : [];
-  await Promise.all(due.map(async (r) => {
+  const open = rows.some(due) ? h.open() : [], turn = new Set<string>(); // the sessions whose next letter is known
+  await Promise.all(rows.map(async (r) => {
     const { id } = r.env, p = takerOf(r.env, open), name = p?.title || p?.sessionId || "";
-    if (!p) return hold(r, "no session is open", NO_SESSION_MS);
-    if (going.has(p.sessionId)) return; // it follows the one that is being typed there
-    if (h.asked(r.env)) return hold(r, "a zemory ask waits for it");
+    if (going.has(id)) return;
+    if (!p) return due(r) ? hold(r, NO_SESSION, NOBODY_MS) : undefined;
+    if (h.asked(r.env)) return due(r) ? hold(r, "a zemory ask waits for it") : undefined;
+    if (turn.has(p.sessionId) || going.has(p.sessionId)) return; // it follows the one before it
+    turn.add(p.sessionId);
+    if (!due(r)) return;
+    if (h.closing(p)) return hold(r, `${name} is about to be cleared`);
     if (!h.begun(p, now)) return hold(r, `${name} has not had its first line`);
     going.add(id).add(p.sessionId);
     try {
+      h.hand(id, true);
       const a = await h.type({ client: id, session: p.sessionId, text: typedLetter(r, p.sessionId) });
       if (a?.ok !== true) return hold(r, `${name} takes no line (${String(a?.why ?? "nobody to type")})`, a ? 0 : NOBODY_MS);
       h.took(id);
       h.log(`[mail-type] ${id.slice(0, 8)} of ${r.env.from.repo}: typed into ${name}, ${((Date.now() - Date.parse(r.receivedAt)) / 1000).toFixed(1)} s after it landed`);
     } finally {
+      h.hand(id, false);
       going.delete(id);
       going.delete(p.sessionId);
     }
@@ -110,7 +122,7 @@ export async function taken(id: string, ms = 8_000): Promise<boolean> {
 }
 
 /** What a look depends on, seen from outside in a third of a millisecond: it changes with every letter that lands or is read, and with every session that opens. */
-function stamp(): string {
+export function stamp(): string {
   const of = (f: string): string => { try { const s = statSync(f); return `${s.mtimeMs}/${s.size}`; } catch { return ""; } };
   let open: string[] = [];
   try { open = readdirSync(sessionFiles()).filter((n) => /^\d+\.json$/.test(n)); } catch { /* no session has run here */ }

@@ -43,8 +43,9 @@ export function findTarget(
   const repo = repoOfWord(addr.repo, [...new Set([...peers.map((p) => p.repo), ...repos])]);
   if (!repo) return { error: `no repo of this machine is called "${addr.repo}" (zemory peers lists the open sessions)` };
   const open = peers.filter((p) => repoKey(p.repo) === repoKey(repo));
-  const one = open.find((p) => p.chosen) ?? open[0];
-  return { to: { ...addr, host: here, repo }, live: one ? one.title || one.name || "its session" : "" };
+  const named = open.find((p) => !!p.title && p.title === (addr.title ?? addr.repo)); // one session of the repo by its title
+  const one = named ?? open.find((p) => p.chosen) ?? open[0];
+  return { to: { ...addr, host: here, repo, ...(named?.title ? { title: named.title } : {}) }, live: one ? one.title || one.name || "its session" : "" };
 }
 
 /** The session this command runs in (Claude Code sets its id for every command it starts). */

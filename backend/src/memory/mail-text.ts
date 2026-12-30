@@ -45,11 +45,13 @@ export function letterText(r: InboxRow, reader = process.env.CLAUDE_CODE_SESSION
  *  written in its box for seconds (30/12, 760 letters of 14 days: half are under 900 characters, 2 in 100 over this). */
 const MOST = 3000;
 
-/** A letter as the line it is typed as. All of it stands in the envelope the harness knows an agent's words by, so nothing takes any of it for the person's;
- *  and it holds no key but letters and line breaks: at a terminal a tab completes a word and an escape stops the turn. */
+/** What a text is as keys: letters and line breaks alone. At a terminal a tab completes a word and an escape stops the turn; half an emoji is no text. */
+const keys = (s: string): string => s.replace(/\t/g, "  ").replace(/(?!\n)[\p{Cc}\p{Cs}]/gu, "");
+
+/** A letter as the line it is typed as. All of it stands in the envelope the harness knows an agent's words by, so nothing takes any of it for the person's. */
 export function typedLetter(r: InboxRow, reader: string): string {
-  const e = r.env, left = e.body.length - MOST, from = [e.from.host, e.from.repo, e.from.title].filter(Boolean).join("/").replace(/["<>]/g, "'");
+  const e = r.env, left = e.body.length - MOST, from = [e.from.host, e.from.repo, e.from.title].filter(Boolean).join("/").replace(/["<>\n]/g, "'");
   const body = left > 0 ? `${e.body.slice(0, MOST)}\n[${left} more characters: zemory msg read ${e.id} prints the whole letter]` : e.body;
-  const said = `${whoWrote([r])}\n${letterText({ ...r, env: { ...e, body } }, reader)}`.replace(/<(\/?)cross-session-message/gi, "<$1letter").trimEnd();
-  return `<cross-session-message from="${from}">\n${said}\n</cross-session-message>`.replace(/\t/g, "  ").replace(/[^\P{Cc}\n]/gu, "");
+  const said = keys(`${whoWrote([r])}\n${letterText({ ...r, env: { ...e, body } }, reader)}`).replace(/<(\/?)cross-session-message/gi, "<$1letter").trimEnd();
+  return `<cross-session-message from="${keys(from)}">\n${said}\n</cross-session-message>`;
 }
