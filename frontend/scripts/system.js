@@ -215,28 +215,27 @@
       return;
     }
   });
-  // Resize seams (§5): drag a .seam[data-seam] to size the column BEFORE it (a
-  // CSS var on the grid). Persist per key; double-click resets to default.
+  // Resize seams (§5): drag a .seam[data-seam] to size the column BEFORE it (a CSS var on the grid). Persist per key; double-click resets to default.
+  // One with [data-seam-tell] sets nothing by itself: it tells its page where it is held, in the event `seam` (rooms-wall.js, where a seam shares the room of two among many).
   function initSeams(){
-    document.querySelectorAll('.seam[data-seam]').forEach(function(sm){
+    document.querySelectorAll('.seam[data-seam],.seam[data-seam-tell]').forEach(function(sm){
       if(sm.__wired)return;sm.__wired=1;
-      var key=sm.dataset.seam,cvar='--'+key,cont=sm.parentElement;
-      try{var v=localStorage.getItem('zemory.seam.'+key);if(v)cont.style.setProperty(cvar,v);}catch(e){}
-      sm.addEventListener('mousedown',function(e){
-        e.preventDefault();sm.classList.add('drag');
-        var after=sm.dataset.seamSide==='after';
+      var key=sm.dataset.seam,cvar='--'+key,cont=sm.parentElement,tell=sm.dataset.seamTell!=null;
+      function say(d){sm.dispatchEvent(new CustomEvent('seam',{bubbles:true,detail:d}));}
+      if(!tell)try{var v=localStorage.getItem('zemory.seam.'+key);if(v)cont.style.setProperty(cvar,v);}catch(e){}
+      sm.addEventListener('mousedown',function(e){e.preventDefault();}); // no text is selected on the way
+      sm.addEventListener('pointerdown',function(e){
         // The drag direction is declared as DATA (`data-seam-dir="row"`), not a branch by kind:
         // app-design F1(3) asks for ONE shared engine: a new seam is a new declaration, never new code.
-        var row=sm.dataset.seamDir==='row';
-        var ref=after?sm.nextElementSibling:sm.previousElementSibling;if(!ref)return;
+        var row=sm.dataset.seamDir==='row',after=sm.dataset.seamSide==='after',ref=after?sm.nextElementSibling:sm.previousElementSibling;if(e.button||!ref)return;
         var cr=cont.getBoundingClientRect(),rr=ref.getBoundingClientRect();
         var span=row?cr.height:cr.width,start=row?rr.top:rr.left,end=row?cr.bottom:cr.right;
         var min=row?90:180,keep=row?140:240;
-        function mv(ev){var at=row?ev.clientY:ev.clientX;var px=after?(end-at):(at-start);px=Math.max(min,Math.min(px,span-keep));cont.style.setProperty(cvar,px+'px');}
-        function up(){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);sm.classList.remove('drag');try{localStorage.setItem('zemory.seam.'+key,cont.style.getPropertyValue(cvar));}catch(e){}}
-        document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+        function mv(ev){var at=row?ev.clientY:ev.clientX;if(tell)return say({at:at-(row?cr.top:cr.left)});var px=after?(end-at):(at-start);px=Math.max(min,Math.min(px,span-keep));cont.style.setProperty(cvar,px+'px');}
+        function up(){sm.removeEventListener('pointermove',mv);sm.removeEventListener('lostpointercapture',up);sm.classList.remove('drag');if(tell)return say({done:true});try{localStorage.setItem('zemory.seam.'+key,cont.style.getPropertyValue(cvar));}catch(e){}}
+        sm.classList.add('drag');sm.setPointerCapture(e.pointerId);sm.addEventListener('pointermove',mv);sm.addEventListener('lostpointercapture',up);
       });
-      sm.addEventListener('dblclick',function(){cont.style.removeProperty(cvar);try{localStorage.removeItem('zemory.seam.'+key);}catch(e){}});
+      sm.addEventListener('dblclick',function(){if(tell)return say({reset:true});cont.style.removeProperty(cvar);try{localStorage.removeItem('zemory.seam.'+key);}catch(e){}});
     });
   }
 

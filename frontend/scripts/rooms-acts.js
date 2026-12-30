@@ -5,13 +5,13 @@ var zActs = (function () {
   var open = false, at = -1, list = [];
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
-  function press(id) { return function () { el(id).click(); }; }
+  function press(what) { return function () { document.querySelector(what).click(); }; }
   function run(cmd) { return function () { var v = zBox.here(); if (v && v.far) zToast(t('ri.no_far'), 'warn'); else zSend.say('/' + cmd); }; }
   /** One of Claude Code's own commands. */
   function own(cmd) { return { name: zBox.own(cmd), cmd: cmd, act: run(cmd) }; }
   function groups() {
     return [
-      ['ra.g_ctx', [{ name: t('rx.attach'), act: press('rmFile') }, { name: t('rx.mention'), act: zBox.mention }, own('rewind'), own('export'), own('context'), own('compact'), { name: t('rs.new'), act: press('rmFresh') }, { name: t('rx.c_resume'), cmd: 'resume', act: press('rmPast') }]],
+      ['ra.g_ctx', [{ name: t('rx.attach'), act: press('#rmFile') }, { name: t('rx.mention'), act: zBox.mention }, own('rewind'), own('export'), own('context'), own('compact'), { name: t('rs.new'), act: press('.rp.at [data-do="fresh"]') }, { name: t('rx.c_resume'), cmd: 'resume', act: press('.rp.at [data-do="past"]') }]],
       ['ri.model', [{ name: t('ra.switch'), act: function () { zInfo.openModel(); } }, { name: t('ri.effort'), slider: true }, own('fast'), { name: t('ra.account'), cmd: 'usage', act: function () { document.querySelector('.nav a[data-s="accounts"]').click(); } }]],
       ['ra.g_custom', ['mcp', 'hooks', 'permissions', 'agents', 'skills', 'memory', 'plugin', 'status', 'config'].map(own)],
     ];

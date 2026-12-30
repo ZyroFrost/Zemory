@@ -11,6 +11,7 @@ import { findProjectRoot } from "../core/config.js";
 import { toLocalPath } from "../util/hostpath.js";
 import { closeStateOfFile } from "./close-state.js";
 import { launchCwd } from "./ingest.js";
+import { HOST_TEXT } from "./typed-lines.js";
 
 const claudeHome = (): string => process.env.ZEMORY_CLAUDE_HOME || join(homedir(), ".claude");
 
@@ -49,8 +50,6 @@ const cut = (s: string, n: number): string => {
   const one = s.replace(/\s+/g, " ").trim();
   return one.length > n ? one.slice(0, n) + "…" : one;
 };
-/** Text the person typed, as the host records it: not a wrapper the host or a hook put in the user's place. */
-const HOST_TEXT = /^(<command-|<local-command|<system-reminder>|<task-notification>|\[SYSTEM NOTIFICATION|Base directory for this skill|This session is being continued|Caveat:|Another Claude session sent a message|<cross-session-message)/;
 
 /** A letter as the mailbox prints it (`── mail <id>` then `from <sender>`), read on the raw line, where a newline is \\n. */
 const MAIL_IN = /── mail ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\\n|\s)+from ([^\s\\]+)/g;

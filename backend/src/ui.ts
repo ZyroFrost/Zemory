@@ -3687,6 +3687,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         role: u.searchParams.get("role") || undefined,
         sinceMs: days > 0 ? Date.now() - days * 86400000 : undefined,
         hasAttachment: u.searchParams.get("withAtt") === "1",
+        typed: u.searchParams.get("typed") === "1" ? (await import("./modules/chat/sessions.js")).ranAlone : undefined, // the Chat page: only what a person typed (plan/45 §4a)
       };
       // `also` = OTHER phrasings of the same question (multi-query RRF, plan 17 §1.1). Accepts
       // several `also=` parameters or one string separated by `|`. With `also` ⇒ FORCED onto the deep path:
@@ -3794,12 +3795,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return res.end(a.bytes);
     }
     if (p === "/memory-session") {
-      const th = getSessionThread(u.searchParams.get("id") ?? "");
+      // `tail=N`: only the last N messages (the project chat, plan/41 §6b), with `from=<message>` N of them round that one (plan/45 §4a) - a working
+      // session runs to thousands of messages, and the whole of it over a phone's relay link takes seconds the chat cannot wait
+      const tail = Number(u.searchParams.get("tail") || 0), from = Number(u.searchParams.get("from") || 0) || undefined;
+      const th = getSessionThread(u.searchParams.get("id") ?? "", undefined, tail > 0 ? { tail, from } : undefined);
       if (!th) return json(res, {});
-      // `tail=N`: only the last N messages (the project chat, plan/41 §6b) - a working session runs to thousands of
-      // messages, and the whole of it over a phone's relay link takes seconds the chat cannot wait
-      const tail = Number(u.searchParams.get("tail") || 0);
-      const msgs = tail > 0 && th.messages.length > tail ? th.messages.slice(-tail) : th.messages;
       // `letters=1` (the project chat): what the PERSON wrote TO this session from the chat - its own GM thread
       // (mail:to:<session>, mail-gm.ts) - so the chat reads one store, the GM, on every machine and on the phone
       // body only, and only theirs: an agent's letter to the session files under the same thread (mail-gm.ts personLetters)
@@ -3811,7 +3811,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         letters = personLetters(stored);
         places = placesOf(stored);
       }
-      return json(res, { ...th, messages: withAttachments(msgs), total: th.messages.length, letters, places });
+      return json(res, { ...th, messages: withAttachments(th.messages), total: th.total ?? th.messages.length, letters, places });
     }
     if (p === "/recent-messages") {
       // Recall default list (never empty): newest messages, scoped like recall.

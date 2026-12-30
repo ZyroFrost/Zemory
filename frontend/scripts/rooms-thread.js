@@ -1,8 +1,8 @@
-// The talk of a room (Chat page): what each member's record in the memory holds, what its live session said since, the letters between the agents and
+// The words of a talk (Chat page): what its session's record in the memory holds, what the live session said since, the letters between the agents and
 // the person's own lines on their way, merged by time. Only the rows that changed are drawn again: a selection, an open fold and the place read stay.
 var zThread = (function () {
   'use strict';
-  var SHOWN = 400, STEP = 50, last = [], room = '', grew = false, steps = {};
+  var SHOWN = 400, STEP = 50, steps = {};
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function time(x) { return Date.parse(x) || 0; }
   function flat(s) { return String(s).replace(/\s+/g, ' ').trim(); }
@@ -22,11 +22,11 @@ var zThread = (function () {
     got = (c.thread && c.thread.messages) || [];
     own = ((c.thread && c.thread.letters) || []).reduce(function (o, l) { return o.concat(l.id, flat(zRoomText.plain(l.body))); }, []); // these have their row below, also once they are typed in
     ((c.thread && c.thread.places) || []).forEach(function (p) { slips[p.placed] = p; });
-    got = got.concat(zLive.since(c.session.sessionId, got));
-    end = got.reduce(function (n, m) { return Math.max(n, time(m.timestamp)); }, time(c.session.endedAt));
+    if (!c.part) got = got.concat(zLive.since(c.session.sessionId, got)); // a part of the talk, round an older line, ends where it was cut
+    end = got.reduce(function (n, m) { return Math.max(n, time(m.timestamp)); }, c.part ? 0 : time(c.session.endedAt));
     got.forEach(function (m) {
       var w = zRoomText.read(m);
-      if (w && (w.body || (m.atts && m.atts.length)) && !(w.id && !w.from && (own.indexOf(w.id) >= 0 || own.indexOf(flat(w.body)) >= 0))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, id: w.id, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, place: m.role !== 'user' || w.from ? undefined : w.id ? { from: 'letter' } : placeOf(m, c, slips) });
+      if (w && (w.body || (m.atts && m.atts.length)) && !(w.id && !w.from && (own.indexOf(w.id) >= 0 || own.indexOf(flat(w.body)) >= 0))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, id: w.id, body: w.body, at: m.timestamp, atts: m.atts, uuid: m.uuid, mid: m.id, place: m.role !== 'user' || w.from ? undefined : w.id ? { from: 'letter' } : placeOf(m, c, slips) });
       var u = zRoomText.tools(m);
       if (u && u.calls) out.push({ repo: repo, role: 'steps', body: '', at: m.timestamp, steps: u.calls.map(function (s, i) { s.key = repo + m.timestamp + i; steps[s.key] = s; open.push(s); return s; }) });
       else if (u && open.length) open.shift().out = u.out; // the results come in the order of the calls
@@ -35,10 +35,13 @@ var zThread = (function () {
     // an open session and the repo's newest one take what landed since as well
     from = got.reduce(function (n, m) { return Math.min(n, time(m.timestamp) || n); }, Infinity);
     if (from === Infinity) from = time(c.session.startedAt) || Infinity;
-    to = c.session.newest || zLive.view(c.session.sessionId) ? Infinity : end;
+    to = !c.part && (c.session.newest || zLive.view(c.session.sessionId)) ? Infinity : end;
     (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l), at = w && time(w.at); if (w && at >= from && at <= to) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
-    // newer than the session's last word: not read yet
-    ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, place: { from: 'letter' }, wait: time(l.timestamp) > end && waits(c) }); });
+    // what the person wrote to it by letter, none from before the first row; newer than the session's last word: not read yet
+    ((c.thread && c.thread.letters) || []).forEach(function (l) {
+      var at = time(l.timestamp);
+      if (!got.length || (at >= from && !(c.part && at > end))) out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, place: { from: 'letter' }, wait: at > end && waits(c) });
+    });
     return out;
   }
   /** What a line on its way waits for: its session, or the machine that session lives on. */
@@ -50,8 +53,9 @@ var zThread = (function () {
     if (l) return Date.now() - l.seen > 60000 || all.some(function (x) { return x.uuid === l.uuid; }); // a long talk may not show its row any more
     return p.letter && all.some(function (x) { return x.repo === p.repo && x.role === 'user' && flat(x.body) === flat(p.body) && time(x.at) >= time(p.at) - 60000; });
   }
-  /** The rows of a room: `cache` = repo -> { session, thread, mail }, `mine` = the lines on their way, which leave that list once the record has them. */
-  function rows(members, cache, mine) {
+  /** The rows of a talk: `cache` = its name -> { session, thread, mail, part }, `mine` = the lines on their way, which leave that list once the record
+   *  has them; `whole` = none is left out for their number. */
+  function rows(members, cache, mine, whole) {
     var all = [], out = [], ids = {};
     members.forEach(function (m) { all = all.concat(lines(m, cache[m])); });
     for (var i = mine.length - 1; i >= 0; i--) if (arrived(mine[i], all)) mine.splice(i, 1);
@@ -64,9 +68,9 @@ var zThread = (function () {
       // one line written to several members is shown once, with everyone it went to
       var twin = x.role === 'user' && out.slice(-8).filter(function (y) { return y.role === 'user' && y.body === x.body && y.to.indexOf(x.repo) < 0 && Math.abs(time(y.at) - time(x.at)) < 60000; })[0];
       if (twin) { twin.to.push(x.repo); twin.wait = twin.wait || x.wait; twin.place = twin.place || x.place; return; }
-      out.push({ role: x.role, from: x.from, toName: x.toName, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait, place: x.place });
+      out.push({ role: x.role, from: x.from, toName: x.toName, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait, place: x.place, mid: x.mid });
     });
-    return out.slice(Math.ceil(Math.max(0, out.length - SHOWN) / STEP) * STEP); // cut in steps, so the first row stays the same row for a while
+    return whole ? out : out.slice(Math.ceil(Math.max(0, out.length - SHOWN) / STEP) * STEP); // cut in steps, so the first row stays the same row for a while
   }
   var PLACE = { page: 'web', phone: 'phone', terminal: 'term', letter: 'mail' };
   /** Where a line was typed, as a picture; a device other than this machine by its name too. In the tip the whole of it, with the machine that holds the session. */
@@ -98,7 +102,7 @@ var zThread = (function () {
     var body = '<div class="body">' + zRoomText.md(s.text).replace(/<pre>[\s\S]*?<\/pre>/g, box) + (x.atts && x.atts.length ? attHtml(x.atts) : zBox.files(s.files)) + '</div>';
     if (x.from) return '<div class="rm-m peer"><div class="rm-who"><b>' + esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) + '</b> · ' + when(x.at) + '</div>' + body + '</div>';
     if (!mine) return '<div class="rm-m">' + name + body + (ends ? '<div class="rm-foot">' + copier() + '<span>' + when(x.at) + '</span></div>' : '') + '</div>';
-    return '<div class="rm-mine"><div class="rm-m mine">' + body + '</div><div class="rm-from">' + [many && x.to.map(nameOf).map(esc).join(', '), when(x.at)].filter(Boolean).join(' · ') + (x.place ? placed(x.place) : '') + (x.wait ? zTip('clock', x.wait) : '') + '</div></div>';
+    return '<div class="rm-mine"' + (x.mid ? ' data-mid="' + x.mid + '"' : '') + '><div class="rm-m mine">' + body + '</div><div class="rm-from">' + [many && x.to.map(nameOf).map(esc).join(', '), when(x.at)].filter(Boolean).join(' · ') + (x.place ? placed(x.place) : '') + (x.wait ? zTip('clock', x.wait) : '') + '</div></div>';
   }
   // what a step ran and printed is drawn when it is opened: a long talk holds hundreds of them
   document.addEventListener('toggle', function (e) {
@@ -115,27 +119,28 @@ var zThread = (function () {
       b.innerHTML = ZICON.done; setTimeout(function () { b.innerHTML = ZICON.copy; }, 1200);
     }).catch(function () { zToast(t('rm.noCopy'), 'warn'); });
   });
+  function key(d, i) { return d.dataset.step || i; }
   return {
-    rows: rows,
-    /** Older messages were asked for: the place read stays when they land above it. */
-    older: function () { grew = true; },
-    /** `r` = the room, `none` = what an empty talk says, `more` = there are older messages. */
-    draw: function (r, cache, mine, nameOf, none, more) {
-      var box = document.getElementById('rmList'), fresh = room !== r.id, same = 0;
-      var parts = r.html ? [r.html()] : rows(r.members, cache, mine).map(function (x, i, l) { return html(x, r.members.length > 1, nameOf, !l[i + 1] || l[i + 1].role === 'user'); });
+    rows: rows, when: when,
+    /** Older messages were asked for: the place read stays when they land above it, and no row leaves for their number. */
+    older: function (box) { box.whole = box.grew = true; },
+    /** Into `box`: `r` = the talk { id, members, html = what an agent has instead of words }, `none` = what an empty one says, `more` = there are older messages. */
+    draw: function (box, r, cache, mine, nameOf, none, more) {
+      var fresh = box.talk !== r.id, last = fresh ? [] : box.rows, same = 0, parts, top, down, open = {}, stay, i;
+      if (fresh) box.whole = box.grew = false;
+      parts = r.html ? [r.html()] : rows(r.members, cache, mine, box.whole).map(function (x, i, l) { return html(x, r.members.length > 1, nameOf, !l[i + 1] || l[i + 1].role === 'user'); });
       if (!parts.length) parts = ['<div class="muted">' + esc(none) + '</div>'];
       if (more) parts.unshift('<button class="icb rm-more" data-more aria-label="' + esc(t('rm.more')) + '" title="' + esc(t('rm.more')) + '">' + ZICON.up + '</button>');
-      if (fresh) last = [];
+      box.talk = r.id; box.rows = parts;
       while (same < parts.length && parts[same] === last[same]) same++;
       if (same === parts.length && same === last.length) return;
-      var top = box.scrollTop, high = box.scrollHeight, down = high - top - box.clientHeight < 80;
-      var folds = [].map.call(box.querySelectorAll('details'), function (d) { return d.open; });
+      top = box.scrollTop; down = box.scrollHeight - top - box.clientHeight < 80;
+      for (i = 1; box.grew && i < last.length && !stay; i++) if (parts.indexOf(last[i]) >= 0) stay = { row: last[i], y: box.children[i].offsetTop }; // a row that is in both tells how far the rest moved down
+      [].forEach.call(box.querySelectorAll('details'), function (d, i) { if (d.open) open[key(d, i)] = 1; });
       if (!same) box.innerHTML = ''; else while (box.children.length > same) box.lastElementChild.remove();
       box.insertAdjacentHTML('beforeend', parts.slice(same).join(''));
-      if (!fresh) [].forEach.call(box.querySelectorAll('details'), function (d, i) { if (folds[i]) d.open = true; });
-      if (fresh || down) box.scrollTop = box.scrollHeight;
-      else if (grew) { box.scrollTop = top + box.scrollHeight - high; grew = false; }
-      last = parts; room = r.id;
+      if (!fresh) [].forEach.call(box.querySelectorAll('details'), function (d, i) { if (open[key(d, i)]) d.open = true; });
+      if (stay) { box.scrollTop = top + box.children[parts.indexOf(stay.row)].offsetTop - stay.y; box.grew = false; } else if (fresh || down) box.scrollTop = box.scrollHeight;
     },
   };
 })();

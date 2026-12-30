@@ -46,7 +46,7 @@ export function agentProcessMemory(): Promise<Map<number, number>> {
   });
 }
 
-/** `ask` = the question a session at rest waits on, in the agent's own words. */
+/** `ask` = the question a session at rest waits on, in the agent's own words. `state` "background" = at rest while a command it started still runs. */
 export interface RoomSession { pid?: number; name: string; repo: string; root: string; state: string; mb: number | null; ask?: string }
 
 /** The agent room as the Projects page shows it. The Chat page reads it every 4 s and shows no RAM: it asks without the probe, which
@@ -56,7 +56,7 @@ export async function agentRoom(withMemory = true): Promise<{ freeMb: number; to
   const sessions = liveSessions().map((s) => {
     const ask = s.state === "idle" ? askOf(s.session) : "";
     return {
-      pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), root: s.cwd, state: ask ? "waiting" : s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null, ...(ask ? { ask } : {}),
+      pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), root: s.cwd, state: ask ? "waiting" : s.status === "shell" ? "background" : s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null, ...(ask ? { ask } : {}),
     };
   });
   const runs = listRuns();

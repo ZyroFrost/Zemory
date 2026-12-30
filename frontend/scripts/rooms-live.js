@@ -4,16 +4,16 @@
 /** What is seen of one machine's sessions: this one, or - `far` = its name - another paired one, asked over the live link (plan/45 §7a). */
 function zEye(far) {
   'use strict';
-  var KEEP = 1000, heard = false, on = false, met = false, busy = false, boot = '', at = 0, from = {}, views = {}, said = {}, waits = [], want = [], cut = null, turn = 0, fails = 0, host = '', landed = {}, places = {}, placed = 0, told = function () {};
+  var KEEP = 1000, heard = false, on = false, met = false, knows = false, busy = false, boot = '', at = 0, from = {}, views = {}, said = {}, waits = [], want = [], cut = null, turn = 0, fails = 0, host = '', landed = {}, places = {}, placed = 0, told = function () {};
   function low(s) { return String(s || '').toLowerCase(); }
   function seen() { return !document.hidden && !!document.querySelector('.screen.on[data-s="chat"]'); }
   function all() { return on ? Object.keys(views).map(function (s) { return views[s]; }) : []; } // a broken line: what was seen is no longer true
   /** What the lists of the page depend on: who is there, in which state, asking what. The seconds of a turn are not in it. */
   function who() { return all().map(function (v) { return [v.session, v.state, v.own, v.shown, v.can, v.mode, JSON.stringify(v.ask || v.raw || '')].join(); }).sort().join('|'); }
 
-  /** One answer taken in; what moved: `who` = the sessions, `said` = somebody spoke. */
+  /** One answer taken in; what moved: `who` = the sessions, `said` = somebody spoke, `spoke` = whose words these are, `slips` = what is told of lines written on a page. */
   function take(r) {
-    var was = who(), first = !on, spoke = Object.keys(r.msgs || {});
+    var was = who(), first = !on, spoke = Object.keys(r.msgs || {}), held = JSON.stringify(waits), since = placed;
     if (r.boot !== boot) { boot = r.boot; views = {}; } // another run of the program: its numbers start again; what was said stays
     (r.views || []).forEach(function (v) { v.far = far; views[v.session] = v; });
     (r.gone || []).forEach(function (s) { delete views[s]; });
@@ -28,8 +28,8 @@ function zEye(far) {
       l.seen = Date.now(); landed[l.client] = l; places[l.uuid] = { from: p ? 'page' : l.place, by: p ? p[1] : r.host || host, on: r.host || host };
     });
     placed = r.placed || placed;
-    at = r.n; waits = r.waits || []; host = r.host || host; on = true;
-    return { who: first || who() !== was, said: spoke.length > 0 };
+    at = r.n; waits = r.waits || []; host = r.host || host; on = knows = true;
+    return { who: first || who() !== was, said: spoke.length > 0, spoke: spoke, slips: (r.landed || []).length > 0 || placed !== since || JSON.stringify(waits) !== held };
   }
   function loop() {
     var mine = ++turn, stop = cut = new AbortController();
@@ -47,8 +47,8 @@ function zEye(far) {
         if (mine !== turn) return;
         if (!(r && r.linked)) met = false;
         if ((r && r.off) || ++fails > 3) { // nobody there; what was seen is kept: the numbers go on from it
-          var was = on || heard !== met;
-          heard = met; on = false; waits = [];
+          var was = on || heard !== met || !knows;
+          heard = met; on = false; knows = true; waits = [];
           if (was) told({ who: true, said: false });
         }
         again(r && r.off ? 15000 : 1500);
@@ -65,6 +65,8 @@ function zEye(far) {
     /** Asks while the page is on screen; `cb` hears what moved. */
     start: function (cb) { told = cb; start(); },
     on: function () { return on; },
+    /** Is it known whether there are screens to read here, be it that there are none? */
+    knows: function () { return knows; },
     /** Does that machine answer, whether or not it can show its screens? */
     met: function () { return met; },
     /** The talks on screen: what is said in them is asked for, from the end of their record on. A change is asked at once. */

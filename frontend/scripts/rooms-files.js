@@ -2,7 +2,7 @@
 // follows, to read. One dialog for both; a file is asked for when its row is opened.
 var zFiles = (function () {
   'use strict';
-  var SHOWN = 200, X = null, sid = '', diff = false, root = '', list = null, why = '';
+  var SHOWN = 200, X = null, sid = '', diff = false, root = '', list = null, why = '', counts = {}, wanted = [], asking = false;
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function say(w) { var k = 'rf.no_' + w, s = t(k); return s === k ? t('rf.no') : s; }
@@ -34,27 +34,25 @@ var zFiles = (function () {
     }).catch(function () { if (mine()) { why = 'x'; draw(); } });
   }
 
-  /** The button of the changes says how much they are: read when a talk comes on screen and again after each turn, never while one runs. */
-  var shown = '';
-  function sum(session, v) {
-    var k = session + '|' + (v ? v.state : ''), b = el('rmEdits');
-    if (k === shown || !session) return;
-    if (shown.split('|')[0] !== session) { b.innerHTML = ZICON.diff; b.classList.remove('wide'); }
-    shown = k;
-    if (!v || v.state === 'working') return;
-    zGet(zLive.url(session, '/chat/edits?session=' + encodeURIComponent(session))).then(function (r) {
-      if (!r || !r.ok || shown.split('|')[0] !== session) return;
+  /** What the button of the changes shows: how much they are. Read when a talk comes on screen and again after each turn, never while one runs, and one
+   *  session after the other: each makes git count. */
+  function count(session, v) {
+    var c = counts[session] || (counts[session] = { html: ZICON.diff, state: '' }), st = v ? v.state : '';
+    if (c.state !== st) { c.state = st; if (v && st !== 'working' && wanted.indexOf(session) < 0) { wanted.push(session); next(); } }
+    return c.html;
+  }
+  function next() {
+    var s = !asking && wanted.shift();
+    if (!s) return;
+    asking = true;
+    zGet(zLive.url(s, '/chat/edits?session=' + encodeURIComponent(s))).then(function (r) {
+      if (!r || !r.ok) return;
       var add = 0, del = 0;
       r.files.forEach(function (f) { add += f.add || 0; del += f.del || 0; });
-      b.classList.toggle('wide', add + del > 0);
-      b.innerHTML = add + del ? '<span class="d-add">+' + zK(add) + '</span><span class="d-del">−' + zK(del) + '</span>' : ZICON.diff;
-    }).catch(function () {});
+      counts[s].html = add + del ? '<span class="d-add">+' + zK(add) + '</span><span class="d-del">−' + zK(del) + '</span>' : ZICON.diff;
+      X();
+    }).catch(function () {}).finally(function () { asking = false; next(); });
   }
-
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('#rmEdits,#rmFiles'), s = b && X && X();
-    if (s) open(s, b.id === 'rmEdits');
-  });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'rfFind') draw(); });
   document.addEventListener('toggle', function (e) { // does not bubble: heard on its way down
     var d = e.target, p = d.dataset && d.dataset.rf;
@@ -67,5 +65,5 @@ var zFiles = (function () {
       if (r.cut) box.insertAdjacentHTML('beforeend', '\n' + esc(t('rf.cut')));
     }).catch(function () { delete d.dataset.got; d.querySelector('pre').textContent = t('rf.no'); });
   }, true);
-  return { /** `session()` = the one session of the room on screen, '' when there is none on this machine. */ start: function (session) { X = session; }, sum: sum };
+  return { /** `draw` runs when a count moved. */ start: function (draw) { X = draw; }, count: count, /** The files of this session: those it changed, or any. */ open: open };
 })();

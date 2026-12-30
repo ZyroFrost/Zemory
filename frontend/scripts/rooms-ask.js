@@ -1,8 +1,8 @@
-// The questions that wait for the person in a room (Chat page): a permission asked through the hook, answered by a yes or a no, and what stands on the
+// The questions that wait for the person in a talk (Chat page): a permission asked through the hook, answered by a yes or a no, and what stands on the
 // screen of a live session - its own answers to pick from and Esc, or, on a screen nobody knows, that screen and the keys to press.
 var zAsk = (function () {
   'use strict';
-  var KEYS = [['up', '↑'], ['down', '↓'], ['left', '←'], ['right', '→'], ['space', 'Space'], ['tab', 'Tab'], ['enter', 'Enter'], ['esc', 'Esc']], last = '', done = function () {};
+  var KEYS = [['up', '↑'], ['down', '↓'], ['left', '←'], ['right', '→'], ['space', 'Space'], ['tab', 'Tab'], ['enter', 'Enter'], ['esc', 'Esc']], done = function () {};
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function button(attr, text) { return '<button class="btn sm" ' + attr + '>' + text + '</button>'; }
   function field(attr, label) { return '<input class="tin" ' + attr + ' placeholder="' + esc(label) + '" aria-label="' + esc(label) + '">'; }
@@ -23,7 +23,7 @@ var zAsk = (function () {
   function key(i) { return i.closest('[data-q]').dataset.q + '|' + (i.dataset.say || ''); }
 
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('#rmAsk [data-allow],#rmAsk [data-pick],#rmAsk [data-key]');
+    var b = e.target.closest && e.target.closest('.rp .chat-ask :is([data-allow],[data-pick],[data-key])');
     if (!b) return;
     var c = b.closest('[data-q]'), d = b.dataset, say = c.querySelector(d.pick ? '[data-say="' + d.pick + '"]' : '[data-note]');
     if (d.pick && say && !say.value.trim()) { say.focus(); return; }
@@ -40,10 +40,10 @@ var zAsk = (function () {
     start: function (after) { done = after; },
     draw: function (box, list, nameOf) {
       var h = list.map(function (x) { return card(x, nameOf(x)); }).join('');
-      if (h === last) return;
+      if (h === (box.asks || '')) return;
       var kept = {}, a = document.activeElement, at = a && a.tagName === 'INPUT' && box.contains(a) ? key(a) : null, caret = at === null ? 0 : a.selectionStart;
       [].forEach.call(box.querySelectorAll('input'), function (i) { kept[key(i)] = i.value; });
-      box.innerHTML = last = h;
+      box.innerHTML = box.asks = h;
       [].forEach.call(box.querySelectorAll('input'), function (i) { // words being typed outlive a question that came or a mark that moved
         if (kept[key(i)]) i.value = kept[key(i)];
         if (key(i) === at) { i.focus(); i.setSelectionRange(caret, caret); }

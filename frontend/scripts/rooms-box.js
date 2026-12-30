@@ -17,7 +17,7 @@ var zBox = (function () {
     }).join('') + (off ? '' : '</div>') : '';
   }
   function show() { var h = files(held[sid()] || [], true); if (h !== drawn) el('rmPics').innerHTML = drawn = h; }
-  function keep(list) { var s = sid(); if (list.length) held[s] = (held[s] || []).concat(list.filter(function (f) { return !(held[s] || []).some(function (x) { return x.path === f.path; }); })); show(); }
+  function keep(list, s) { if (list.length) held[s] = (held[s] || []).concat(list.filter(function (f) { return !(held[s] || []).some(function (x) { return x.path === f.path; }); })); show(); }
   /** Text goes in as if typed, so the box keeps its marks of pasted pieces and its undo. */
   function type(text) { el('rmIn').focus(); document.execCommand('insertText', false, text); }
 
@@ -102,23 +102,24 @@ var zBox = (function () {
       sending++; el('rmClip').disabled = true;
       zSay('/chat/attach?name=' + encodeURIComponent(f.name || 'image.png'), f).then(function (r) {
         if (!r.ok) throw r;
-        var got = zRoomText.sent(at_(r.path)).files, s = v.session;
-        if (sid() === s) { keep(got); shut(); } else held[s] = (held[s] || []).concat(got); // its room is not on screen now
+        keep(zRoomText.sent(at_(r.path)).files, v.session);
+        if (sid() === v.session) shut(); else X.moved(); // its talk shows them where the box is not
       }).catch(function () { zToast(t('rx.fail').replace('{n}', f.name), 'warn'); }).finally(function () { if (!--sending) el('rmClip').disabled = false; });
     });
   }
   function at_(path) { return /\s/.test(path) ? '@"' + path + '"' : '@' + path; }
-  function inside(e) { return e.target.closest && e.target.closest('#rmPane'); }
-  function carries(e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+  /** The talk a file is held over; none where nobody writes. */
+  function under(e) { return e.target.closest && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0 && e.target.closest('.rp:not(.ro)'); }
+  function mark(p) { [].forEach.call(document.querySelectorAll('.rp'), function (x) { x.classList.toggle('drop', x === p); }); }
 
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'rmIn') look(); });
   document.addEventListener('paste', function (e) {
     var f = e.target && e.target.id === 'rmIn' && e.clipboardData && e.clipboardData.files;
     if (f && f.length && !e.clipboardData.getData('text/plain')) { e.preventDefault(); give(f); }
   });
-  document.addEventListener('dragover', function (e) { if (inside(e) && carries(e)) { e.preventDefault(); el('rmPane').classList.add('drop'); } });
-  document.addEventListener('dragleave', function (e) { if (!e.relatedTarget || !el('rmPane').contains(e.relatedTarget)) el('rmPane').classList.remove('drop'); });
-  document.addEventListener('drop', function (e) { if (inside(e) && carries(e)) { e.preventDefault(); el('rmPane').classList.remove('drop'); give(e.dataTransfer.files); } });
+  document.addEventListener('dragover', function (e) { var p = under(e); if (p) { e.preventDefault(); mark(p); } });
+  document.addEventListener('dragleave', function (e) { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.rp')) mark(null); });
+  document.addEventListener('drop', function (e) { var p = under(e); if (p) { e.preventDefault(); mark(null); X.choose(p.dataset.id); give(e.dataTransfer.files); } });
   document.addEventListener('change', function (e) { if (e.target && e.target.id === 'rmFile') { give(e.target.files); e.target.value = ''; } });
   document.addEventListener('mousedown', function (e) { // before the box loses the cursor
     was = word ? word.mark || '+' : '';
@@ -138,7 +139,7 @@ var zBox = (function () {
     var k = e.key, v;
     if (!list.length) {
       if ((k === 'ArrowUp' || k === 'ArrowDown') && !e.shiftKey && here() && recall(k === 'ArrowUp' ? 1 : -1)) e.preventDefault();
-      else if (k === 'Escape' && (v = here()) && v.state === 'working' && !document.querySelector('.ri-pop:not([hidden]),.dlg-back.on')) { X.stop(v.session); e.preventDefault(); e.stopImmediatePropagation(); } // as at the terminal
+      else if (k === 'Escape' && (v = here()) && v.state === 'working' && !document.querySelector('.zpop:not([hidden]),.dlg-back.on,.rw.max')) { X.stop(v.session); e.preventDefault(); e.stopImmediatePropagation(); } // as at the terminal
       return;
     }
     if (k === 'ArrowDown' || k === 'ArrowUp') { at = (at + (k === 'ArrowDown' ? 1 : list.length - 1)) % list.length; draw(); }
@@ -152,10 +153,13 @@ var zBox = (function () {
     commands: function (then) { var s = sid(); if (s) names(s, then); return (known[s] || {}).commands || []; },
     /** Puts words at the start of the line. */
     lead: function (text) { var b = el('rmIn'); b.focus(); b.setSelectionRange(0, 0); type(text); },
-    /** The files that go with the next line, as it names them. */
-    held: function () { return (held[sid()] || []).map(function (f) { return at_(f.path); }).join(' '); },
-    empty: function () { delete held[sid()]; show(); },
-    /** A line given back: its files stand above the box again, the words are returned. */
-    lift: function (text) { var s = zRoomText.sent(text); if (!here()) return text; keep(s.files); return s.text; },
-    /** `x.view()` = the session on screen, when it is one alone; `said()` = what was sent to it, newest first; `stop(id)`. */ start: function (x) { X = x; } };
+    /** The files that go with the next line to this session, as it names them. */
+    held: function (s) { return (held[s] || []).map(function (f) { return at_(f.path); }).join(' '); },
+    /** The same as pictures, for a talk the box is not in. */
+    tiles: function (s) { return files(held[s]); },
+    empty: function (s) { delete held[s]; show(); },
+    /** A line given back to this session: its files stand above the box again, the words are returned. */
+    lift: function (text, s) { var l = zRoomText.sent(text); if (!s) return text; keep(l.files, s); return l.text; },
+    /** What the page gives: { view() = the session the box works for, said() = what was sent to it, newest first, stop(id), choose(m) = the box comes to this talk, moved() = something is to be drawn }. */
+    start: function (x) { X = x; } };
 })();

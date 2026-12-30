@@ -9,14 +9,14 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { harnessHome, harnessState } from "../core/harness-home.js";
 import { atHome } from "../docs/adapt.js";
 import { clearDir, closeStateOfFile } from "../memory/close-state.js";
 import { owedHere, owedLine } from "../memory/mail-owed.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
-import { closeRun } from "./next-close.js";
+import { closeRun, closeSkillDir } from "./next-close.js";
 
 const USAGE = [
   "zemory next [--next \"<what the next conversation goes on with>\"] [--check] [--dry]",
@@ -104,7 +104,7 @@ export async function cmdNext(args: string[]): Promise<void> {
   const msg = firstMessage(oldName, next, harnessHome(repo));
   console.log(`  after this turn: /clear in this window, then: ${msg}`);
   if (dry) return;
-  const task = startClear({ pid: me.pid, sid, repo, message: msg });
+  const task = startClear({ pid: me.pid, sid, repo, message: msg, was: me.name });
   console.log(`  ✔ ${task} waits for this turn to end, then clears this session in place and starts it on the handover.\n  END THE TURN NOW: one line to the person, no further tool call (the clear waits for the session to go idle).`);
 }
 
@@ -119,7 +119,7 @@ export async function cmdNext(args: string[]): Promise<void> {
  *  of the text and the message waited in the box until the person pressed Enter (log "message keys 670", sent by hand 1 min 49 s
  *  later). Measured 23/12 on a throwaway session: 342 characters with their Enter in one write stayed in the box; the same text,
  *  1.5 s, then Enter alone, was sent at once; "/clear" (7 keys) is sent either way. */
-export function clearScript(o: { pid: number; sid: string; message: string; mark: string; rec: string; log: string; tdir: string; task: string; hdir: string; own: string }): string {
+export function clearScript(o: { pid: number; sid: string; message: string; mark: string; rec: string; log: string; tdir: string; task: string; hdir: string; own: string; was: string; tabs: string }): string {
   const q = (s: string) => s.replace(/'/g, "''");
   const [msg, mark, rec, log, tdir, task, hdir, own] = [o.message, o.mark, o.rec, o.log, o.tdir, o.task, o.hdir, o.own].map(q);
   return String.raw`$ErrorActionPreference = 'Continue'
@@ -171,22 +171,42 @@ else {
       for ($i = 0; $i -lt 15 -and -not $sent; $i++) { Start-Sleep 1; $sent = Sent $t }
     }
     $how = if ($sent) { 'sent after ' + $e + ' Enter' } elseif ($b -le 0) { 'NOT typed' } else { 'NOT sent after ' + $e + ' Enter: the text waits in the box' }
-    Log ('cleared ${o.sid} -> ' + $n.sessionId + ' (clear keys ' + $a + ', message keys ' + $b + ', ' + $how + ')')
+    Log ('cleared ${o.sid} -> ' + $n.sessionId + ' (clear keys ' + $a + ', message keys ' + $b + ', ' + $how + ')'); $new = $true
   }
 }
-if (Mine) { schtasks /delete /tn '${task}' /f | Out-Null; Remove-Item -LiteralPath '${hdir}' -Recurse -Force -ErrorAction SilentlyContinue }`;
+if (Mine) { schtasks /delete /tn '${task}' /f | Out-Null; Remove-Item -LiteralPath '${hdir}' -Recurse -Force -ErrorAction SilentlyContinue }
+${tabScript(o)}
+if ($new) { Tab }`;
+}
+
+/** The last work of the hidden task: the tab of the window takes the title the new conversation got with its first message (`was` = the title before it). A tab
+ *  keeps the name it was given, so it is set the way a person sets it, by `tabs` (tab_title.ps1 of skill session-open), and tried again every `pause` seconds
+ *  while another window covers it (exit 1). 30/12: this was left to the new session, which tried once, was covered, went on with its work, and the person read
+ *  the name of the day before for an hour and a half. */
+export function tabScript(o: { pid: number; was: string; tabs: string; pause?: number }): string {
+  const q = (s: string) => s.replace(/'/g, "''");
+  return String.raw`function Tab {
+  $n = Rec; for ($i = 0; $i -lt 600 -and $n -and (-not $n.name -or $n.name -eq '${q(o.was)}'); $i++) { Start-Sleep 1; $n = Rec }
+  for ($i = 0; $i -lt 60 -and $n; $i++) {
+    $said = (& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File '${q(o.tabs)}' -ProcessId ${o.pid} -Title $n.name 2>&1 | ForEach-Object { [string]$_ }) -join ' '
+    if ($LASTEXITCODE -ne 1) { break }
+    Start-Sleep ${o.pause ?? 30}; $n = Rec
+  }
+  Log ('tab after ' + ($i + 1) + ' tries: ' + $said)
+}`;
 }
 
 /** Leave the hidden one-shot task that clears session `pid` in place and starts it on `message` (clearScript); the console
  *  input technique of skill session-open's type_line.ps1. The result is logged to docs/.harness-state/next.log; the task
  *  deletes itself and its files. One waits per session: placing another takes the first one's file away, which ends it. */
-export function startClear(o: { pid: number; sid: string; repo: string; message: string }): string {
+export function startClear(o: { pid: number; sid: string; repo: string; message: string; was: string }): string {
   const task = `zemory-next-${o.sid.slice(0, 8)}`, hdir = clearDir(o.sid), own = join(hdir, randomUUID());
   const ps = clearScript({
-    pid: o.pid, sid: o.sid, message: o.message, mark: HANDOVER_MARK, task, hdir, own,
+    pid: o.pid, sid: o.sid, message: o.message, mark: HANDOVER_MARK, task, hdir, own, was: o.was,
     rec: join(claudeHome(), "sessions", `${o.pid}.json`),
     log: join(harnessState(o.repo), "next.log"),
     tdir: projectDir(o.repo),
+    tabs: join(dirname(closeSkillDir(o.repo)), "Skill_Harness_SessionOpen", "scripts", "tab_title.ps1"),
   });
   // 21/12, the Dashboard trial: a detached child dies with the tool call that ran this command (the host ends its whole tree),
   // and a WMI-created one runs where no window is seen. A one-shot scheduled task runs in the person's session, outside that

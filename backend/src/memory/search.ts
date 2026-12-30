@@ -13,7 +13,8 @@ import { getHybridSetting, getRerankSetting, getScopeExclude, type ScopeLane } f
 import { projectKey } from "../core/config.js";
 import { toHostPath } from "../util/hostpath.js";
 import { isExcluded } from "./scope.js";
-import { Q } from "./store/queries.js"; import { LETTER_IN_SESSION, mailRowsInSql } from "./store/mail-echo.js";
+import { Q } from "./store/queries.js"; import { LETTER_IN_SESSION, mailRowsInSql } from "./store/mail-echo.js"; import { TALK_HEAD } from "./store/talk.js";
+import { talkRows, type TalkPart, type TalkRows } from "./talk-part.js"; import { typedLines } from "./typed-lines.js";
 import { displayTitle } from "./retitle.js";
 
 export interface SearchHit {
@@ -81,6 +82,8 @@ export interface SearchOptions {
   vecMix?: boolean;
   /** Provenance lanes to EXCLUDE from results; undefined = the saved scope list. */
   excludeLanes?: ScopeLane[];
+  /** Only the lines a person typed, newest first, with or without Vietnamese marks (typed-lines.ts); it is asked of each session whether it ran with nobody at it. */
+  typed?: (session: string) => boolean;
 }
 
 /** Default hits a recall returns (progressive disclosure: snippet first, full
@@ -690,7 +693,7 @@ function collapseHits(hits: SearchHit[], dbPath: string | undefined, limit: numb
 /** Hydrate fused rowids → hits: scope filter + per-session cap + snippet. */
 function hydrate(
   db: MemoryDB,
-  ranked: { rowid: number; s: number }[],
+  ranked: Iterable<{ rowid: number; s: number }>,
   terms: string[],
   opts: SearchOptions,
 ): SearchHit[] {
@@ -735,7 +738,7 @@ function hydrate(
       role: row.role,
       timestamp: row.timestamp,
       score: s,
-      snippet: makeSnippet(row.content, terms),
+      snippet: opts.typed ? "" : makeSnippet(row.content, terms),
     });
     if (hits.length >= limit) break;
   }
@@ -743,7 +746,7 @@ function hydrate(
   // recall must still return text as before. Placed in `finish` because this is the ONLY place hits are built — every path
   // (search · hybrid · multi-query · near-duplicate collapsing) goes through it, rather than patching four places that drift.
   try {
-    if (hits.length) {
+    if (hits.length && !opts.typed) { // a typed line shows its words alone; making the copies to open took up to 2 s
       const byMsg = attachmentsForMessages(hits.map((h) => h.id), { db });
       for (const h of hits) {
         const list = byMsg.get(h.id);
@@ -850,6 +853,7 @@ export function search(query: string, opts: SearchOptions = {}): SearchHit[] {
   if (!terms.length) return [];
   const db = openMemory(opts.dbPath ?? currentMemoryDb());
   try {
+    if (opts.typed) return typedLines(db, query, opts.typed, (rows) => hydrate(db, rows, terms, { limit: 30, ...opts, perSession: Infinity }));
     const scopedProject = sqlScope(opts);
     const ranked = rrf(ftsStreams(db, terms, scopedProject));
     if (!ranked.length) return [];
@@ -1140,27 +1144,20 @@ export function getMessageContext(
  *  result says `truncated` when it kicked in so callers can show that. */
 const THREAD_CAP = 5000;
 
-/** The ENTIRE session transcript (all messages, ordered) for the full-thread dialog. */
-export function getSessionThread(sessionId: string, dbPath: string = currentMemoryDb()): MessageContext | null {
+/** The ENTIRE session transcript (all messages, ordered) for the full-thread dialog, or the `part` of it a page asks for. */
+export function getSessionThread(sessionId: string, dbPath: string = currentMemoryDb(), part?: TalkPart): (MessageContext & TalkRows & { host?: string }) | null {
   if (!sessionId) return null;
   const db = openMemory(dbPath);
   try {
-    const s = db.prepare("SELECT source, project_root, title FROM sessions WHERE id = ?").get(sessionId) as
-      | { source: string; project_root: string | null; title: string | null }
-      | undefined;
+    const s = db.prepare(TALK_HEAD).get(sessionId) as { source: string; project_root: string | null; title: string | null; host: string | null } | undefined;
     if (!s) return null;
-    const rows = db
-      .prepare("SELECT id, uuid, role, content, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC LIMIT ?")
-      .all(sessionId, THREAD_CAP + 1) as { id: number; uuid: string | null; role: string; content: string; timestamp: string | null }[];
-    const truncated = rows.length > THREAD_CAP;
-    if (truncated) rows.length = THREAD_CAP;
     return {
       sessionId,
       source: s.source,
+      host: s.host ?? undefined,
       project: s.project_root ?? "(unknown)",
       title: displayTitle(db, sessionId, s.title),
-      messages: rows.map((m) => ({ ...m, isHit: false })),
-      truncated,
+      ...talkRows(db, sessionId, THREAD_CAP, part),
     };
   } finally {
     db.close();

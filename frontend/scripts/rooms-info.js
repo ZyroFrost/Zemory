@@ -8,7 +8,7 @@ var zInfo = (function () {
     BASE = { model: ['Opus 5.6', 'Fable 5.2', 'Sonnet 5.6', 'Haiku 5.5'], older: ['Opus 5.5', 'Sonnet 5.5', 'Fable 5.1', 'Haiku 4.5', 'Sonnet 5', 'Opus 5', 'Fable 5', 'Opus 4.8', 'Opus 4.7', 'Opus 4.6', 'Sonnet 4.6'],
       few: { 'Haiku 4.5': [] }, effort: ['low', 'medium', 'high', 'xhigh', 'max'] }; // until the machine has told its own: a list never opens empty
   var sid = '', view = null, facts = {}, set = {}, open = '', quota = null, readAt = 0, quotaAt = 0, last = {}, hushed = kept(), rested = true;
-  var going = null, drag = false, aim = '', aimed = 0, modes = {}; // what is being set · the slider is held · the mode Shift+Tab stands on · the mode last seen of each session
+  var going = null, drag = false, aim = '', aimed = 0, modes = {}, all = {}; // what is being set · the slider is held · the mode Shift+Tab stands on · the mode last seen of each session · what each told last: the row is there at once when the box comes back to it
   function kept() { try { return localStorage.getItem('ri.hushed') || ''; } catch (x) { return ''; } }
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
@@ -22,7 +22,7 @@ var zInfo = (function () {
     if (!s || Date.now() - readAt < EVERY) return;
     readAt = Date.now();
     zGet(zLive.url(s, '/chat/facts?session=' + encodeURIComponent(s))).then(function (r) { if (s !== sid || !r || !(r.ok || r.choices)) return; // a session with no answer yet has its choices all the same
-      facts = r;
+      facts = all[s] = r;
       Object.keys(r.done || {}).forEach(function (k) { if (!set[s + k] || set[s + k].at < r.done[k].at) set[s + k] = r.done[k]; });
       if (r.failed) zToast(t('ri.' + r.failed.what) + ': ' + why(r.failed.why), 'warn');
       draw(); }).catch(function () {});
@@ -174,7 +174,7 @@ var zInfo = (function () {
     openModel: function () { open = 'model'; draw(); },
     /** The session on screen and what its screen shows; a closed one of this machine too, whose picks wait until it opens; nothing for a room of several repos or an agent. */
     show: function (session, v) {
-      if (session !== sid) { sid = session; facts = {}; open = aim = ''; going = null; clearTimeout(aimed); readAt = 0; }
+      if (session !== sid) { sid = session; facts = all[session] || {}; open = aim = ''; going = null; clearTimeout(aimed); readAt = 0; }
       view = v || null;
       if (view && view.mode) modes[session] = view.mode;
       if (open && !view) open = '';

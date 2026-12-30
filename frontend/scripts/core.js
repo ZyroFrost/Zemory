@@ -60,6 +60,7 @@
     power:'<path d="M8 2.4v5.4"/><path d="M4.7 4.5a5 5 0 1 0 6.6 0"/>',
     ask:'<circle cx="8" cy="8" r="5.9"/><path d="M6.3 6.5a1.75 1.75 0 1 1 2.5 1.6c-.5.3-.8.6-.8 1.1M8 11.2v.1"/>',
     clock:'<circle cx="8" cy="8" r="5.9"/><path d="M8 4.8V8l2.1 1.4"/>',
+    find:'<circle cx="7" cy="7" r="4.3"/><path d="M10.2 10.2l3.2 3.2"/>',dots:'<path d="M3.4 8h.01M8 8h.01M12.6 8h.01" stroke-width="2.4"/>',
     undo:'<path d="M5.4 3.2 2.6 6l2.8 2.8"/><path d="M2.6 6h6.9a3.6 3.6 0 0 1 0 7.2H6.4"/>',
     pause:'<path d="M5.8 4v8M10.2 4v8"/>',
     up:'<path d="M4 9.8l4-4 4 4"/>',
@@ -75,8 +76,8 @@
   });
   /** One small picture with its words in the tip alone: no word stands where a picture says it (the person, 29/12). */
   function zTip(icon,tip,tone){var w=stdEsc(tip).replace(/"/g,'&quot;');return '<span class="zst" data-m="'+icon+'" data-c="'+(tone||'')+'" role="img" aria-label="'+w+'" title="'+w+'">'+(ZICON[icon]||'')+'</span>';}
-  // The state of a session, a run or a review as ONE mark, the same on every page: the key of its word -> [picture, colour]. `spin`, `dot` and `ring` are drawn by the style.
-  var ZMARK={'ag.ss_working':['spin','ok'],'ag.ss_waiting':['ask','warn'],'ag.ss_stuck':['warn','warn'],'ag.ss_idle':['dot'],'rm.off':['ring'],'rm.booked':['std','ok'],'rm.unbooked':['pen','warn'],'chat.loading':['ring'],'chat.need':['ask','warn'],
+  // The state of a session, a run or a review as ONE mark, the same on every page: the key of its word -> [picture, colour]. `spin` (the flower of an agent at work), `dot` and `ring` are drawn by the style.
+  var ZMARK={'ag.ss_working':['spin','ok'],'ag.ss_background':['spin','warn'],'ag.ss_waiting':['ask','warn'],'ag.ss_stuck':['warn','warn'],'ag.ss_idle':['dot'],'rm.off':['ring'],'rm.booked':['std','ok'],'rm.unbooked':['pen','warn'],'chat.loading':['ring'],'chat.need':['ask','warn'],
     'ag.idle':['ring'],'ag.st_waiting':['clock'],'ag.st_running':['spin','ok'],'ag.st_stalled':['warn','warn'],'ag.st_done':['done','ok'],'ag.st_failed':['close','bad'],'ag.st_budget':['warn','warn'],'ag.st_stopped':['stop'],'ag.st_rejected':['close'],
     'ag.vMatched':['gates','ok'],'ag.vBack':['undo','warn'],
     'rv.waiting':['clock'],'rv.running':['spin','ok'],'rv.asking':['ask','warn'],'rv.returned':['undo','warn'],'rv.noword':['ask'],'rv.aside':['pause','warn'],'rv.passed':['done','ok'],'rv.merged':['health','ok'],'rv.undone':['undo']};
