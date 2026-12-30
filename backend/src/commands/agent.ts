@@ -12,6 +12,8 @@
 //   open --to <repo> --say "<first message>"     a session in another repo, in a terminal or on the Chat page as the setting says (plan/45 §6f)
 //        [--by terminal|zemory] [--to-close] [--dry]
 //   exec <id>                                     (internal) the hidden run itself, started by the runner
+import { existsSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { approve, give, reject, verdict } from "../modules/agents/handoff.js";
 import { agentsDir } from "../modules/agents/instances.js";
@@ -102,9 +104,11 @@ export async function cmdAgent(args: string[]): Promise<void> {
     return;
   }
   if (verb === "open") {
-    const w = machine(), l = plan({ to: flagValue(rest, "--to") ?? "", say: flagValue(rest, "--say") ?? "", by: flagValue(rest, "--by"), toClose: rest.includes("--to-close") }, w);
+    const word = join(here(), "docs", ".harness-state", ".allow-launch"), more = existsSync(word);
+    const w = machine(), l = plan({ to: flagValue(rest, "--to") ?? "", say: flagValue(rest, "--say") ?? "", by: flagValue(rest, "--by"), toClose: rest.includes("--to-close"), more }, w);
     const what = `${l.name} in ${l.root} (${l.resume ? `resumes ${l.resume}` : "a new session"})`;
     if (rest.includes("--dry")) return void console.log(`zemory agent open - would open ${what} by ${l.by}; nothing was opened`);
+    if (more) unlinkSync(word); // one use
     const r = await launch(l, w);
     if (r.note) console.log(`zemory agent open - ${r.note}`);
     console.log(`zemory agent open - ${what} opened ${r.by === "zemory" ? `on the Chat page, hidden: session ${r.session}, pid ${r.pid}` : "in a terminal window of its own"}`);

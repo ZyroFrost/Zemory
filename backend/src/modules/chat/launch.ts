@@ -19,11 +19,12 @@ export const ROOM = 1024 * 1024 * 1024;
 type Said = Record<string, unknown>;
 interface Prior { id: string; title: string; unclosed: number; full: string | null }
 interface Latch {
-  judge: (cmd: string, pr: ClaudeProbe, sessions: string) => { msg: string } | null;
+  judge: (cmd: string, pr: ClaudeProbe, sessions: string) => { msg: string; flag?: string } | null;
   resumable: (cmd: string, repo: string, projects: string, now: number) => Prior | null;
 }
-/** `sayToClose` = said in place of `say` when the session to go back to is full and not closed. */
-export interface Order { to: string; say: string; by?: string; toClose?: boolean; sayToClose?: string }
+/** `sayToClose` = said in place of `say` when the session to go back to is full and not closed. `more` = the person's word for one more opened session
+ *  beside those alive (`.allow-launch`, the guard's own flag); what the latch lets no flag pass stays refused. */
+export interface Order { to: string; say: string; by?: string; toClose?: boolean; sayToClose?: string; more?: boolean }
 export interface Launch { root: string; name: string; resume: string; say: string; by: AgentOpens }
 
 /** What the machine answers; a test gives a machine of its own. */
@@ -79,7 +80,7 @@ export function plan(o: Order, w: World): Launch {
   if (prior?.full && !o.toClose && !o.sayToClose) throw new Error(`session ${prior.title || prior.id} of ${folder} is full and not closed (${prior.unclosed} change(s)): open it with --to-close, its message only to write the task into 04_TODO.md, run harness-session-close, then zemory next`);
   // no projects folder given: the session to go back to is settled above, and the judge would look for it by the last word of the path alone
   const no = theLatch().judge(`claude ${prior ? `--resume ${prior.id} ` : ""}--name ${fresh}`, pr, join(w.home, "sessions"));
-  if (no) throw new Error(no.msg.split("\n\nThe skill")[0]);
+  if (no && !(o.more && no.flag === "launch")) throw new Error(no.msg.split("\n\nThe skill")[0]);
   if (w.free() < ROOM) throw new Error(`${Math.round(w.free() / 1048576)} MB of memory free, a session needs 1024: nothing was opened`);
   return { root, name: prior?.title || fresh, resume: prior?.id ?? "", say: (prior?.full && o.sayToClose) || say, by };
 }
