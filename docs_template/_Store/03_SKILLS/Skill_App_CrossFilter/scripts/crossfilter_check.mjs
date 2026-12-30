@@ -41,15 +41,32 @@ export const RULES = [
     // (v13, every repo of the family: a period chosen on the filter bar only dimmed the rows of other periods instead of filtering
     // them - the date axis kept the whole window when no visual had set the period) a point is dimmed only while a point of a
     // visual is picked: a filter of the bar - a period too - filters the rows like a Power BI slicer, it never dims them.
+    // (v24) A point of the period lit is no pick: the bar's period once lit the point that named it, and that light hid every day
+    // row greyed beside it from this rule.
     id: 'cf-dim-picked',
     rule: 'a point is dimmed (cf-dim) only while a point of a visual is picked; a filter of the page bar, a period too, filters the rows away and never dims them',
     check: `(() => {
       const dimmed = [...document.querySelectorAll('.cf-dim')].filter(e => e.getClientRects().length);
       if (!dimmed.length) return true;
-      const picked = document.querySelector('[data-cf-dim][aria-pressed="true"], #cf-chips > *');
+      const periods = new Set(['period', ...(document.querySelector('[data-cf-period]')?.getAttribute('data-cf-period') || '').split(' ').filter(Boolean)]);
+      const picked = [...document.querySelectorAll('[data-cf-dim][aria-pressed="true"]')].some(p => !p.dataset.cfDim.split('|').every(d => periods.has(d))) || document.querySelector('#cf-chips > *');
       if (picked) return true;
       const of = e => { const v = e.closest('[data-rp-visual]'); const t = v && v.querySelector('[data-rp-title], .card-title'); return ((t || v || e).textContent || '').trim().slice(0, 30); };
       return dimmed.length + ' point(s) dimmed with nothing picked in a visual - a filter of the bar (a period too) filters rows away, it never dims them: ' + of(dimmed[0]);
+    })()`,
+  },
+  {
+    // (v24, every repo of the family: a day table under a period chosen on the bar greyed every day row, its Total bold) a period
+    // filters and greys nothing, chosen on the bar or picked as a time point on a chart, as a Power BI date slicer or a Looker
+    // Studio date range control. The page's period is the field `period`, or the fields its root names in data-cf-period.
+    id: 'cf-period-no-dim',
+    rule: 'a point of the page\'s period (data-cf-dim "period", or the fields the page root names in data-cf-period) never carries cf-dim: a period filters, it greys nothing',
+    check: `(() => {
+      const periods = new Set(['period', ...(document.querySelector('[data-cf-period]')?.getAttribute('data-cf-period') || '').split(' ').filter(Boolean)]);
+      const grey = [...document.querySelectorAll('[data-cf-dim].cf-dim')].filter(e => e.getClientRects().length && e.dataset.cfDim.split('|').every(d => periods.has(d)));
+      if (!grey.length) return true;
+      const of = e => { const v = e.closest('[data-rp-visual]'); const t = v && v.querySelector('[data-rp-title], .card-title'); return ((t || v || e).textContent || '').trim().slice(0, 30); };
+      return grey.length + ' point(s) of the period greyed - a period filters, it greys nothing: ' + of(grey[0]);
     })()`,
   },
   {
@@ -302,7 +319,7 @@ export const SELF_TEST = {
         document.querySelectorAll('#s-menu input').forEach(i => i.onchange = () => { pick('s', i.dataset.v, true); document.getElementById('s-menu')?.remove(); }); }; };
     addEventListener('keydown', e => { if (e.key === 'Escape') { sel = {}; draw(); } });
     draw();`),
-  faulty: PAGE(`<div id="cf-chips"></div><div class="card" data-rp-visual="chart"><span data-cf-dim="s" data-rp-mark>A</span><span data-cf-dim="s" data-rp-mark>B</span><i data-rp-mark style="display:inline-block;width:8px;height:8px"></i><span role="button" tabindex="0" data-rp-mark data-cf-dim="h" data-cf-value="1">1</span><span role="button" tabindex="0" data-cf-dim="h" data-cf-value="2">2</span><span role="button" tabindex="0" class="cf-dim" data-cf-dim="h" data-cf-value="3" aria-pressed="false">3</span><div data-rp-legend style="width:60px"><span style="display:block">Year 2025 and more</span><span style="display:block">B</span></div><div class="filter-place" data-filter-id="h"><div class="filter-field slicer"><button class="slicer-btn" type="button" onclick="document.body.insertAdjacentHTML('beforeend','<div id=&quot;h-menu&quot; class=&quot;slicer-menu&quot;><label class=&quot;slicer-item&quot;><input type=&quot;checkbox&quot;>1</label></div>')">H</button></div></div></div>`, `
+  faulty: PAGE(`<div id="cf-chips"></div><div class="card" data-rp-visual="chart"><span data-cf-dim="s" data-rp-mark>A</span><span data-cf-dim="s" data-rp-mark>B</span><i data-rp-mark style="display:inline-block;width:8px;height:8px"></i><span role="button" tabindex="0" data-rp-mark data-cf-dim="h" data-cf-value="1">1</span><span role="button" tabindex="0" data-cf-dim="h" data-cf-value="2">2</span><span role="button" tabindex="0" class="cf-dim" data-cf-dim="h" data-cf-value="3" aria-pressed="false">3</span><span role="button" tabindex="0" class="cf-dim" data-cf-dim="period" data-cf-value="2026-12-27|2026-12-27" aria-pressed="false">27</span><div data-rp-legend style="width:60px"><span style="display:block">Year 2025 and more</span><span style="display:block">B</span></div><div class="filter-place" data-filter-id="h"><div class="filter-field slicer"><button class="slicer-btn" type="button" onclick="document.body.insertAdjacentHTML('beforeend','<div id=&quot;h-menu&quot; class=&quot;slicer-menu&quot;><label class=&quot;slicer-item&quot;><input type=&quot;checkbox&quot;>1</label></div>')">H</button></div></div></div>`, `
     document.querySelectorAll('[data-cf-dim]').forEach(p => p.onclick = () => {});`),
 };
 /** (v21) INTERACTION on a field with no filter of its own: `covered` (a filter of the bar declares it) passes, `uncovered` (the filter

@@ -1,11 +1,11 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 23
+version: 24
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
 installs: [scripts/crossfilter_check.mjs, scripts/crossfilter_table_check.mjs]
-description: Cross-filtering between the visuals of one report page, as Power BI does it - a click on a data point (a bar, a column, a donut part, a table row) filters every other visual, table and KPI of the page; Ctrl adds points; the clicked visual only dims; chips show what is picked; Escape clears. Use when building or fixing a report page of an app (charts, KPI tiles, tables over the same facts), or when a chart is asked to "filter the others". Vietnamese triggers - "lọc chéo", "bấm chart lọc", "chart lọc lẫn nhau", "liên kết chart", "filter như PBI", "cross filter", "bấm vào cột lọc".
+description: Cross-filtering between the visuals of one report page, as Power BI does it - a click on a data point (a bar, a column, a donut part, a table row) filters every other visual, table and KPI of the page; Ctrl adds points; the clicked visual only dims; chips show what is picked; Escape clears; a period chosen on the bar or picked on a chart filters and greys nothing. Use when building or fixing a report page of an app (charts, KPI tiles, tables over the same facts), when a chart is asked to "filter the others", or when a filter greys what it should filter away. Vietnamese triggers - "lọc chéo", "bấm chart lọc", "chart lọc lẫn nhau", "liên kết chart", "filter như PBI", "cross filter", "bấm vào cột lọc", "filter kỳ", "lọc kỳ bị mờ", "làm mờ".
 ---
 
 # app-cross-filter — the visuals of a report page filter each other
@@ -58,12 +58,22 @@ description: Cross-filtering between the visuals of one report page, as Power BI
 - **A filter of the bar filters, it never dims** (v13, every app): a point is dimmed only while a point of a visual is picked. A
   period chosen on the bar filters every visual as a date slicer does - the rows of other periods are gone, not greyed - and only
   a visual that set the period itself keeps the whole window. [cf-dim-picked]
+- **A period filters and greys nothing, wherever it is chosen** (v24, every app; a Power BI date slicer, a Looker Studio date
+  range control, where brushing a time series acts as that control): a period chosen on the bar, or picked as a time point on a
+  chart, narrows every visual to its dates, and no row, cell or point greys because of it. Only the chart a time point was
+  picked on keeps its whole window, the point picked lit and the others in their colour. A period is no click: a table is cut to
+  it, never kept with the rows of other periods greyed, and it keeps its height while a time point picked on a chart stands, so
+  no panel under it moves. [cf-period-no-dim] [cf-dim-picked]
+- **Greying belongs to a highlight** (v24): the visual clicked greys its points not picked, and a search may light what it finds
+  and grey the rest (a highlighter); a slicer of the bar and the period never grey. [cf-dim-picked]
 
 ## 3. The markup contract
 
 - A data point carries `data-cf-dim` (the field) · `data-cf-value` (the value) · `aria-pressed` (picked) · `role="button"` ·
   `tabindex="0"` · a readable name (`title` or `aria-label`). A dimmed point carries the class `cf-dim`, a picked one `cf-picked`.
   [cf-points]
+- The page's period is the field `period` (v24); a page whose period is a field of its own (the months of a report) names it on
+  its root: `data-cf-period="month"`, several fields apart by a space. [cf-period-no-dim]
 - Each field a visual filters on is a filter of the page bar: `data-filter-id` = the field (a point on two fields says
   `data-cf-dim="month|grade"` and `data-cf-value="T3|A"`); the filter button `#filter-toggle` counts them in `.filter-count`.
   [filter-one]
@@ -78,7 +88,8 @@ description: Cross-filtering between the visuals of one report page, as Power BI
 ## 4. Building it
 
 - The selection logic is pure and unit-tested: `pick(selection, field, value, additive)` · `filterRows(rows, selection, fields,
-  except)` · `isPicked`. The visuals and the KPIs read the filtered rows; no visual keeps a selection of its own.
+  except)` · `isPicked`. The visuals and the KPIs read the filtered rows; no visual keeps a selection of its own. Whether a point
+  greys is one pure function that leaves the page's period fields out (v24); a period chosen on the bar adds no pick at all.
 - The KPI formulas stay in ONE home (the server's measures); a client recomputation repeats the same formula, says so in its
   comment, and is changed in the same change.
 - Colours of the picked / dimmed states are tokens of the kind (`--g-accent`), and motion stops only by the person's Effects switch (`html.fx-off`), never by the system's reduced motion (skill app-glass).
@@ -99,6 +110,9 @@ description: Cross-filtering between the visuals of one report page, as Power BI
   period keeps every row with new figures and dims none (OPS_01 Mix), and two tables of one name are told apart by their rank
   (OPS_01 Hourly): neither is red. `TABLE_SELF_TEST` proves it: the good page dims, the faulty page cuts and goes red, the
   `alike` page (two tables named alike, a time point re-reading the period) stays green. [cf-table-keep]
+- (v24) `cf-period-no-dim` reds a point of the page's period that carries `cf-dim`, and `cf-dim-picked` counts no lit point of the
+  period as a pick (the period on the bar once lit the point that named it and hid every greyed day row from the rule); the
+  faulty self-test page carries a greyed point of the period.
 - (v9) The checks click a point by a dispatched click event, not `.click()`: a point may be an svg mark (a donut's slice).
 - The repo's unit tests cover `pick` and `filterRows`, each new case proven red by breaking the function it guards.
 
