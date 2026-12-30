@@ -17,6 +17,7 @@
     "docs/agent/01_LAW/_Cons"
   ],
   "dockerPrune": true,
+  "repoGates": ["node backend/scripts/version-gate.mjs --commit"],
   "slots": ["Data_180_Worktrees"],
   "kit": "04_IDE_App_Memory",
   "agents": [
