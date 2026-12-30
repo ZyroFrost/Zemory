@@ -3,7 +3,6 @@
  * Whether it may open at all is asked of the launch latch itself (docs/session-latch-src.ts): one judge, so what the guard refuses as a launch line
  * is refused here too. Its three answers: a live session takes the task by letter · an unspent one is resumed · a new one gets today's name.
  */
-import { spawn } from "node:child_process";
 import Module from "node:module";
 import { freemem, homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -13,7 +12,7 @@ import { folderName, listPeers, listStoredSessions, titleForSession, type Stored
 import { titleNamesRepo } from "../../memory/title-repo.js";
 import { launchedName, probeClaude, type ClaudeProbe } from "../../platform/claude-probe.js";
 import { listKnownProjects } from "../../projects.js";
-import { findTerminal } from "../agents/runner.js";
+import { openWindow } from "../agents/runner.js";
 
 /** The memory a session needs free before it opens. */
 export const ROOM = 1024 * 1024 * 1024;
@@ -133,8 +132,6 @@ export const machine = (): World => ({
   setting: getAgentOpens,
   hidden: askDaemon,
   terminal: (l) => new Promise((done) => {
-    // windowsHide speaks of a console of its own; wt.exe is a window program and shows its window all the same (runner.ts opens it so)
-    const child = spawn(findTerminal(), terminalArgs(l), { cwd: l.root, detached: true, stdio: "ignore", windowsHide: true, env: cleanEnv(process.env) });
-    child.once("error", (e) => done(e.message)).once("spawn", () => { child.unref(); done(null); });
+    openWindow(terminalArgs(l), l.root, cleanEnv(process.env)).once("error", (e) => done(e.message)).once("spawn", () => done(null));
   }),
 });

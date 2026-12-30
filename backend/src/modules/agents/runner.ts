@@ -73,6 +73,14 @@ export function findTerminal(env: NodeJS.ProcessEnv = process.env, running: () =
   return dir && existsSync(join(dir, "wt.exe")) ? join(dir, "wt.exe") : "wt.exe";
 }
 
+/** Opens Windows Terminal: the one place that does. It takes windowsHide for its own window (30/12: true ⇒ a session at work in a window nobody saw, which
+ *  zemory could not close either); being a window program it opens no console of its own. */
+export function openWindow(args: string[], cwd: string, env: NodeJS.ProcessEnv, terminal: () => string = findTerminal): ChildProcess {
+  const child = spawn(terminal(), args, { cwd, detached: true, stdio: "ignore", windowsHide: false, env });
+  child.unref();
+  return child;
+}
+
 /** A program that cannot be opened (no Windows Terminal on the machine) answers with an `error` event; with nobody listening it
  *  ends the whole daemon. The run is recorded as failed and the person told. */
 function watchOpen(child: ChildProcess, run: Run): void {
@@ -99,10 +107,9 @@ export function startRun(run: Run, terminal: () => string = findTerminal): void 
     }
     // Windows Terminal reads `;` as its own separator: escaped so a brief can hold one
     const args = ["-w", "new", "-d", run.toRoot, ...wrapper(runLabel(run)), "claude", ...claudeWindowArgs(run, open?.id)].map((a) => a.replace(/;/g, "\\;"));
-    const child = spawn(terminal(), args, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
+    const child = openWindow(args, run.toRoot, runEnv(run), terminal);
     watchOpen(child, run);
     pid = child.pid;
-    child.unref();
   } else {
     const child = startHidden(runLabel(run), ["agent", "exec", run.id], run.toRoot, runEnv(run));
     watchOpen(child, run);
