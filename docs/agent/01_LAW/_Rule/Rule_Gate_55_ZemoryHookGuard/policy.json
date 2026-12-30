@@ -95,7 +95,9 @@
   "key_read_reason": "the contents of a key file must never be read, returned or logged; the key PATH is only a path",
   "allowed_roots": [],
   "allowed_sql_servers": [],
-  "repo_gates": [],
+  "repo_gates": [
+    "node backend/scripts/version-gate.mjs --commit"
+  ],
   "docker_prune": true,
   "read_first": {
     "required": [
