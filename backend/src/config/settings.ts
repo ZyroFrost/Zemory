@@ -1,15 +1,18 @@
-// Persistent global settings (~/.zemory/config.json) — small toggles the UI can
-// flip and that every fresh CLI process reads. Local-only JSON; fail-open to
-// defaults if missing/corrupt. The env var still wins as an explicit override.
+// The app's own settings — small toggles the UI can flip and that every fresh CLI process reads. They live in
+// `settings.db`, scope `app` (settings-store.ts; user 30/12: every setting in one place). Fail-open to defaults if
+// missing/corrupt. The env var still wins as an explicit override.
+//
+// `config.json` was their home until 5.18.0. It is now a COPY written after every change, for the readers that cannot
+// open a database: the guards generated into every repo, the installers, preflight-gate.mjs. What someone else writes there
+// is still taken in.
 
-import { mkdirSync, readFileSync } from "node:fs";
-import { writeJsonAtomic } from "../util/fs-atomic.js";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { currentMemoryDir } from "../memory/db.js";
+import { putSettings, settingsIn, type Home } from "./settings-store.js";
 import { toLocalPath } from "../util/hostpath.js";
 
 // Resolved per call (not a module const) so a `memory relocate` mid-process makes
-// every subsequent read/write hit the config.json that moved with the data dir.
+// every subsequent write hits the config.json that moved with the data dir.
 function configPath(): string {
   return join(currentMemoryDir(), "config.json");
 }
@@ -190,18 +193,21 @@ export const EMBED_TOOLS_DEFAULT = ["Edit", "Write", "Bash", "PowerShell", "Arti
  *    layer). A disaster-restore copy; much larger. Maps to the "full" payload. */
 export type SyncLevel = "lean" | "full";
 
+const APP: Home = { scope: "app", copy: configPath };
+
+/** What the last `read()` gave, as text: `write()` sends only the keys its caller changed, so two processes setting two keys lose neither. */
+let base = new Map<string, string>();
+
 function read(): ZConfig {
-  try {
-    return JSON.parse(readFileSync(configPath(), "utf8")) as ZConfig;
-  } catch {
-    return {};
-  }
+  const c = settingsIn(APP);
+  base = new Map(Object.entries(c).map(([k, v]) => [k, JSON.stringify(v)]));
+  return c as ZConfig;
 }
 
 function write(c: ZConfig): void {
-  const path = configPath();
-  mkdirSync(dirname(path), { recursive: true });
-  writeJsonAtomic(path, c);
+  const next = c as Record<string, unknown>;
+  const changed = [...new Set([...base.keys(), ...Object.keys(next)])].filter((k) => JSON.stringify(next[k]) !== base.get(k));
+  if (changed.length) putSettings(APP, Object.fromEntries(changed.map((k) => [k, next[k]])));
 }
 
 export type AgentOpens = "terminal" | "zemory";
@@ -957,4 +963,4 @@ export function setScopeExclude(lanes: ScopeLane[]): void {
 // getUiState/setUiState removed 2026-07-27 together with the old cockpit. They existed because the cockpit
 // bound a random port on every run, so localStorage (keyed by origin) lost the layout;
 // the app now pins port 4444, so the seam saves itself through localStorage. The `ui` key in
-// config.json of old machines becomes an orphan - harmless, no migration needed to delete it.
+// settings of old machines becomes an orphan - harmless, no migration needed to delete it.

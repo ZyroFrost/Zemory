@@ -11,7 +11,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { homedir } from "node:os";
 import { cswapIds, cswapLogin, expiryOf, vaultLogin } from "./logins.js";
 import { listAccounts, saveClaudeLogin, stateDir, vaultDir } from "./store.js";
-import { readSettings } from "./settings.js";
+import { addSettings, readSettings } from "./settings.js";
 
 const MAGIC = Buffer.from("ZACC1");
 const MIN_PASSWORD = 8;
@@ -81,10 +81,7 @@ export function importAccounts(file: string, password: string): { added: number;
   const reg = listAccounts(), have = new Set(reg.map((e) => `${e.agent}:${e.id}`));
   const fresh = (b.registry ?? []).filter((e: Loose) => e?.agent && e?.id && !have.has(`${e.agent}:${e.id}`));
   if (fresh.length) writeJson(join(stateDir(), "registry.json"), { accounts: [...reg, ...fresh] });
-  const s = readSettings(), inc = b.settings ?? {};
-  for (const [k, v] of Object.entries(inc.accounts ?? {})) if (!(k in s.accounts)) s.accounts[k] = v as Loose;
-  for (const [k, v] of Object.entries(inc.agents ?? {})) if (!(k in s.agents)) s.agents[k] = v as Loose;
-  writeJson(join(stateDir(), "settings.json"), s);
+  addSettings(b.settings ?? {});
   return { added, refreshed, kept, listed: fresh.length };
 }
 
