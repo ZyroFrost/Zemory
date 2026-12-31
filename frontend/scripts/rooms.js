@@ -196,11 +196,14 @@ var zRooms = (function () {
   function look(v) { drawer(false); zRoomView.set(v); zWall.alone(v === 'co'); zCompany.show(v === 'co'); draw(); refresh(); }
   /** A line that was searched for: its talk, at that line. One of a repo that is not on this page is read in Recall. */
   function found(h) {
-    var n = agFind(h.project) || (who(low(zProjName(h.project))) || {}).n, r = n && low(n.name), m, got;
+    var n = agFind(h.project) || (who(low(zProjName(h.project))) || {}).n, r = n && low(n.name);
     if (!r) { document.querySelector('[data-goto="recall:sess"]').click(); window.zOpenSession(h.sessionId); return; }
-    m = zTalks.showing(h.sessionId) || (zTalks.live(r) ? r + '@' + h.sessionId : r);
-    got = zTalks.at(m, h.sessionId, h.id); pick(m, true);
-    got.catch(function () {}).then(function () { draw(true); zPane.hit(m, h.id); });
+    goTo(zTalks.showing(h.sessionId) || (zTalks.live(r) ? r + '@' + h.sessionId : r), h.sessionId, h.id);
+  }
+  /** The talk at one line of a session. */
+  function goTo(m, id, line) {
+    var got = zTalks.at(m, id, line); pick(m, true);
+    got.catch(function () {}).then(function () { draw(true); zPane.hit(m, line); });
   }
   /** A session just opened from a talk: beside one that still runs it has a talk of its own, else it takes the place of the closed one. */
   function took(m, id) {
@@ -231,7 +234,7 @@ var zRooms = (function () {
 
   /** What the buttons of a talk do. */
   var DO = {
-    edits: function (m) { zFiles.open(zTalks.session(m).sessionId, true); }, files: function (m) { zFiles.open(zTalks.session(m).sessionId, false); }, past: zPast.open, fresh: zPast.quick,
+    edits: function (m) { zFiles.open(zTalks.session(m).sessionId, true); }, files: function (m) { zFiles.open(zTalks.session(m).sessionId, false); }, said: zSaid.open, past: zPast.open, fresh: zPast.quick,
     term: function (m) { var v = zTalks.live(m); if (v && !v.own) tuck(v); else if (v) tell(v.session, '/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); },
     end: function (m) { var v = zTalks.live(m); if (v) end(v); },
     big: function (m) { zWall.big(m); draw(undefined, innerWidth > 900); },
@@ -263,6 +266,7 @@ var zRooms = (function () {
   zPane.start({ nameOf: nameOf, state: stateIn, mark: markOf, asks: asksOf, seat: seatOf, busy: function (id) { return id === tucking || id === ending; },
     html: function (m) { var p = m[0] === '#' && who(m); return p ? function () { return m === REVIEWER ? zReviews.html() : arOf(p.n, p.a); } : undefined; } });
   zAsk.start(refresh); zFiles.start(function () { panes(); }); zFind.start({ draw: drawRooms, open: found });
+  zSaid.start({ go: function (m, id, line) { if (!zPane.hit(m, line)) goTo(m, id, line); } }); // a line that is on the page is gone to, the talk stays live
   zBox.start({ view: function () { return seatOf(zWall.at()); }, stop: stop, choose: choose, moved: function () { panes(); }, said: function () {
     var m = zWall.at(), l = zThread.rows([m], zTalks.data(m), []).filter(function (x) { return x.role === 'user' && x.body; }).map(function (x) { return zRoomText.sent(x.body).text; });
     return l.concat(zSend.sent(m)).reverse().filter(function (x, i, a) { return x && a.indexOf(x) === i; });

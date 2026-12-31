@@ -4,7 +4,7 @@
 // read again when one landed, which is asked once for all the rooms together.
 var zTalks = (function () {
   'use strict';
-  var TAIL = 60, MORE = 300, HOLD = 1000, REREAD = 30000, LOOK = 12000, MAIL = 300000; // messages read at first · around a line or ahead of the first one · held at most · ms between two reads of an open talk, of a closed one, of the letters
+  var TAIL = 60, TURNS = 3, MORE = 300, HOLD = 1000, REREAD = 30000, LOOK = 12000, MAIL = 300000; // messages read at first · lines of the person read back to · around a line or ahead of the first one · held at most · ms between two reads of an open talk, of a closed one, of the letters
   var X = null, cache = {}, chosen = {}, stands = {}, mail = {}, busy = {}, seen = ''; // busy = what is being read for a talk now · chosen = the session the person picked to read · stands = the one a talk of its own went on in
   function low(s) { return String(s || '').toLowerCase(); }
   function repo(m) { var i = m.indexOf('@'); return i > 0 ? m.slice(0, i) : m; }
@@ -31,9 +31,11 @@ var zTalks = (function () {
     if (v) seat(m, v.session, v.name);
   }
 
-  /** The messages of the session a talk shows, put together with those it holds: the newest ones, or `from` = a message, those around it. */
-  function read(m, s, from, ahead) {
-    var path = '/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + (from ? MORE : TAIL) + '&letters=1' + (from ? '&from=' + from : ''), at = zLive.url(s.sessionId, path), was = cache[m];
+  /** The messages of the session a talk shows, put together with those it holds: the newest ones, or `from` = a message, those around it. The first time, and
+   *  where more came than was read (`back`), as far as the last lines of the person: a turn of many steps else hides what they had asked. */
+  function read(m, s, from, ahead, back) {
+    var was = cache[m], far = !from && (back || !(was.thread.messages || []).length);
+    var path = '/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + (from ? MORE : TAIL) + '&letters=1' + (from ? '&from=' + from : '') + (far ? '&turns=' + TURNS : ''), at = zLive.url(s.sessionId, path);
     // the machine a talk lives on holds it first; out of reach, what the shared memory brought here is shown
     return zGet(at).then(function (x) { if (at === path) return x; if (x && x.messages) { x.far = true; return x; } return zGet(path); }).then(function (th) {
       var c = was, old = c.thread, got = th && th.messages, had, last, over;
@@ -43,7 +45,7 @@ var zTalks = (function () {
       if (!got) return; // no answer: what is on screen stays
       had = !old.messages || !old.far !== !th.far ? [] : old.messages; last = had.length && had[had.length - 1].id;
       if (from) { th.rest = ahead ? old.rest : th.rest; th.total = ahead ? old.total : th.total; }
-      else if (got.length && had.length && th.total - old.total >= got.length) had = []; // more came than was read: the rows between are not here
+      else if (got.length && had.length && th.total - old.total >= got.length) { if (!far) return read(m, s, 0, false, true); had = []; } // more came than was read: the rows between are not here
       th.messages = !got.length ? had : had.filter(function (x) { return x.id < got[0].id; }).concat(got, had.filter(function (x) { return x.id > got[got.length - 1].id && x.id <= last; }));
       over = Math.max(0, th.messages.length - HOLD);
       if (over && ahead) { th.messages.length = HOLD; th.rest = (th.rest || 0) + over; c.part = true; } else th.messages.splice(0, over); // far back in a long talk its end is let go, not what was just asked for

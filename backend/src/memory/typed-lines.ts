@@ -1,10 +1,11 @@
 /**
  * The lines the person typed, for the search of the Chat page (plan/45 §4a): newest first, found with or without Vietnamese marks. It is an option of
- * search() (search.ts), which builds the hits; here is which rows were typed by a person, and where the words stand in them.
+ * search() (search.ts), which builds the hits; here is which rows were typed by a person, and where the words stand in them. And the lines of one
+ * session: the list of them on the page, and how far back a talk is read (talk-part.ts).
  */
 import type { MemoryDB } from "./db.js";
 import type { SearchHit } from "./search.js";
-import { TYPED } from "./store/talk.js";
+import { TALK_SAID, TYPED } from "./store/talk.js";
 
 /** Text the person typed, as the host records it: not a wrapper the host or a hook put in the user's place. */
 export const HOST_TEXT = /^(<command-|<local-command|<system-reminder>|<task-notification>|\[SYSTEM NOTIFICATION|Base directory for this skill|This session is being continued|Caveat:|Another Claude session sent a message|<cross-session-message)/;
@@ -59,6 +60,21 @@ function pieceOf(text: string, shapes: RegExp[]): Piece | null {
   return { snippet: (from ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : ""), marks: apart.map((p) => [p[0] + by, p[1] + by]) };
 }
 
+/** What the person typed of a stored message, on one line; empty when a host or a hook put it on their side. */
+function typedOf(content: string): string {
+  const said = content.slice(0, READ).trim();
+  if (HOST_TEXT.test(said) || NOT_TYPED.test(said)) return "";
+  return said.replace(/<system-reminder>[\s\S]*?(<\/system-reminder>|$)|<\\?\/?pasted_content[^>]*>|\[image:[^\]]*\]/g, " ").replace(/\s+/g, " ").trim().normalize("NFC");
+}
+
+export interface TypedLine { id: number; timestamp: string | null; text: string }
+/** The lines the person typed in one session, the newest first, each cut to what a list shows. */
+export function typedIn(db: MemoryDB, session: string): TypedLine[] {
+  const rows = db.prepare(TALK_SAID).all(session) as Array<{ id: number; content: string; timestamp: string | null }>;
+  return rows.map((r) => ({ id: r.id, timestamp: r.timestamp, text: typedOf(r.content) })).filter((r) => r.text)
+    .map((r) => ({ ...r, text: r.text.length > WIDE ? r.text.slice(0, WIDE) + "…" : r.text }));
+}
+
 /** The lines a person typed that hold every word of `query`. `alone(session)`: did it run with nobody at it? `build` makes the hits, and stops reading when it has enough. */
 export function typedLines(db: MemoryDB, query: string, alone: (session: string) => boolean, build: (rows: Iterable<{ rowid: number; s: number }>) => SearchHit[]): TypedHit[] {
   const words = [...new Set(query.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].slice(0, MOST);
@@ -66,9 +82,8 @@ export function typedLines(db: MemoryDB, query: string, alone: (session: string)
   const shapes = words.map((w, i) => shapeOf(w, half(words, i))), pieces = new Map<number, Piece>(), runs = new Map<string, boolean>(), had = new Set<string>();
   function* rows(): Generator<{ rowid: number; s: number }> {
     for (const r of db.prepare(TYPED).iterate(matchOf(words)) as IterableIterator<Row>) {
-      const said = r.content.slice(0, READ).trim();
-      if (r.source === "zemory-mail" || HOST_TEXT.test(said) || NOT_TYPED.test(said)) continue;
-      const text = said.replace(/<system-reminder>[\s\S]*?(<\/system-reminder>|$)|<\/?pasted_content[^>]*>|\[image:[^\]]*\]/g, " ").replace(/\s+/g, " ").trim().normalize("NFC");
+      const text = r.source === "zemory-mail" ? "" : typedOf(r.content);
+      if (!text) continue;
       const piece = pieceOf(text, shapes), once = r.timestamp + text;
       if (!piece || had.has(once)) continue; // a session carried on under another id holds the same line again
       had.add(once);

@@ -24,6 +24,7 @@ var zPane = (function () {
     function add(what, pic, tip, off, more) { l.push({ what: what, pic: pic, tip: t(tip), off: off, more: more }); }
     if (m[0] === '#') return l;
     if (s) add('edits', m === zWall.at() ? zFiles.count(s.sessionId, v) : ZICON.diff, 'rf.edits'); // git counts for one talk, not for the whole wall
+    if (s) add('said', ZICON.said, 'rl.head');
     add('past', ZICON.history, 'rs.past'); add('fresh', ZICON.plus, 'rs.new');
     if (v) add('files', ZICON.folder, 'rf.files');
     // a session this page opened runs in a hidden window of the machine; a phone has none
@@ -86,12 +87,13 @@ var zPane = (function () {
     if (el('rmIn').placeholder !== hint(m)) el('rmIn').placeholder = hint(m);
     if (focus || had) { a = focus ? el('rmIn') : had; a.focus({ preventScroll: true }); if (moved && a === had && from != null) a.setSelectionRange(from, to); }
   }
-  /** One line of the talk stands in the middle and shows for a moment which it is. */
+  /** One line of the talk stands in the middle and shows for a moment which it is; false when it is not among the rows here. */
   function hit(m, id) {
     var p = zWall.frame(m), l = p && in_(p, '.chat-list'), e = l && in_(l, '[data-mid="' + id + '"]');
-    if (!e) return;
+    if (!e) return false;
     l.scrollTop += e.getBoundingClientRect().top - l.getBoundingClientRect().top - Math.max(8, (l.clientHeight - e.offsetHeight) / 2);
     e.classList.add('hit'); setTimeout(function () { e.classList.remove('hit'); }, 2500);
+    return true;
   }
   // the lists of the box open upwards: they end where the wall does
   function room(e) { var b = e.target.closest && e.target.closest('#rmSend'); if (b) b.style.setProperty('--up', Math.round(b.getBoundingClientRect().top - el('rmPane').getBoundingClientRect().top) + 'px'); }

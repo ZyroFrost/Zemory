@@ -39,6 +39,7 @@
   };
   // The icons of the buttons of the Chat page, in the same stroke.
   (function(p){Object.keys(p).forEach(function(k){ZICON[k]='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p[k]+'</svg>';});})({
+    said:'<path d="M12.4 3H3.6c-.6 0-1.1.5-1.1 1.1v5.6c0 .6.5 1.1 1.1 1.1h4.8l2.8 2.5v-2.5h1.2c.6 0 1.1-.5 1.1-1.1V4.1c0-.6-.5-1.1-1.1-1.1z"/><path d="M5.2 5.8h5.6M5.2 8.1h3.4"/>',
     history:'<path d="M2.6 8a5.4 5.4 0 1 0 1.7-3.9L2.6 5.6"/><path d="M2.6 2.6v3h3"/><path d="M8 5.2V8l2 1.3"/>',
     plus:'<path d="M8 3v10M3 8h10"/>',
     menu:'<path d="M2.8 4.4h10.4M2.8 8h10.4M2.8 11.6h10.4"/>',

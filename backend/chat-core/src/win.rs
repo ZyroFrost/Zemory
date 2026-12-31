@@ -43,6 +43,8 @@ unsafe extern "system" {
     fn ShowWindow(h: Handle, how: i32) -> i32;
     fn IsWindowVisible(h: Handle) -> i32;
     fn PostMessageW(h: Handle, msg: u32, w: usize, l: isize) -> i32;
+    fn GetSystemMenu(h: Handle, revert: i32) -> Handle;
+    fn DeleteMenu(menu: Handle, item: u32, how: u32) -> i32;
 }
 
 /// The RAM of this machine nobody uses now, in MB.
@@ -103,10 +105,12 @@ impl Console {
         unsafe { CloseHandle(h) };
         if done == keys.len() { Ok(()) } else { Err(Some(format!("typed {done} of {} keys", keys.len()))) }
     }
-    /// Shows or hides the window of this console; the answer is whether it is on screen now.
+    /// Shows or hides the window of this console; the answer is whether it is on screen now. Its ✕ ends the session that runs in it, in the middle of
+    /// its work, and the person who presses it means to put the window away: it is taken off before the window is shown, the page hides it again.
     pub fn window(&self, show: Option<bool>) -> bool {
         unsafe {
             let w = GetConsoleWindow();
+            if show == Some(true) { DeleteMenu(GetSystemMenu(w, 0), 0xF060, 0); }
             if let Some(on) = show { ShowWindow(w, if on { 5 } else { 0 }); }
             IsWindowVisible(w) != 0
         }

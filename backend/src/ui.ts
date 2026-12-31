@@ -3796,10 +3796,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return res.end(a.bytes);
     }
     if (p === "/memory-session") {
-      // `tail=N`: only the last N messages (the project chat, plan/41 §6b), with `from=<message>` N of them round that one (plan/45 §4a) - a working
+      // `tail=N`: only the last N messages (the project chat, plan/41 §6b), what else talk-part.ts takes (plan/45 §4a) - a working
       // session runs to thousands of messages, and the whole of it over a phone's relay link takes seconds the chat cannot wait
-      const tail = Number(u.searchParams.get("tail") || 0), from = Number(u.searchParams.get("from") || 0) || undefined;
-      const th = getSessionThread(u.searchParams.get("id") ?? "", undefined, tail > 0 ? { tail, from } : undefined);
+      const th = getSessionThread(u.searchParams.get("id") ?? "", undefined, (await import("./memory/talk-part.js")).partOf(u.searchParams));
       if (!th) return json(res, {});
       // `letters=1` (the project chat): what the PERSON wrote TO this session from the chat - its own GM thread
       // (mail:to:<session>, mail-gm.ts) - so the chat reads one store, the GM, on every machine and on the phone

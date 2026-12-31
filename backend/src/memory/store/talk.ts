@@ -17,6 +17,10 @@ export const TALK_PART = `SELECT id, uuid, role, content, timestamp FROM message
 /** How many messages a talk has, and how many of them come after one. */
 export const TALK_COUNT = "SELECT COUNT(*) AS total, COUNT(CASE WHEN id > @last THEN 1 END) AS rest FROM messages WHERE session_id = @session";
 
+/** What stands on the person's side of one session and no tool printed, the newest first; of each only its beginning. */
+export const TALK_SAID = `SELECT id, substr(content, 1, 20000) AS content, timestamp FROM messages
+  WHERE session_id = ? AND role = 'user' AND tool_name IS NULL AND content NOT LIKE '[tool_result]%' ORDER BY id DESC`;
+
 /** What stands on the person's side of every session and holds the words, the row written last first. */
 export const TYPED = `SELECT m.id, m.session_id AS session, m.content, m.timestamp, s.source FROM messages_fts f JOIN messages m ON m.id = f.rowid JOIN sessions s ON s.id = m.session_id
   WHERE messages_fts MATCH ? AND m.role = 'user' AND m.tool_name IS NULL AND m.content NOT LIKE '[tool_result]%' ORDER BY f.rowid DESC`;
