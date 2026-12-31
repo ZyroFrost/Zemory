@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Root_136_Principles principles — nguyên tắc chung của chuẩn cấu trúc
@@ -43,7 +43,7 @@ lang: vi
   - MỌI tên file/folder do mình đặt viết bằng tiếng Anh ASCII thuần — không ngôn ngữ bản địa (cả có dấu lẫn mất dấu), không ký tự ngoài ASCII. Nội dung bên trong vẫn theo `Rule_Gate_31_NoBrokenVietnamese`; luật này chỉ nói về TÊN. Lý do: tên bị gõ lại trong lệnh · import · link · URL; dấu vỡ theo encoding và ký tự đồng hình (`с` Cyrillic vs `c` Latin) làm ref chết không nhìn ra. NON-APP: áp cho cả tên case (`tasks/<case>/`) và tên stage pipeline — chỗ hay bị đặt theo ngôn ngữ bản địa nhất.
   - ĐỂ YÊN tên không phải của mình: tên do tool/npm ép (`package-lock.json` · `.github/` · `docker-compose.yml`), code vendor (`external/`), dữ liệu runtime của bên thứ ba, file/vendor có sẵn (`TargetAll.xlsx` · `..._REPORT.xlsx` · `.pbix` · `.Report/` · `.SemanticModel/`).
   - Tên co theo stack (APP): Python `backend/<pkg>/` vs Node `backend/src/` — chỉ TẦNG co theo ngôn ngữ, không tự đổi tên concern.
-- Tool ép gốc (APP): MỌI config tool đọc từ gốc — folder `.<tool>/` (`.github` · `.vscode` · `.claude` · `.serena`) + file `*.config.*` · `.<tool>rc` · `.editorconfig` · `.npmrc` · `.dockerignore` · `.nvmrc` · `.env.example` · `tsconfig` · `eslint` · `requirements.txt` · `vite/next/tailwind/jest/playwright.config.*` · `.gitlab-ci.yml` · `Dockerfile` · `docker-compose.yml` · `*.spec` · `Makefile`/`justfile` · `.husky/` — ĐỂ YÊN; refactor không dời / dọn / liệt kê cứng (danh sách MỞ). Hệ NON-APP: danh sách file được ở gốc là các slot `Root_*` (cổng `conform`).
+- Tool ép gốc (APP): MỌI config tool đọc từ gốc — folder `.<tool>/` (`.github` · `.vscode` · `.serena`; thư mục host mặc định đọc là `Claude_088_Claude`, bản chép chỉ zemory ghi) + file `*.config.*` · `.<tool>rc` · `.editorconfig` · `.npmrc` · `.dockerignore` · `.nvmrc` · `.env.example` · `tsconfig` · `eslint` · `requirements.txt` · `vite/next/tailwind/jest/playwright.config.*` · `.gitlab-ci.yml` · `Dockerfile` · `docker-compose.yml` · `*.spec` · `Makefile`/`justfile` · `.husky/` — ĐỂ YÊN; refactor không dời / dọn / liệt kê cứng (danh sách MỞ). Hệ NON-APP: danh sách file được ở gốc là các slot `Root_*` (cổng `conform`).
 - 6 LOẠI non-code: `assets` = media · `resources` = đóng gói tracked · `config` = file operator · `data` = runtime gitignore · `external` = code ngoài · `attic` = backup.
 - 3 loại kết nối (APP): `api/` = mình MỞ (biên VÀO) · `integrations/` = SERVICE ngoài (SaaS) · `store/` = DATABASE (remote/cloud/nội bộ); `external/` = code họ clone. Chiều gọi đi: `integrations/` = ra ngoài · `frontend/client/` = về BE của mình. MỘT tên không gánh hai chiều.
 - Cross-cutting phải RÕ: MỌI concern xuyên suốt (mã hoá · authz · logging · audit · error · cache · i18n…) phải có chỗ + loại trong chuẩn để audit/refactor thấy, không lọt. Thiếu concern → BÁO để thêm vào chuẩn.
@@ -54,4 +54,4 @@ lang: vi
   - Chuẩn APP áp cho hầu hết app (UI + server-side): desktop WebView2, web app, tool có cockpit, AI project, monorepo; chọn layer-first hay domain-first theo số domain.
   - Chuẩn NON-APP áp cho BI/report (Power BI/Tableau), data/analytics (dbt/warehouse), docs-only, design/brand, research/notebook có cấu trúc.
   - KHÔNG ép (convention riêng, chỉ ghi là ngoài phạm vi): thư viện/SDK thuần (không UI) · repo mobile native độc lập (Gradle/Xcode; vỏ điện thoại CỦA một app là `Frontend_176_Mobile`, trong phạm vi) · ML/notebook · game engine (Unity/Unreal) · browser-extension. Với chuẩn NON-APP, app có code chạy → chuẩn APP.
-- Reconcile — nắn repo lệch về chuẩn: flow HIẾM; quy trình đầy đủ (docs lệch · cấu trúc folder lệch · recipe end-to-end) ở `.claude/skills/harness-reconcile/SKILL.md`. `zemory validate`/`structure` chỉ CHỈ RA chỗ lệch (advisory); agent tự nắn bằng `git mv` (giữ history), zemory không auto-move; đập cấu trúc lớn / khó đảo → hỏi TRƯỚC (`Rule_Gate_10_DestructiveOps`, `Rule_Gate_50_Git`).
+- Reconcile — nắn repo lệch về chuẩn: flow HIẾM; quy trình đầy đủ (docs lệch · cấu trúc folder lệch · recipe end-to-end) là skill `Skill_Harness_Reconcile`. `zemory validate`/`structure` chỉ CHỈ RA chỗ lệch (advisory); agent tự nắn bằng `git mv` (giữ history), zemory không auto-move; đập cấu trúc lớn / khó đảo → hỏi TRƯỚC (`Rule_Gate_10_DestructiveOps`, `Rule_Gate_50_Git`).

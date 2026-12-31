@@ -152,8 +152,8 @@ function longPath(p: string): string {
   }
 }
 
-/** A checkout a piece of work is done in, `<repo>/data/worktrees/<name>`, or `<repo>/.claude/worktrees/<name>` when the agent's tool made it: a part of
- *  that repo, gone when its work is. */
+/** A checkout a piece of work is done in, `<repo>/data/worktrees/<name>`, or `<repo>/.claude/worktrees/<name>` when a host's tool made it by its
+ *  default: a part of that repo, gone when its work is. Known here only so that it never counts as a project of its own. */
 const WORKTREE = /[\\/](?:data|\.claude)[\\/]worktrees[\\/][^\\/]+$/i;
 
 /**

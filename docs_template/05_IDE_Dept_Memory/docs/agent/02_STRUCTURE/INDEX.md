@@ -26,8 +26,8 @@ Before creating, renaming or moving a folder, open the slot whose path holds it.
 | [`Root_085_Gitignore`](_Slot/Root_085_Gitignore/Root_085_Gitignore.md) | `.gitignore` | the ignore list |
 | [`Root_086_Gitattributes`](_Slot/Root_086_Gitattributes/Root_086_Gitattributes.md) | `.gitattributes` | eol + LFS |
 | [`Github_087_Github`](_Slot/Github_087_Github/Github_087_Github.md) | `.github/` | CI/CD |
-| [`Claude_088_Claude`](_Slot/Claude_088_Claude/Claude_088_Claude.md) | `.claude/` | agent config |
-| [`Claude_089_Skills`](_Slot/Claude_089_Skills/Claude_089_Skills.md) | `.claude/skills/` | work procedures (skills) |
+| [`Claude_088_Claude`](_Slot/Claude_088_Claude/Claude_088_Claude.md) | `.claude/` | the copy zemory writes for one host |
+| [`Claude_089_Skills`](_Slot/Claude_089_Skills/Claude_089_Skills.md) | `.claude/skills/` | the host build of each skill |
 | [`Vscode_090_Vscode`](_Slot/Vscode_090_Vscode/Vscode_090_Vscode.md) | `.vscode/` | editor config |
 | [`Idea_091_Idea`](_Slot/Idea_091_Idea/Idea_091_Idea.md) | `.idea/` | editor config |
 | [`Root_093_Env`](_Slot/Root_093_Env/Root_093_Env.md) | `.env` | the repo's ONE private home of secrets |

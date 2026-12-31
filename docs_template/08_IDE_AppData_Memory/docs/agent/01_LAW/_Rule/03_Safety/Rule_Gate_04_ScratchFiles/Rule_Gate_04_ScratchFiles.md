@@ -6,7 +6,7 @@ version: 22
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v22 #c9c398e71956
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v22 #e7d38814a2b6
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
 

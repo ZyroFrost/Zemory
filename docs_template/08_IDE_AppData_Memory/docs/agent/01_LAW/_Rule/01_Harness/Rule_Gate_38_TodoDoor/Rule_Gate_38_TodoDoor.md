@@ -6,7 +6,7 @@ version: 21
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_34_DocsFollowChange, Rule_Gate_83_HarnessFromStore]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v21 #1ebbb04de53f
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v21 #72c76526bd84
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 

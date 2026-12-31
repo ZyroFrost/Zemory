@@ -2,9 +2,9 @@
 id: Slot_1
 aka: 03-1
 name: entry
-version: 11
+version: 12
 path: AGENTS.md · CLAUDE.md
-from: _Store/02_STRUCTURE/_Slot/Root_001_Entry @v11 #ab13d200eb36
+from: _Store/02_STRUCTURE/_Slot/Root_001_Entry @v12 #4b16c240f29a
 ---
 # Root_001_Entry entry — the harness entry
 

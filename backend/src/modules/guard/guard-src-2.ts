@@ -1,7 +1,7 @@
 // Part 2 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
 export const GUARD_SRC_2 = `function outsideRoots() {
   if (OUTSIDE_OK) return OUTSIDE_OK;
-  const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude")];
+  const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude", "plans")];
   for (const r of POLICY.allowed_roots || []) {
     const s = String(r);
     list.push(/^~/.test(s) || path.isAbsolute(s) ? s : path.resolve(ROOT, s));

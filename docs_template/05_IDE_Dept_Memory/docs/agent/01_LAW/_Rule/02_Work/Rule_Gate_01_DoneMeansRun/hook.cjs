@@ -106,7 +106,7 @@ function remindOnce(payload, root, policy, key) {
 const ONCE = "\nThis is a reminder, shown once per session: retry the same call to continue.";
 
 // Paths the language rules do not reach: other people's code, frozen hand-overs, deliberate ASCII samples.
-// The write-docx reference samples sit under .claude/skills/ in a repo and under _Store/04_SKILLS/ in the parts store.
+// The write-docx reference samples sit in the skill's own folder (03_SKILLS/Skill_Doc_WriteDocx/references/) in a repo and on HS; a host's copy holds them too.
 // The skill's folder is its old name, its host name (doc-write-docx) or its store name (Skill_Doc_WriteDocx, with the
 // assembled host build under Claude/<name>/), and the samples folder is references/ (Agent Skills) or the old reference/.
 const LANG_EXEMPT = [/(^|\/)external\//, /(^|\/)attic\//, /(^|\/)(skills|03_SKILLS|04_SKILLS)\/[^/]*(write-docx|WriteDocx)[^/]*\/(Claude\/[^/]+\/)?references?\//];
@@ -120,7 +120,7 @@ function check(payload, root, policy) {
     if (!e.newLines.some((l) => LAYER.test(l))) return null;
     if (!remindOnce(payload, root, policy, "02-1")) return null;
     return blocked(root, policy, "02-1", "this adds a storage or index layer in " + e.rel +
-      " - declare how it reaches a second machine and measure that path before calling it done (.claude/skills/harness-sync-path/SKILL.md)." + ONCE);
+      " - declare how it reaches a second machine and measure that path before calling it done (docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md)." + ONCE);
   } catch { return null; }
 }
 module.exports = { check };

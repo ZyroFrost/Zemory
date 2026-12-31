@@ -2,10 +2,10 @@
 id: Skill_Harness_Conform
 aka: conform
 name: harness-conform
-version: 13
+version: 14
 type: process
 description: Measure how closely the project folder follows the declared standard - machine scores, agent judges. Run before closing a session, after restructuring, when taking over an unfamiliar folder, or periodically. Not needed after every small edit. Vietnamese triggers - "soi chuẩn", "kiểm chuẩn", "có đúng chuẩn không", "check cấu trúc", "dự án này có bám chuẩn không".
-from: _Store/03_SKILLS/Skill_Harness_Conform @v13 #56510c763ead
+from: _Store/03_SKILLS/Skill_Harness_Conform @v14 #d9a8ace2df19
 ---
 
 # conform — measuring how closely the repo follows the standard
@@ -30,7 +30,7 @@ first, the agent reads only the **drift table** (~a few hundred tokens).
 1. **Run the scorer** → the drift table.
    - With the `zemory` CLI: `zemory conform`. `--json` for machines, `--gate` for CI (exit 1 when there is a
      `blocking` item).
-   - A set without the CLI: `python .claude/skills/harness-structure/scripts/check_structure.py .` — exit `0` =
+   - A set without the CLI: `python docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py .` — exit `0` =
      nothing to fix · exit `1` = at least one item.
 2. **Read each item by level:** `blocking` / `MUST FIX` = really off-standard, must be dealt with · `advisory` /
    `review` = worth a look, the machine cannot judge, **the agent decides**.

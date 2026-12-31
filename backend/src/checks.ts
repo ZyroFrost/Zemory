@@ -70,8 +70,8 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
     // than not probing at all: a false "off" sends someone fixing a non-problem.
     const root = configuredRoot;
     if (!root) return { feature, ok: true, state: "on", detail: tr("sẵn sàng (playbook toàn cục)", "ready (global playbook)") };
-    // the host name the store gives it (`harness-grill`, plan/28 §0o), or the name older repos still have
-    const skillFile = ["harness-grill", "grill"].map((n) => join(root, ".claude", "skills", n, "SKILL.md")).find((f) => existsSync(f));
+    // the skill's own file in the harness, never the copy a host loads (`.claude/skills`, Cons_Gate_09_Purpose)
+    const skillFile = [join(loadContext(root).docsDir, "03_SKILLS", "Skill_Harness_Grill", "Skill_Harness_Grill.md")].find((f) => existsSync(f));
     if (skillFile) {
       return { feature, ok: true, state: "on", detail: tr("sẵn sàng (skill grill)", "ready (grill skill)") };
     }
@@ -81,7 +81,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
         feature,
         ok: false,
         state: "off",
-        detail: tr("thiếu .claude/skills/grill/ và 04_SKILLS.md", ".claude/skills/grill/ and 04_SKILLS.md both missing"),
+        detail: tr("thiếu skill Skill_Harness_Grill và 04_SKILLS.md", "the skill Skill_Harness_Grill and 04_SKILLS.md both missing"),
       };
     }
     const hasGrill = /##\s*grill/i.test(readFileSync(skills, "utf8"));

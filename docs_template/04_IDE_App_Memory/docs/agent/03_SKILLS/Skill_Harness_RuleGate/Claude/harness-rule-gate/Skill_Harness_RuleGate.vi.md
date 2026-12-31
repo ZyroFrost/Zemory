@@ -1,5 +1,5 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
 
@@ -119,7 +119,7 @@ lang: vi
 - Câu có tên thật thì viết lại bằng tên chung trước khi ghi (`report_reader`, `dw-server`, `Dept_XY`).
 - Một skill không bật với một yêu cầu ⇒ ngoài ca từ khoá, thêm yêu cầu đó thành một ca eval trong `tests/<ca>/` của chính
   skill (`prompt.md` + `graders/skill_fired.md`, bộ chấm `tool_used: Skill` với `min: 1`; yêu cầu skill phải để yên thì
-  `min: 0, max: 0`; khuôn: `Skill_Dev_Debug/tests/`). Chạy `claude plugin eval .claude/skills/<tên-host> --eval-dir tests --no-publish --runs 1`
+  `min: 0, max: 0`; khuôn: `Skill_Dev_Debug/tests/`). Chạy `claude plugin eval <thư mục của skill>/Claude/<tên-host> --eval-dir tests --no-publish --runs 1`
   trước và sau khi sửa: trước đỏ, sau xanh. Mỗi ca là một lượt agent tốn tiền, nên cổng test không chạy chúng.
 
 ## 7. Sửa một phần trên HS và đưa xuống các repo (`Rule_Gate_83_HarnessFromStore` bước 3a)

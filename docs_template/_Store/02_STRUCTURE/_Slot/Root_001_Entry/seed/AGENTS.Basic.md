@@ -20,12 +20,14 @@ laws · constitution · structure · procedures are in `docs/agent/`, one folder
      blocked · recursive delete, `Remove-Item`, `git reset --hard`, `git clean` ask;
    - `.claude/hooks/guard.ps1` (Windows PowerShell 5.1): writing a file outside the project ⇒ the host asks the person
      (`Rule_Gate_44_RepoScope`) · writing a secret value into a code file git tracks ⇒ blocked (`Rule_Gate_21_WhatEntersGit`).
-   - The net only catches what slips; the words of the law decide (`Rule_Gate_61_HookSafetyNet`). The permission lines are the
-     repo's: add · remove · turn `ask` ↔ `deny`. After editing `.claude/settings.json` ⇒ reopen the session so the host loads it.
+   - The net only catches what slips; the words of the law decide (`Rule_Gate_61_HookSafetyNet`). The permission lines come from
+     the laws on HS (`gate.json › native`) with the set; `.claude` is a copy the set writes for the host, never edited here
+     (`Rule_Gate_83_HarnessFromStore`): a line the repo needs changed is changed on HS. After a new set is laid down ⇒ reopen the
+     session so the host loads it.
 3. **`zemory` commands named in laws and skills** (`conform` · `validate` · `memory search` · `changelog search` · `plan search` ·
    `tidy` · `sync` …) run only at tier Memory. At tier Basic, a step that needs one ⇒ skip it and say in the answer which step was
    skipped; measure by reading the files instead. The structure check in place of `zemory conform`:
-   `python .claude/skills/harness-structure/scripts/check_structure.py`.
+   `python docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py`.
 4. **Setting the repo up the first time:**
    - write the constitution: every frame in `docs/agent/01_LAW/_Cons/` has a template `Cons.md`; rewrite it for this product
      (`status: written`) or set `status: n/a` with the reason;

@@ -57,11 +57,11 @@ function shapeDiff(want, got) {
 }
 function check(payload, root, policy) {
   try {
-    const mine = (x) => COPY.test(x.rel) && INSIDE.test(x.rel);
-    const e = edits(payload, root).find((x) => HARNESS.test(x.rel) || mine(x));
+    const all = edits(payload, root), copy = all.find((x) => COPY.test(x.rel) && INSIDE.test(x.rel));
+    // the repo's .claude: written by zemory alone, here and in the repo that holds the store; every target of the call is looked at first
+    if (copy) return blocked(root, policy, "02-83", copyMsg(copy.rel, policy));
+    const e = all.find((x) => HARNESS.test(x.rel));
     if (!e) return null;
-    // the repo's .claude: written by zemory alone, here and in the repo that holds the store
-    if (mine(e)) return blocked(root, policy, "02-83", copyMsg(e.rel, policy));
     if (fs.existsSync(path.join(root, "docs_template", "_Store"))) return null;
     // a shell write cannot be measured against the frame: the file tools can
     if (e.tool === "Shell") return blocked(root, policy, "02-83", e.rel + " is harness, and this command (" + e.how + ") writes it. " +

@@ -6,11 +6,15 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const SKILL = ".claude/skills/harness-session-open/SKILL.md", NONE = /(?!)/;
+const SKILL_ID = "Skill_Harness_SessionOpen", NONE = /(?!)/;
+// The skill's own file, under the harness folder the repo keeps (hooks_dir of the policy starts with it). A copy a host reads by
+// default (.claude) is no reading of the skill (Rule_Gate_63_SkillTrigger Do 3); the host loading it by name is.
+const skillFile = (policy) => String((policy && policy.hooks_dir) || "docs/agent/").split("/01_LAW/")[0].replace(/\/+$/, "") + "/03_SKILLS/" + SKILL_ID + "/" + SKILL_ID + ".md";
+const SKILL = skillFile(null);
 const zemory = (rest) => new RegExp("(?:zemory(?:\\.\\w+)?|cli\\.js)[\"']?\\s+" + rest);
 // Each step: its key, what to run for it, the command that shows it ran, and what else shows it (the skill loaded, the file read, the tool called).
 const OPENING = [
-  ["skill", "the skill read whole: " + SKILL, NONE, /harness-session-open|Skill_Harness_SessionOpen/],
+  ["skill", "the skill read whole: " + SKILL, NONE, /^(?:[\w-]+:)?harness-session-open$|(?:^|[\\/])Skill_Harness_SessionOpen[\\/]Skill_Harness_SessionOpen\.md$/],
   ["title", "the title measured: zemory peers --fix --session <the id of this session>", zemory("peers\\b[^\\n;&|]*\\s--fix\\b"), NONE],
   ["peers", "who else works in this repo: zemory peers --repo <this repo>", zemory("peers\\b(?![^\\n;&|]*\\s--fix\\b)"), NONE],
   ["mail", "the letters: zemory msg read", zemory("msg\\s+read\\b"), NONE],
@@ -72,16 +76,16 @@ function openingLacks(file, works) {
 }
 
 const open = new Set(); // the guard asks a wrapped command twice, as written and as the shell runs it: an open door is read once
-function check(payload, root, _policy, own) {
+function check(payload, root, policy, own) {
   try {
-    const file = payload.transcript_path, works = own && own.works;
-    if (!works || !file || open.has(file) || !fs.existsSync(file) || !fs.existsSync(path.join(root, SKILL)) || !works(payload.tool_name, payload.tool_input || {})) return null;
+    const file = payload.transcript_path, works = own && own.works, skill = skillFile(policy);
+    if (!works || !file || open.has(file) || !fs.existsSync(file) || !fs.existsSync(path.join(root, skill)) || !works(payload.tool_name, payload.tool_input || {})) return null;
     let lacks = openingLacks(file, works);
     // what the agent writes in the message of this very call reaches the transcript a moment after the call starts: its report is looked for again first
     for (let n = 0; n < 6 && lacks && lacks.length === 1 && lacks[0] === REPORT; n++) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); lacks = openingLacks(file, works); }
     if (!lacks || !lacks.length) { open.add(file); return null; }
     return "BLOCKED (guard layer 1): Rule_Gate_59_ReadFirst - this session has not finished its opening, and this call starts work. Whatever the first message asks for, the opening " +
-      "(skill harness-session-open) runs to its end first. Still missing:" + lacks.map((l) => "\n  - " + l).join("") +
+      "(skill harness-session-open) runs to its end first. Still missing:" + lacks.map((l) => "\n  - " + l.replace(SKILL, skill)).join("") +
       "\nRun what is missing, then make the same call again; a report written in the same message as this call is seen by then. Reading, searching, measuring and tests pass " +
       "meanwhile, and so do a probe in the scratch folder and a letter. There is no flag for this block.\n\nThe rule: Rule_Gate_59_ReadFirst (Do 5).";
   } catch {

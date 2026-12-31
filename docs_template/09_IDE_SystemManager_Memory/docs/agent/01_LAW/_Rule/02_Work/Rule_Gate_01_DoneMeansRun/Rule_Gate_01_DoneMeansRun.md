@@ -2,10 +2,10 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 22
+version: 23
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v22 #85d25e15f8e7
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v23 #3a13b1418903
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -25,8 +25,9 @@ Say "done" only when every step below that applies holds (steps 1 to 6):
 3. What was built is used on another machine (a storage layer · an index · a secret · a delivered asset) ⇒ the path to that
    machine is declared and measured at the receiving end.
 
-One of steps 1 to 6 missing ⇒ the work is unfinished, even with a green gate. How to break code: `.claude/skills/harness-audit/SKILL.md`. The
-path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
+One of steps 1 to 6 missing ⇒ the work is unfinished, even with a green gate. How to break code:
+`docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md`. The path to a second machine:
+`docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md`.
 4. A gate's exit code is read from its own log file (`> gate.log 2>&1; echo EXIT=$?`), never through a pipe without `pipefail` or
    `PIPESTATUS`, which returns the exit code of the last command in it.
 5. Three kinds of defect no gate catches: a race between recorded state and a network call in flight · a lane that fails

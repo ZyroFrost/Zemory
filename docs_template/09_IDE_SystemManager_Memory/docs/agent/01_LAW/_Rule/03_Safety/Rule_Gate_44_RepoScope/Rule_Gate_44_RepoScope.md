@@ -6,7 +6,7 @@ version: 25
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v25 #35da29bb9387
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v25 #bede2fec2b2b
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 

@@ -1,12 +1,12 @@
 ---
 id: Skill_PBI_Red
 name: pbi-red
-version: 8
+version: 9
 aka: pbi-main
 replaces: [Skill_PBI_Main]
 type: process
 description: Build the RED copy (named Main before 2026-10-19) of a Power BI report - the warehouse model and the NEW design to the region's standard, with no old copy to cite. Use whenever a report is designed from scratch, the official copy replaces the old system, or the full design standard is applied to a file. Not when the old design is kept (pbi-classic or pbi-white). Vietnamese triggers - "bản red", "bản main", "dựng report mới", "thiết kế mới theo chuẩn", "bản chính thức".
-from: _Store/03_SKILLS/Skill_PBI_Red @v8 #5dc8c5053968
+from: _Store/03_SKILLS/Skill_PBI_Red @v9 #d51efe7368f8
 ---
 
 # The `Red` kind — a NEW design on the DW, the full standard applied
@@ -27,7 +27,7 @@ dead and wandered around **for a whole month** after they were replaced.
 | Measure structure, folders by page, the `#/%/~` prefixes, `Parameter_*` tables | `Skill_PBI_Base` `references/model.md` |
 | The spacing numbers, the 5 grid, the white frame | `Skill_PBI_Base` `references/design.md` §3 |
 | An existing UI frame — swap only the data | `Skill_PBI_Base` `references/design.md` §3.5 |
-| Editing a `.pbip` without breaking the file | `.claude/skills/pbi-pbip/SKILL.md` |
+| Editing a `.pbip` without breaking the file | `Skill_PBI_Pbip` |
 | Image and theme assets | the `assets/` folder of the region's manager repo (`theme_file` · `icons_dir` in the region values) |
 
 ## 2. Four things missed most often — listed here because they break SILENTLY

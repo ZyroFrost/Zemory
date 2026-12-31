@@ -32,9 +32,9 @@ export function checkoutOf(abs: string): string {
   while (dir.includes("/")) { dir = dir.slice(0, dir.lastIndexOf("/")); if (fs.existsSync(dir + "/.git")) return dir; }
   return "";
 }
-/** Does a path lie in a work of the gate, `data/worktrees/law-<work>/` (`.claude/worktrees/` for one opened before that slot came)? */
+/** Does a path lie in a work of the gate, `data/worktrees/law-<work>/`? A checkout under `.claude` is none (Data_180_Worktrees). */
 export function inWork(abs: string): boolean {
-  return /\/(?:data|\.claude)\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
+  return /\/data\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
 }
 /** The path a file of the gate's scope has in the checkout of HS it stands in, "" for any other file. */
 export function lawPath(abs: string): string {
@@ -48,7 +48,7 @@ export function judgedLater(abs: string): boolean {
 }
 /** Does the main branch behind a work hold this commit already? Then bringing it into the work decides nothing. */
 export function heldByMain(top: string, ref: string): boolean {
-  const main = top.replace(/\\/g, "/").replace(/\/(?:data|\.claude)\/worktrees\/law-[^/]+\/?$/, "");
+  const main = top.replace(/\\/g, "/").replace(/\/data\/worktrees\/law-[^/]+\/?$/, "");
   return inWork(top + "/") && askGit(main, ["rev-list", "--count", "HEAD.." + ref]).trim() === "0";
 }
 /** The laws among these paths that are written outside a work. */

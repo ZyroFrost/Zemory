@@ -12,7 +12,7 @@ function check(payload, root, policy) {
       if (e.exists || e.mode === "fetch" || /^(docs\/(agent|plan)|\.claude)\//i.test(e.rel)) continue;
       if (!OUT_DIR.test(e.rel) && !OUT_NAME.test(e.rel)) continue;
       if (!remindOnce(payload, root, policy, "02-2")) return null;
-      return blocked(root, policy, "02-2", e.rel + " reads as a text handed to people - write it for the reader, by the style rules in .claude/skills/doc-write-style/SKILL.md." + ONCE);
+      return blocked(root, policy, "02-2", e.rel + " reads as a text handed to people - write it for the reader, by the style rules in docs/agent/03_SKILLS/Skill_Doc_WriteStyle/Skill_Doc_WriteStyle.md." + ONCE);
     }
     return null;
   } catch { return null; }

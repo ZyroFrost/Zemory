@@ -20,12 +20,14 @@ laws · constitution · structure · procedures are in `docs/agent/`, one folder
      blocked · recursive delete, `Remove-Item`, `git reset --hard`, `git clean` ask;
    - `.claude/hooks/guard.ps1` (Windows PowerShell 5.1): writing a file outside the project ⇒ the host asks the person
      (`Rule_Gate_44_RepoScope`) · writing a secret value into a code file git tracks ⇒ blocked (`Rule_Gate_21_WhatEntersGit`).
-   - The net only catches what slips; the words of the law decide (`Rule_Gate_61_HookSafetyNet`). The permission lines are the
-     repo's: add · remove · turn `ask` ↔ `deny`. After editing `.claude/settings.json` ⇒ reopen the session so the host loads it.
+   - The net only catches what slips; the words of the law decide (`Rule_Gate_61_HookSafetyNet`). The permission lines come from
+     the laws on HS (`gate.json › native`) with the set; `.claude` is a copy the set writes for the host, never edited here
+     (`Rule_Gate_83_HarnessFromStore`): a line the repo needs changed is changed on HS. After a new set is laid down ⇒ reopen the
+     session so the host loads it.
 3. **`zemory` commands named in laws and skills** (`conform` · `validate` · `memory search` · `changelog search` · `plan search` ·
    `tidy` · `sync` …) run only at tier Memory. At tier Basic, a step that needs one ⇒ skip it and say in the answer which step was
    skipped; measure by reading the files instead. The structure check in place of `zemory conform`:
-   `python .claude/skills/harness-structure/scripts/check_structure.py`.
+   `python docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py`.
 4. **Setting the repo up the first time:**
    - write the constitution: every frame in `docs/agent/01_LAW/_Cons/` has a template `Cons.md`; rewrite it for this product
      (`status: written`) or set `status: n/a` with the reason;
@@ -48,22 +50,22 @@ Opening a skill = reading that whole file. The host loads skills by their `descr
 |---|---|
 | creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch | `docs/agent/02_STRUCTURE/INDEX.md` + the slots concerned |
 | asked which procedures the repo has · adding or removing a skill | `docs/agent/03_SKILLS/INDEX.md` |
-| building · fixing a report, dashboard, measure, visual | `.claude/skills/pbi-base/SKILL.md` |
-| READING `.xlsx .xls .docx .pptx .pdf` | `.claude/skills/doc-read-office/SKILL.md` |
-| EDITING / CREATING a Word file `.docx` | `.claude/skills/doc-write-docx/SKILL.md` |
-| WRITING text a person will read (report · email · content · a document handed over) | `.claude/skills/doc-write-style/SKILL.md` |
-| a full audit is asked for ("audit everything", "check it all") | `.claude/skills/harness-audit/SKILL.md` |
-| measuring how closely the repo follows the standard | `.claude/skills/harness-conform/SKILL.md` |
-| a request is not clear enough to be done right | `.claude/skills/harness-grill/SKILL.md` |
-| `zemory validate` says a plan is over its cap · asked to trim a plan | `.claude/skills/harness-plan-trim/SKILL.md` |
-| the repo is off the standard and has to be brought back | `.claude/skills/harness-reconcile/SKILL.md` |
-| asked to write things down · writing the ledgers · closing the session · about to change session | `.claude/skills/harness-session-close/SKILL.md` |
-| placing · creating · moving a file · asked "where does it go" | `.claude/skills/harness-structure/SKILL.md` |
-| about to call something DONE · adding a storage, index or secret layer · handing over to another machine | `.claude/skills/harness-sync-path/SKILL.md` |
-| filling numbers into a template → exporting the deliverable | `.claude/skills/task-fill/SKILL.md` |
-| pulling data from its source | `.claude/skills/task-pull/SKILL.md` |
-| sending a deliverable to its destination (BI · Drive · SharePoint) | `.claude/skills/task-upload/SKILL.md` |
-| renaming a repo · moving a repo folder somewhere else · zemory project move | `.claude/skills/harness-repo-move/SKILL.md` |
-| the first message of a session (the hook reminds by itself) · asked to continue · to read the docs · to get to work | `.claude/skills/harness-session-open/SKILL.md` |
-| drawing a diagram for people (architecture · data flow · table diagram · docs_visual) | `.claude/skills/doc-diagram/SKILL.md` |
-| about to send a message to another session · writing to another repo · a letter arrived · answering a letter · zemory msg | `.claude/skills/harness-message/SKILL.md` |
+| building · fixing a report, dashboard, measure, visual | `docs/agent/03_SKILLS/Skill_PBI_Base/Skill_PBI_Base.md` |
+| READING `.xlsx .xls .docx .pptx .pdf` | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/Skill_Doc_ReadOffice.md` |
+| EDITING / CREATING a Word file `.docx` | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Skill_Doc_WriteDocx.md` |
+| WRITING text a person will read (report · email · content · a document handed over) | `docs/agent/03_SKILLS/Skill_Doc_WriteStyle/Skill_Doc_WriteStyle.md` |
+| a full audit is asked for ("audit everything", "check it all") | `docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md` |
+| measuring how closely the repo follows the standard | `docs/agent/03_SKILLS/Skill_Harness_Conform/Skill_Harness_Conform.md` |
+| a request is not clear enough to be done right | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md` |
+| `zemory validate` says a plan is over its cap · asked to trim a plan | `docs/agent/03_SKILLS/Skill_Harness_PlanTrim/Skill_Harness_PlanTrim.md` |
+| the repo is off the standard and has to be brought back | `docs/agent/03_SKILLS/Skill_Harness_Reconcile/Skill_Harness_Reconcile.md` |
+| asked to write things down · writing the ledgers · closing the session · about to change session | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md` |
+| placing · creating · moving a file · asked "where does it go" | `docs/agent/03_SKILLS/Skill_Harness_Structure/Skill_Harness_Structure.md` |
+| about to call something DONE · adding a storage, index or secret layer · handing over to another machine | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md` |
+| filling numbers into a template → exporting the deliverable | `docs/agent/03_SKILLS/Skill_Task_Fill/Skill_Task_Fill.md` |
+| pulling data from its source | `docs/agent/03_SKILLS/Skill_Task_Pull/Skill_Task_Pull.md` |
+| sending a deliverable to its destination (BI · Drive · SharePoint) | `docs/agent/03_SKILLS/Skill_Task_Upload/Skill_Task_Upload.md` |
+| renaming a repo · moving a repo folder somewhere else · zemory project move | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.md` |
+| the first message of a session (the hook reminds by itself) · asked to continue · to read the docs · to get to work | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` |
+| drawing a diagram for people (architecture · data flow · table diagram · docs_visual) | `docs/agent/03_SKILLS/Skill_Doc_Diagram/Skill_Doc_Diagram.md` |
+| about to send a message to another session · writing to another repo · a letter arrived · answering a letter · zemory msg | `docs/agent/03_SKILLS/Skill_Harness_Message/Skill_Harness_Message.md` |

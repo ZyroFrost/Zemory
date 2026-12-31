@@ -50,10 +50,9 @@ export function repoOfSession(transcript: string): string {
   try { return basename(mainRoot(dir)); } catch { return basename(dir); }
 }
 export const branchOf = (work: string): string => `law/${work}`;
-/** The folder of a work: `data/worktrees/law-<work>/`; one opened before that slot came stays where it was opened. */
+/** The folder of a work: `data/worktrees/law-<work>/`, never a folder under `.claude` (Data_180_Worktrees). */
 export function treeOf(root: string, work: string): string {
-  const old = join(root, ".claude", "worktrees", `law-${work}`);
-  return existsSync(old) ? old : join(root, "data", "worktrees", `law-${work}`);
+  return join(root, "data", "worktrees", `law-${work}`);
 }
 
 /** Opens the work, or gives back the folder of one that is open. */

@@ -10,7 +10,7 @@ $modelArg = if ($Model) { " --model $Model" } else { '' }
 . "$PSScriptRoot\snap.ps1"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
-$state = Get-Content "$env:USERPROFILE\.claude\machine-reset\state.json" -Raw | ConvertFrom-Json
+$state = Get-Content "$env:USERPROFILE\.zemory\machine-reset\state.json" -Raw | ConvertFrom-Json
 $wt = 'D:\Software\Dev\WindowsTerminal\App\wt.exe'
 if (-not (Test-Path $wt)) { $wt = 'wt.exe' }
 

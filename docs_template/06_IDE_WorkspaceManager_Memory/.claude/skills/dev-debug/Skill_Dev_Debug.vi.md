@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 
@@ -72,8 +72,9 @@ lang: vi
 
 - `tests/` chứa các ca chứng minh skill bật khi cần và im khi không cần: `fires_vi_export` (trang xuất file lỗi, hỏi bằng
   tiếng Việt, phải gọi skill) · `no_fire_email` (sửa câu chữ email, không được gọi).
-- Chạy sau khi sửa skill: `claude plugin eval .claude/skills/dev-debug --eval-dir tests --no-publish --runs 1 --output-dir
-  <thư mục nháp>` — `--no-publish` giữ báo cáo trên máy; mỗi ca là một lượt agent tốn tiền.
+- Chạy sau khi sửa skill: `claude plugin eval docs/agent/03_SKILLS/Skill_Dev_Debug/Claude/dev-debug --eval-dir tests
+  --no-publish --runs 1 --output-dir <thư mục nháp>` — bản dựng cho host mà zemory giữ trong thư mục của skill này, không dùng
+  bản chép trong `.claude`; `--no-publish` giữ báo cáo trên máy; mỗi ca là một lượt agent tốn tiền.
 - Một yêu cầu lẽ ra skill phải bật mà không bật ⇒ thêm thành một ca mới cạnh các ca này.
 
 ## Thi hành luật

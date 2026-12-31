@@ -2,7 +2,7 @@
 id: Rule_29
 aka: 02-29
 name: code-language
-version: 22
+version: 23
 kind: judgment
 code: 04_Writing
 ---
@@ -36,7 +36,7 @@ names are ASCII English. Text rendered for readers and names given by another sy
   that is not ASCII English; lines a shell command writes are judged the same (Do 1, 2). A comment is in the language of the words
   that join it: an English one that names a label, a dish or a person, or gives an amount in dong, passes; a Vietnamese one full of
   table names does not (Do 3).
-- Whole-repo scan: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
+- Whole-repo scan: `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs .`
 - Do 3, 4; judgment: which strings a reader sees, and whether a touched file's old comments were fixed, are read from the code.
 - Do 3; no duty: it lists what the law leaves out.
 

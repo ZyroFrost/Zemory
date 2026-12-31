@@ -2,7 +2,7 @@
 id: Slot_128
 aka: 03-128
 name: scripts
-version: 8
+version: 9
 path: scripts/
 checked: [Models_112_Models, Models_142_Database, Tasks_118_Pipeline]
 ---
@@ -13,8 +13,8 @@ checked: [Models_112_Models, Models_142_Database, Tasks_118_Pipeline]
 - **Automation of the three moves**: pull · fill · publish/upload — THIN scripts the agent calls, shared by many cases.
   Publish / refresh automation lives here; the rendered output goes to `exports/`.
   - The AGENT does the three moves; zemory only remembers and keeps discipline (it indexes the work done into Global Memory),
-    never calls an LLM by itself, never fetches a file by itself. Each move = a thin script here + a playbook in
-    `.claude/skills/task-pull/` · `fill/` · `upload/` (registered in `03_SKILLS`); the playbook holds the recipe: which source to
+    never calls an LLM by itself, never fetches a file by itself. Each move = a thin script here + a playbook, the skills
+    `Skill_Task_Pull` · `Skill_Task_Fill` · `Skill_Task_Upload` in `03_SKILLS`; the playbook holds the recipe: which source to
     pull, which template to fill, where to push.
   - PULL: read `sources/` → raw into `data/extract/`; credentials come from `.env` / `config/`, a password is never typed into
     zemory (web source: borrow the logged-in session of the real page). FILL: `templates/` + numbers from `data/` / `measures/` →

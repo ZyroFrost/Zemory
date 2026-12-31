@@ -4,11 +4,10 @@
 // the repo's own harness, and without a contents page it would open some thirty slots to find one path. A hand-written INDEX
 // met for the first time is kept whole in the archive before it is replaced — what it said is moved to its proper home
 // (the constitution, a skill of the repo's own) by the repo's reshape, never lost.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
   bodyOf,
-  frontMatter,
   hostSkillOf,
   isRetired,
   leafOf,
@@ -74,27 +73,19 @@ export function structureIndex(agentDir: string, project: string): string {
 export function skillsIndex(agentDir: string, skillsDir: string, project: string): string {
   const shelf = shelfDir(agentDir, SHELF.skills);
   const parts = listParts(agentDir, SHELF.skills).filter((p) => !isRetired(p) && String(p.meta.frame ?? "") !== "true");
-  const hosted = new Set(parts.map(hostSkillOf));
+  // a skill found only in the host's copy has no source and gets no row: conform reds it (`skill-no-source`, Cons_Gate_09_Purpose)
   const rows = parts.map((p) => {
     const host = hostSkillOf(p);
     const where = existsSync(join(skillsDir, host, "SKILL.md")) ? `\`.claude/skills/${host}/\`` : "(not plugged)";
     return `| ${link(shelf, p)} | ${where} | ${cell(String(p.meta.type ?? ""))} | ${cell(String(p.meta.description ?? ""))} |`;
   });
-  // a skill that lives only in the host folder (the repo's own, from before skills had a source on the shelf)
-  const hostOnly = existsSync(skillsDir)
-    ? readdirSync(skillsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && !hosted.has(e.name) && existsSync(join(skillsDir, e.name, "SKILL.md"))).map((e) => e.name).sort()
-    : [];
-  for (const h of hostOnly) {
-    const meta = frontMatter(readFileSync(join(skillsDir, h, "SKILL.md"), "utf8"))?.meta ?? {};
-    rows.push(`| (host only) | \`.claude/skills/${h}/\` | ${cell(String(meta.type ?? ""))} | ${cell(String(meta.description ?? ""))} |`);
-  }
   return [
     `# ${project} — Skills · Skill`,
     "",
     MARK_LINE,
     "",
-    "The host loads each skill from `.claude/skills/<host>/SKILL.md`; its source is the folder named here. Work that matches",
-    "\"Open when\" opens the skill first (`Rule_Gate_63_SkillTrigger`).",
+    "Work that matches \"Open when\" opens the skill's own file named here first (`Rule_Gate_63_SkillTrigger`); the host loads",
+    "the copy `zemory sync` writes for it in `.claude/skills/<host>/SKILL.md`, never read as the skill.",
     "",
     "| Skill | Host | Type | Open when |",
     "|---|---|---|---|",

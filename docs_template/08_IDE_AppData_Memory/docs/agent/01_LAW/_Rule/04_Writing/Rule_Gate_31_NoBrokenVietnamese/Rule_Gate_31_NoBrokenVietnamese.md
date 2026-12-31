@@ -2,11 +2,11 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 19
+version: 20
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v19 #664cf1ececc6
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v20 #31a66dbb4f38
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
 
@@ -37,8 +37,8 @@ diacritics, or write English.
 - Guard hook `hook_mojibake.cjs`: a new line of a Write or Edit holding mojibake (UTF-8 read as a one-byte code page: `Ã¡` ·
   `Ä‘` · `Æ°` · `á»…` · `â€œ` · `ï»¿`) is blocked; lines already in the file are left to the whole-repo scan (Do 2).
 - Comments with diacritics in code are blocked by `Rule_Gate_29_CodeLanguage`.
-- Whole-repo scan (strings in code and other files included): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. How to
-  measure and the false-alarm traps: `.claude/skills/harness-audit/SKILL.md` faces 11 · 12.
+- Whole-repo scan (strings in code and other files included): `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs .`.
+  How to measure and the false-alarm traps: `docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md` faces 11 · 12.
 - Do 3, 4; judgment: names given by another system, and a repo's relaxed language articles, are read from the source and the constitution.
 - Do 3, 4; no duty: they say what the law leaves out and that a repo cannot relax it.
 

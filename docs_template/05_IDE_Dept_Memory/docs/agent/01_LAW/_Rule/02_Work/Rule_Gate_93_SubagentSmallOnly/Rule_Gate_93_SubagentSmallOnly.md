@@ -5,7 +5,7 @@ version: 8
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps, Rule_Gate_105_HandoffDown]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v8 #9b5c91850766
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v8 #069662068076
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 

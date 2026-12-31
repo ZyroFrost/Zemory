@@ -8,7 +8,7 @@ icons, VM alias) come from region_values.py (the region manager's data/region/va
 Department differences live in the repo's config/ (older repos: docs/hooks/), never in this code.
 
 Why it exists: rules written in a skill do not enforce themselves. Many times a rule that
-ALREADY existed in `.claude/skills/pbi-*/SKILL.md` was still broken, and the user had to point
+ALREADY existed in the `Skill_PBI_*` skills was still broken, and the user had to point
 out every spot. This file turns the MEASURABLE rules into checks a machine runs.
 
     python scripts/pbi_gate.py <report folder> [--page <pageId>] [--pre-open | --static]
@@ -26,7 +26,7 @@ warehouse) · engine (Desktop: objects in error + one row through every DirectQu
 Exit 0 = green on every layer that applies. Exit 1 = errors, each spot printed. Exit 3 = INCOMPLETE: no
 error found but a layer could not run (named, with the reason) - never reported as green.
 Never edits report files. The engine layer may open Desktop and closes it without saving.
-Rule source: .claude/skills/pbi-white/SKILL.md  §3b §4f §4g §5b §7
+Rule source: docs/agent/03_SKILLS/Skill_PBI_White/Skill_PBI_White.md  §3b §4f §4g §5b §7
 """
 import json
 import glob
@@ -5641,7 +5641,7 @@ if __name__ == '__main__':
             print('  %-15s %s' % (k, v))
         print('')
         print('Full rules (with the why, diagrams, JSON templates, examples already paid for): '
-              '.claude/skills/pbi-white/SKILL.md')
+              'docs/agent/03_SKILLS/Skill_PBI_White/Skill_PBI_White.md')
         sys.exit(0)
     page = None
     if '--page' in argv:

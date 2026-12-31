@@ -35,7 +35,7 @@ public static class WakeCon {
   }
 }
 '@
-$saved = (Get-Content "$env:USERPROFILE\.claude\machine-reset\state.json" -Raw -Encoding UTF8 | ConvertFrom-Json).sessions
+$saved = (Get-Content "$env:USERPROFILE\.zemory\machine-reset\state.json" -Raw -Encoding UTF8 | ConvertFrom-Json).sessions
 $live = @{}
 Get-ChildItem "$env:USERPROFILE\.claude\sessions" -Filter '*.json' | ForEach-Object {
   try { $j = Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return }

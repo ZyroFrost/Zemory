@@ -1,9 +1,9 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 22
+version: 23
 kind: host
-from: _Store/02_STRUCTURE/_Host/IDE @v22 #1468ac444b1a
+from: _Store/02_STRUCTURE/_Host/IDE @v23 #8b085be7fb13
 ---
 # IDE The IDE host — the agent inside a code editor
 
@@ -36,7 +36,7 @@ from: _Store/02_STRUCTURE/_Host/IDE @v22 #1468ac444b1a
 ## Work outside the project (`Rule_Gate_44_RepoScope`)
 
 - The guard blocks four groups, with one shared flag `.allow-outside`:
-  1. writing to an absolute path outside the repo (Write/Edit · `>`/`>>` · `cp`/`mv`/`robocopy` · `mkdir`/`New-Item`/`Set-Content`/`Out-File`/`tee`/`touch` · an interpreter running a writing command); exempt: the system temp folder · `~/.claude` · `/dev/null` · `NUL` · paths declared in `allowedRoots`;
+  1. writing to an absolute path outside the repo (Write/Edit · `>`/`>>` · `cp`/`mv`/`robocopy` · `mkdir`/`New-Item`/`Set-Content`/`Out-File`/`tee`/`touch` · an interpreter running a writing command); exempt: the system temp folder · the host's plans folder `~/.claude/plans` (the rest of `~/.claude` is the copy zemory writes for the host) · `/dev/null` · `NUL` · paths declared in `allowedRoots`;
   2. SQL making the server write a file (`BACKUP … TO DISK` · `RESTORE … FROM DISK` · `CREATE DATABASE … FILENAME`);
   3. SQL changing the server configuration (`sp_configure` · linked servers · `CREATE/DROP/ALTER DATABASE`); a marker declaring `allowedSqlServers` ⇒ servers outside the list are blocked too;
   4. commands run on another machine (`ssh` · `Invoke-Command` · `Enter-PSSession` · `psexec` · `winrs`) whose payload creates · deletes · changes something; copying up to another machine with `scp`/`rsync`. Read-only commands pass.

@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_SessionLaunch
 name: session-launch
-version: 7
+version: 8
 type: process
 machine: true
 description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open the repo's newest session, in a terminal or hidden on zemory's Chat page as the setting says, with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".

@@ -260,21 +260,10 @@ function probe() {
   }
 }
 
-// The skill's own two rules, word for word, from the machine's copy; a built-in line when the skill is not on this machine.
+// The skill's rules for opening a session, named by the skill's id: the guard never reads the copy a host loads
+// (~/.claude/skills, Cons_Gate_09_Purpose); the skill's own file is on HS.
 function skillRules() {
-  const file = path.join(os.homedir(), ".claude", "skills", "session-launch", "SKILL.md");
-  try {
-    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
-    const out = [];
-    let take = false;
-    for (const l of lines) {
-      if (/^- \*\*/.test(l)) take = /One live session per repo|Resume, never duplicate|one at a time/i.test(l);
-      else if (/^#/.test(l)) take = false;
-      if (take) out.push(l);
-    }
-    if (out.length) return { rel: file.replace(/\\/g, "/"), text: out.join("\n") };
-  } catch { /* the skill is not on this machine */ }
-  return { rel: "skill session-launch", text: "- One live session per repo: a session already running there gets the task by letter (zemory msg send).\n- Resume, never duplicate: a recent, light session of the repo is resumed (--resume <id>), never opened anew.\n- One opened session alive at any moment: the next opens only after the previous ran session-close and is closed." };
+  return { rel: "skill Skill_Machine_SessionLaunch", text: "- One live session per repo: a session already running there gets the task by letter (zemory msg send).\n- Resume, never duplicate: a recent, light session of the repo is resumed (--resume <id>), never opened anew.\n- One opened session alive at any moment: the next opens only after the previous ran session-close and is closed." };
 }
 
 function check(payload, root, policy) {

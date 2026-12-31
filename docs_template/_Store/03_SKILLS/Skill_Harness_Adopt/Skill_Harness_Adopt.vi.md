@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 
@@ -55,7 +55,7 @@ extra (repo có, từ điển không có — giữ nguyên):
 <đường/>        <nó là gì>          <vì sao không vào slot nào>
 
 harness sẽ THÊM (chỉ những đường này, không đụng gì khác):
-AGENTS.md · CLAUDE.md · <docs-dir>/agent/ · <docs-dir>/plan/ · .claude/skills/
+AGENTS.md · CLAUDE.md · <docs-dir>/agent/ · <docs-dir>/plan/ · .claude/skills/ (bản chép zemory ghi cho host)
 ```
 
 **Xử lý trùng tên** — trước khi in, kiểm từng đường harness:
@@ -65,7 +65,7 @@ AGENTS.md · CLAUDE.md · <docs-dir>/agent/ · <docs-dir>/plan/ · .claude/skill
 | repo đã có `docs/` với nội dung riêng | vẫn dùng `docs/agent/` + `docs/plan/` (thư mục con, không đụng file sẵn có) — nhưng **phải nói rõ trong bản đề xuất** |
 | repo đã có `docs/agent/` hoặc `docs/plan/` | **đổi đường harness** qua `.harness.json` → `"docs": "docs/<tên-khác>"`. KHÔNG đè |
 | repo đã có `AGENTS.md` / `CLAUDE.md` | **DỪNG, hỏi trước khi làm tiếp.** Đây là file chỉ đường của agent khác — đè là cướp quyền điều hướng |
-| repo đã có `.claude/skills/<trùng tên>` | giữ của repo, báo lại, **không đè** |
+| repo đã có `.claude/skills/<trùng tên>` | skill đó chưa có bản gốc: dời về `<docs-dir>/agent/03_SKILLS/Skill_Own_<Tên>/` theo khung skill, giữ nguyên chữ (skill của bên khác viết thì về `external/skills/`), và báo lại; **không bao giờ đè tại chỗ** |
 
 **Nêu cả thứ mình KHÔNG chắc.** Folder tên mơ hồ (`common/` `misc/` `tmp/` `old/`) → đưa vào
 `extra` kèm dấu hỏi, để người duyệt quyết. Đoán bừa rồi khoá lại là cách chắc nhất để sai lâu dài.

@@ -11,6 +11,6 @@ function check(payload, root, policy) {
     if (!e.newLines.some((l) => LAYER.test(l))) return null;
     if (!remindOnce(payload, root, policy, "02-1")) return null;
     return blocked(root, policy, "02-1", "this adds a storage or index layer in " + e.rel +
-      " - declare how it reaches a second machine and measure that path before calling it done (.claude/skills/harness-sync-path/SKILL.md)." + ONCE);
+      " - declare how it reaches a second machine and measure that path before calling it done (docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md)." + ONCE);
   } catch { return null; }
 }`);

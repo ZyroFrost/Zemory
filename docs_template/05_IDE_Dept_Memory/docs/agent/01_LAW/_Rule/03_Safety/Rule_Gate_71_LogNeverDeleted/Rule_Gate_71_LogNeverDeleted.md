@@ -5,7 +5,7 @@ version: 7
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_04_ScratchFiles]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v7 #8be0688c0f57
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v7 #17d12e262139
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
 

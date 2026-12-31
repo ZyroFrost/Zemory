@@ -66,17 +66,15 @@ function lawPointer(root, rel, kind, sid) {
   return "\n\nThe " + kind + ": " + rel + " - read it whole with the Read tool before anything else; every other call waits until it is read.";
 }
 // The hold: a law pointed at and not read yet stops every call but the Read of that file (from its first line, to its end).
-// The part header a Read shows whole: a law, article, slot or skill under docs/agent, or a skill through its copy for the host
-// (.claude/skills/<name>/SKILL.md, whose id names the part); "" for any other file, or a Read of a piece of one.
+// The part header a Read shows whole: a law, article, slot or skill under docs/agent; "" for any other file, or a Read of a piece
+// of one. A copy a host reads by default (.claude) is no reading of the part (Cons_Gate_09_Purpose).
 function wholeHeader(root, ti) {
-  const rel = path.relative(root, path.resolve(root, String(ti.file_path))).replace(/\\/g, "/"), host = /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(rel);
-  if (!host && !/^docs\/agent\/(?:.*\/)?([^/]+)\/\1\.md$/.test(rel)) return "";
+  const rel = path.relative(root, path.resolve(root, String(ti.file_path))).replace(/\\/g, "/");
+  if (!/^docs\/agent\/(?:.*\/)?([^/]+)\/\1\.md$/.test(rel)) return "";
   let body = "";
   try { body = fs.readFileSync(path.join(root, rel), "utf8"); } catch { return ""; }
   if (Number(ti.offset || 1) > 1 || (ti.limit && Number(ti.limit) < body.split(/\r?\n/).length)) return "";
-  if (!host) return path.join(root, rel);
-  const id = /^id:\s*(Skill_\w+)/m.exec(body.slice(0, 600)), part = id ? path.join(root, "docs/agent/03_SKILLS", id[1], id[1] + ".md") : "";
-  return part && fs.existsSync(part) ? part : "";
+  return path.join(root, rel);
 }
 function lawLatch(payload, root) {
   const sid = String((payload && payload.session_id) || "");

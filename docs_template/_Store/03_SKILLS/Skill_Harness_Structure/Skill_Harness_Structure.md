@@ -2,7 +2,7 @@
 id: Skill_Harness_Structure
 aka: structure
 name: harness-structure
-version: 26
+version: 27
 type: process
 description: Folder standard and routing table for a non-app project (BI, report, data, docs-only, design) — decides where every file belongs. Use before creating, naming, moving, or tidying any file or folder, or when asked where something should go. Vietnamese triggers - "để ở đâu", "đặt file này vào đâu", "sắp xếp lại thư mục", "tạo thư mục", "dọn cho gọn", "file này thuộc chỗ nào".
 ---
@@ -93,7 +93,7 @@ Slot names are **lowercase**, several words joined by `_`. Existing file/vendor 
 | flow/lineage diagrams to view | `docs_visual/` — OUTSIDE `docs/`, with an owning `.md` pointing to it |
 | old deliverable copies / before publishing | `attic/` |
 | documents / laws / plans | `docs/` — edit the `.md` file directly (file wins) |
-| a repeated operating procedure | `.claude/skills/<name>/SKILL.md` |
+| a repeated operating procedure | `docs/agent/03_SKILLS/Skill_Own_<Name>/` on the skill frame (`zemory sync` writes its host copy in `.claude/skills`, never edited) |
 
 ## 4. Before creating or moving anything
 

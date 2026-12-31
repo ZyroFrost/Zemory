@@ -1,5 +1,5 @@
 # Where a session's window stands: kept before the session is closed, given back when it is resumed (the person 22/12: a closed
-# session's place was lost). One file, ~/.claude/session-places.json, by session id; it closes and kills nothing.
+# session's place was lost). One file, ~/.zemory/session-places.json, by session id; it closes and kills nothing.
 #   place.ps1 -Save -Name <session>    before the kill: repo, name, id, window handle, shell pid, snap kind, rectangle
 #   place.ps1 -Save                    the same for every live session
 #   place.ps1 -Gone -Name <session>    after the close: exit 0 only when its claude.exe, its shell and its window are all gone
@@ -10,7 +10,7 @@ param([switch]$Save, [switch]$Gone, [switch]$Back, [switch]$List, [string]$Name 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class PlWin{[DllImport("user32.dll")]public static extern bool IsWindow(IntPtr h);}'
 $A = [System.Windows.Automation.AutomationElement]; $Scope = [System.Windows.Automation.TreeScope]
-$file = "$env:USERPROFILE\.claude\session-places.json"
+$file = "$env:USERPROFILE\.zemory\session-places.json"
 $kept = @{}
 if (Test-Path $file) { (Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $kept[$_.Name] = $_.Value } }
 if (($Gone -or $Back) -and -not $Name) { 'RED: -Gone and -Back need -Name'; exit 2 }

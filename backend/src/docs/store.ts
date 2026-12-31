@@ -821,9 +821,9 @@ function seedFill(kit: Kit, parts: Part[], projectName: string, storeDir: string
     .join(" or ");
   const triggers = parts
     .filter((p) => p.shelf === SHELF.skills)
-    .map((p) => [gateOf(p.dir)?.trigger, hostSkillOf(p)] as const)
+    .map((p) => [gateOf(p.dir)?.trigger, basename(p.dir)] as const) // the skill's own file, never the host copy (Cons_Gate_09_Purpose)
     .filter(([t]) => typeof t === "string" && t)
-    .map(([t, host]) => `| ${t} | \`.claude/skills/${host}/SKILL.md\` |`)
+    .map(([t, leaf]) => `| ${t} | \`docs/agent/03_SKILLS/${leaf}/${leaf}.md\` |`)
     .join("\n");
   return (text: string): string =>
     atHome(text
@@ -1785,34 +1785,20 @@ export function gateOf(dir: string): { read?: ReadTrigger[]; prompt?: PromptGate
 
 /** Read-before-write doors a repo's skills declare (`gate.json › read`): each entry names the SKILL.md to read. */
 /**
- * The skills a repo carries, each with the folder its gates live in: an assembled skill keeps gate.json in its SOURCE
- * (`docs/agent/04_SKILLS/<Skill_…>/` — the host build carries no gates, plan/28 §0o); a skill of the repo's own (only in the
- * host folder, no source) keeps it there. `source` is the source folder, null for a repo-own skill.
+ * The skills a repo carries, each with the folder its gates live in: every skill keeps gate.json in its SOURCE
+ * (`docs/agent/03_SKILLS/<Skill_…>/`, a repo's own in `Skill_Own_<Name>/`); a skill found only in the copy the host loads
+ * (`.claude/skills`) has no source and is not taken: conform reds it (`skill-no-source`, Cons_Gate_09_Purpose).
  */
-function repoSkillDirs(skillsDir: string, agentDir?: string): Array<{ host: string; gates: string; source: string | null }> {
-  const out: Array<{ host: string; gates: string; source: string | null }> = [];
-  const seen = new Set<string>();
-  if (agentDir) {
-    for (const p of listParts(agentDir, SHELF.skills)) {
-      const host = hostSkillOf(p);
-      seen.add(host);
-      out.push({ host, gates: p.dir, source: p.dir });
-    }
-  }
-  if (existsSync(skillsDir)) {
-    for (const e of readdirSync(skillsDir, { withFileTypes: true })) {
-      if (e.isDirectory() && !seen.has(e.name)) out.push({ host: e.name, gates: join(skillsDir, e.name), source: null });
-    }
-  }
-  return out;
+function repoSkillDirs(_skillsDir: string, agentDir?: string): Array<{ host: string; gates: string; source: string | null }> {
+  return (agentDir ? listParts(agentDir, SHELF.skills) : []).map((p) => ({ host: hostSkillOf(p), gates: p.dir, source: p.dir }));
 }
 
 /** The skills that do not remind on the words of a request (no `gate.json › prompt`), by host name — a repo's (its set's
- *  and its own) and, prefixed `~/`, the machine's (`<home>/.claude/skills`). User 24/11: every skill has a hook that fires
+ *  and its own) and, prefixed `~/`, the machine's (`machine: true` on HS, read there). User 24/11: every skill has a hook that fires
  *  by itself; `zemory gates` and the rail's "Skill gate" column show the ones that do not. A frame (`frame: true`) is copied
  *  and filled, never run. A machine skill with no gate.json at all was installed from elsewhere and loads by its own
  *  description, so it is not counted (24/11: only remind to fill in for a new skill); one with a gate.json is zemory's. */
-export function skillsWithoutPrompt(skillsDir: string, agentDir: string, home: string | null): string[] {
+export function skillsWithoutPrompt(skillsDir: string, agentDir: string, machineStore: string | null): string[] {
   // A reminder counts only when it WORKS on its own examples: every `block` sentence fires it, no `pass` sentence does.
   // Reconcile 26/11: a heredoc turned `\\b` into a backspace, the regex matched nothing, and the repo still read green.
   const hasPrompt = (dir: string): boolean => {
@@ -1824,15 +1810,9 @@ export function skillsWithoutPrompt(skillsDir: string, agentDir: string, home: s
   };
   const frames = new Set(listParts(agentDir, SHELF.skills).filter((p) => p.meta.frame === "true").map((p) => hostSkillOf(p)));
   const out = repoSkillDirs(skillsDir, agentDir).filter((s) => !frames.has(s.host) && !hasPrompt(s.gates)).map((s) => s.host);
-  if (home) {
-    const root = join(home, ".claude", "skills");
-    let names: string[] = [];
-    try { names = readdirSync(root); } catch { /* no machine skills */ }
-    for (const n of names) {
-      if (n.startsWith(".") || n === "synced" || !existsSync(join(root, n, "gate.json"))) continue;
-      if (!hasPrompt(join(root, n))) out.push(`~/${n}`);
-    }
-  }
+  // the machine's skills are read at their source on HS, never in the copy the host loads (`~/.claude/skills`)
+  const machine = machineStore ? listParts(machineStore, SHELF.skills).filter((p) => p.meta.machine === "true" && existsSync(join(p.dir, "gate.json"))) : [];
+  for (const p of machine) if (!hasPrompt(p.dir)) out.push(`~/${hostSkillOf(p)}`);
   return out.sort();
 }
 

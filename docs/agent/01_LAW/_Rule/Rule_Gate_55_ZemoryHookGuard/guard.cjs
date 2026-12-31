@@ -236,8 +236,8 @@ function checkRead(rel) {
 //     CREATE DATABASE ... FILENAME)
 //   3 SQL that changes the server configuration (sp_configure, RECONFIGURE, linked servers,
 //     CREATE/DROP/ALTER DATABASE), and - when the marker declares `allowedSqlServers` - any target server not on that list.
-// Allowed without a flag: the repo itself, the OS temp folders (scratchpads live there), ~/.claude,
-// /dev/null, /tmp, NUL, and every `allowedRoots` entry of the marker.
+// Allowed without a flag: the repo itself, the OS temp folders (scratchpads live there), the plans folder of the host (~/.claude/plans;
+// the rest of ~/.claude is the host's copy, Cons_Gate_09_Purpose), /dev/null, /tmp, NUL, and every `allowedRoots` entry of the marker.
 //
 // 🔴 LIMIT - this is the easiest road closed, not a wall: only paths and SQL WRITTEN OUT in the command are
 // seen. A path or SQL text built at runtime, read from a variable or a file, or sitting inside a script FILE
@@ -884,7 +884,7 @@ function checkoutOf(abs) {
     return "";
 }
 function inWork(abs) {
-    return /\/(?:data|\.claude)\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
+    return /\/data\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
 }
 function lawPath(abs) {
     const root = checkoutOf(abs), rel = abs.slice(root.length + 1).replace(/\\/g, "/");
@@ -894,7 +894,7 @@ function judgedLater(abs) {
     return gateOn() && inWork(abs) && lawPath(abs) !== "";
 }
 function heldByMain(top, ref) {
-    const main = top.replace(/\\/g, "/").replace(/\/(?:data|\.claude)\/worktrees\/law-[^/]+\/?$/, "");
+    const main = top.replace(/\\/g, "/").replace(/\/data\/worktrees\/law-[^/]+\/?$/, "");
     return inWork(top + "/") && askGit(main, ["rev-list", "--count", "HEAD.." + ref]).trim() === "0";
 }
 function lawsOutside(paths) {
@@ -1363,7 +1363,7 @@ function worksOf(tool, ti, depth = 0) {
 }
 function outsideRoots() {
   if (OUTSIDE_OK) return OUTSIDE_OK;
-  const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude")];
+  const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude", "plans")];
   for (const r of POLICY.allowed_roots || []) {
     const s = String(r);
     list.push(/^~/.test(s) || path.isAbsolute(s) ? s : path.resolve(ROOT, s));
@@ -1692,7 +1692,7 @@ const PUSH_ARG = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+(?:subtree\
 // command name sitting inside a piece of PROSE was blocked too:
 //     echo "=== git remote (not pushed) ==="   -> blocked by the git push rule
 //     echo "trying rm -rf"                     -> blocked by the recursive delete rule
-// Blocking wrongly leads straight to "a noisy gate is an ignored gate" (rule 7, .claude/skills/harness-audit).
+// Blocking wrongly leads straight to "a noisy gate is an ignored gate" (rule 7, Skill_Harness_Audit).
 //
 // The fix: split the line into SEGMENTS (outside quotes), read each segment's FIRST WORD as its
 // command name, then scan only the segments where that name really IS the command. `echo` is never `git`.

@@ -6,7 +6,7 @@ version: 24
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep, Rule_Gate_01_DoneMeansRun, Workspace_143_Workspace, Skill_Harness_SyncPath]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v24 #12456a305af2
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v24 #26f7e2f788ae
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 

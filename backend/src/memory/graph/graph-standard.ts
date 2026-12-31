@@ -183,7 +183,7 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
   }
 
   // ── skill: TWO shapes, because Phase 3 (2026-07-31) moved the playbooks into separate files.
-  //    · NEW  — each skill is `.claude/skills/<name>/SKILL.md`. Count the REAL FOLDERS, do not
+  //    · NEW  — a file harness keeps each skill as `.claude/skills/<name>/SKILL.md` (a folder harness counts its sources in `03_SKILLS`). Count the REAL FOLDERS, do not
   //      count the headings of `04_SKILLS`: that file is now a registry, its headings are
   //      "Luật dùng skill"/"Danh mục"/"Thêm một skill" — counting headings gives 4 "skills" that do not
   //      exist, i.e. the number in `conform` says something wrong about the very thing it is scoring.

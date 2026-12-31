@@ -1,5 +1,5 @@
 # Save every live Claude Code session of this machine and how its Windows Terminal window sits, before a reboot.
-# Writes ~/.claude/machine-reset/state.json: repo, name, sessionId, status, and the window - its snap kind (left/right/max/
+# Writes ~/.zemory/machine-reset/state.json: repo, name, sessionId, status, and the window - its snap kind (left/right/max/
 # tl/tr/bl/br/none), its rectangle in physical pixels and whether it was minimised.
 # Run:  powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\machine-reset\scripts\save.ps1"
 . "$PSScriptRoot\snap.ps1"
@@ -35,7 +35,7 @@ Get-ChildItem "$env:USERPROFILE\.claude\sessions" -Filter '*.json' | ForEach-Obj
   $list += @{ repo=$j.cwd; name=$title; sessionId=$j.sessionId; statusAtSave=$j.status; window=$rect }
 }
 
-$dir = "$env:USERPROFILE\.claude\machine-reset"; New-Item -ItemType Directory -Force $dir | Out-Null
+$dir = "$env:USERPROFILE\.zemory\machine-reset"; New-Item -ItemType Directory -Force $dir | Out-Null
 $doc = @{ savedAt = (Get-Date -Format s); sessions = $list }
 [IO.File]::WriteAllText("$dir\state.json", ($doc | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 $list | ForEach-Object { "{0,-40} {1,-8} {2}" -f $_.name, $_.statusAtSave, ($(if ($_.window) { "$($_.window.snap) @ $($_.window.x),$($_.window.y) $($_.window.w)x$($_.window.h)" + $(if ($_.window.minimized) { ' (minimised)' } else { '' }) } else { 'no window of its own' })) }

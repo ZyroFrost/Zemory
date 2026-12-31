@@ -2,8 +2,8 @@
 
 <!-- zemory:generated · written by sync from the parts in this folder; never edited by hand -->
 
-The host loads each skill from `.claude/skills/<host>/SKILL.md`; its source is the folder named here. Work that matches
-"Open when" opens the skill first (`Rule_Gate_63_SkillTrigger`).
+Work that matches "Open when" opens the skill's own file named here first (`Rule_Gate_63_SkillTrigger`); the host loads
+the copy `zemory sync` writes for it in `.claude/skills/<host>/SKILL.md`, never read as the skill.
 
 | Skill | Host | Type | Open when |
 |---|---|---|---|

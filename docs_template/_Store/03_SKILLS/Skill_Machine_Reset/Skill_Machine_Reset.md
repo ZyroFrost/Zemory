@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_Reset
 name: machine-reset
-version: 5
+version: 6
 type: process
 machine: true
 description: Restart the machine without losing the open Claude Code sessions - save every live session and the place of its Windows Terminal window, have every session pause at a safe point WITHOUT closing, reboot, then resume each session (same conversation) in its own window at the place it had. Machine-level skill, owned by no repo; the session the person talks to runs it. Use when the person wants to reboot or reset the machine while sessions are open. Vietnamese triggers - "reset máy", "khởi động lại máy", "restart máy", "reset máy rồi mở lại", "lưu các phiên rồi mở lại".
@@ -38,7 +38,7 @@ so.
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\machine-reset\scripts\save.ps1"
 ```
-Writes `~/.claude/machine-reset/state.json`: repo · title · sessionId · status · window x,y,w,h for every running claude.exe.
+Writes `~/.zemory/machine-reset/state.json` (zemory's own folder of the machine, never the host's `~/.claude`): repo · title · sessionId · status · window x,y,w,h for every running claude.exe.
 Read its list: a session with "no window of its own" is not reopened (an old idle session whose repo has a newer one).
 
 ## Step 2 — Pause every session

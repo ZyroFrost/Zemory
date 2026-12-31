@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 
@@ -89,7 +89,7 @@ Tên slot viết **thường**, nhiều từ nối bằng `_`. Tên file/vendor 
 | sơ đồ luồng/lineage xem trực quan | `docs_visual/` — NGOÀI `docs/`, có `.md` chủ trỏ tới |
 | bản cũ deliverable / trước publish | `attic/` |
 | tài liệu / luật / plan | `docs/` — sửa file `.md` trực tiếp (file wins) |
-| quy trình thao tác lặp lại | `.claude/skills/<tên>/SKILL.md` |
+| quy trình thao tác lặp lại | `docs/agent/03_SKILLS/Skill_Own_<Tên>/` theo khung skill (`zemory sync` ghi bản chép cho host ở `.claude/skills`, không sửa tay) |
 
 ## 4. Trước khi tạo hoặc dời bất cứ gì
 

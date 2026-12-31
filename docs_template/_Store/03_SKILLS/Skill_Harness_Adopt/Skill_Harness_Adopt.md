@@ -2,7 +2,7 @@
 id: Skill_Harness_Adopt
 aka: adopt
 name: harness-adopt
-version: 8
+version: 9
 type: process
 description: Take a repo that ALREADY has a structure of its own into the harness WITHOUT bending the repo - read the real tree, propose a table that maps its folders to slots, wait for a person to approve it, then lock it into .harness.json. Use when the repo belongs to a third party, is worked on by a team, or has CI or imports tied to its folder names, or when `conform` reports that the original structure has changed. Vietnamese triggers - "nhận repo vào harness", "repo có sẵn cấu trúc", "repo của bên thứ ba", "không nắn repo".
 ---
@@ -59,7 +59,7 @@ extra (the repo has it, the dictionary does not — kept as is):
 <path/>        <what it is>          <why it fits no slot>
 
 the harness will ADD (only these paths, nothing else touched):
-AGENTS.md · CLAUDE.md · <docs-dir>/agent/ · <docs-dir>/plan/ · .claude/skills/
+AGENTS.md · CLAUDE.md · <docs-dir>/agent/ · <docs-dir>/plan/ · .claude/skills/ (the host copy zemory writes)
 ```
 
 **Handling name clashes** — before printing, check each harness path:
@@ -69,7 +69,7 @@ AGENTS.md · CLAUDE.md · <docs-dir>/agent/ · <docs-dir>/plan/ · .claude/skill
 | the repo already has `docs/` with its own content | still use `docs/agent/` + `docs/plan/` (subfolders, existing files untouched) — but **say so clearly in the proposal** |
 | the repo already has `docs/agent/` or `docs/plan/` | **change the harness path** through `.harness.json` → `"docs": "docs/<other-name>"`. Do NOT overwrite |
 | the repo already has `AGENTS.md` / `CLAUDE.md` | **STOP, ask before going on.** This is another agent's signpost file — overwriting it is seizing the navigation |
-| the repo already has `.claude/skills/<same name>` | keep the repo's, report it, **do not overwrite** |
+| the repo already has `.claude/skills/<same name>` | that skill has no source yet: move it to `<docs-dir>/agent/03_SKILLS/Skill_Own_<Name>/` on the skill frame, its text kept (another maker's skill goes to `external/skills/`), and report it; **never overwrite it in place** |
 
 **State what you are NOT sure of too.** Folders with vague names (`common/` `misc/` `tmp/` `old/`) → put them in
 `extra` with a question mark, for the approver to decide. Guessing and then locking is the surest way to be wrong for a long time.

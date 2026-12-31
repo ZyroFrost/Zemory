@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Scripts_128_Scripts scripts — tự động hoá: kéo / điền / upload, và dựng máy riêng của repo
@@ -9,8 +9,8 @@ lang: vi
 - **Tự động hoá ba động tác**: kéo · điền · publish/upload — script MỎNG, agent gọi, dùng chung nhiều case. Tự động hoá
   publish / refresh nằm ở đây; bản render ra `exports/`.
   - AGENT là thứ làm ba động tác; zemory chỉ nhớ và giữ kỷ luật (ghi việc đã làm vào Global Memory), không tự gọi LLM, không
-    tự đi kéo file. Mỗi động tác = một script mỏng ở đây + một playbook ở `.claude/skills/task-pull/` · `fill/` · `upload/`
-    (đăng ký `03_SKILLS`); playbook giữ công thức: kéo nguồn nào, điền mẫu nào, đẩy đi đâu.
+    tự đi kéo file. Mỗi động tác = một script mỏng ở đây + một playbook, là các skill `Skill_Task_Pull` · `Skill_Task_Fill` ·
+    `Skill_Task_Upload` trong `03_SKILLS`; playbook giữ công thức: kéo nguồn nào, điền mẫu nào, đẩy đi đâu.
   - KÉO: đọc `sources/` → bản thô về `data/extract/`; thông tin đăng nhập lấy từ `.env` / `config/`, không bao giờ nhập mật
     khẩu vào zemory (nguồn web: mượn phiên đăng nhập trên trang thật). ĐIỀN: `templates/` + số từ `data/` / `measures/` →
     `reports/` hoặc `exports/`. UP: đẩy deliverable / bản xuất lên đích (workspace BI · Drive · SharePoint) qua `scripts/` hoặc

@@ -1,5 +1,5 @@
 ---
-version: 37
+version: 38
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — Hook là lưới đỡ, không phải bên quyết định; lần chặn được gỡ bằng lời của người dùng
@@ -67,8 +67,9 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
   phải (Do 3, 6).
 - Guard (`act-doors.cjs`): lần chặn của guard, của hook luật hay của reply door, lời nhắc một lần và hook Stop nêu file
   của luật thay vì in luật ra (mục 8). Sau đó guard giữ mọi lời gọi của phiên trừ lệnh Read file đó từ dòng đầu tới dòng cuối,
-  đọc xong thì thả; luật hay skill đã đọc trọn một lần, trước hay sau khi bị nhắc, qua file gốc hay bản chép của host
-  (`.claude/skills/<tên>/SKILL.md`), thì không giữ lại nữa. Không có session id ⇒ chỉ có đường dẫn.
+  đọc xong thì thả; luật hay skill đã đọc trọn một lần, trước hay sau khi bị nhắc, qua file gốc dưới `docs/agent`, thì không
+  giữ lại nữa. Đọc bản chép mà host mặc định đọc (`.claude/skills/<tên>/SKILL.md`) không được tính là đã đọc. Không có
+  session id ⇒ chỉ có đường dẫn.
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.
 - Do 1, 4, 5, 7; judgment: một việc có đảo được không, một lời duyệt phủ tới đâu, một lần chặn có xin phép không, và lời đã nói chưa, đọc từ lời người giao việc và việc đã làm.
 - Do 9; judgment: cờ có được tạo trong một lệnh riêng, trước lệnh nó mở, hay không thì đọc từ thứ tự các lệnh của phiên.

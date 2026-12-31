@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_01_DoneMeansRun — "Xong" nghĩa là đã chạy thật
@@ -17,8 +17,9 @@ Chỉ báo "xong" khi mọi bước dưới đây có áp dụng đều giữ đ
    xanh ⇒ sửa phép kiểm. Hai lỗ hay gặp: phép kiểm không chạy tới nhánh nguy hiểm; một bản sao logic ở chỗ khác gánh thay.
 3. Thứ vừa dựng được dùng ở máy khác (lớp lưu · chỉ mục · bí mật · tài sản giao đi) ⇒ đã khai đường sang máy đó và đo ở đầu nhận.
 
-Thiếu một trong các bước 1 đến 6 ⇒ việc còn dở, kể cả khi cổng xanh. Cách phá mã: `.claude/skills/harness-audit/SKILL.md`. Đường sang máy thứ hai:
-`.claude/skills/harness-sync-path/SKILL.md`.
+Thiếu một trong các bước 1 đến 6 ⇒ việc còn dở, kể cả khi cổng xanh. Cách phá mã:
+`docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md`. Đường sang máy thứ hai:
+`docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md`.
 4. Mã thoát của một cổng đọc từ chính file log của nó (`> gate.log 2>&1; echo EXIT=$?`), không bao giờ qua ống nối thiếu `pipefail` hay
    `PIPESTATUS`, vì ống đó trả mã thoát của lệnh cuối trong ống.
 5. Ba loại lỗi không cổng nào bắt: đua giữa trạng thái đã ghi và một lời gọi mạng đang chờ · một làn hỏng mà không báo gì · một vòng

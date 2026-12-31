@@ -5,7 +5,7 @@ name: harness-language
 version: 34
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v34 #7adf9bf84e44
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v34 #d2032ff66fa4
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 

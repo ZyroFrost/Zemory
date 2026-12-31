@@ -14,7 +14,7 @@
 // Does NOT report what is already CORRECT: a slot declared but unused by the repo is NORMAL — the standard says plainly
 // "INDEX = a dictionary of names, NOT a checklist to create; a typical app has only 4–10 slots
 // present". Reporting it as an error is reading the standard backwards.
-
+import { skillSources } from "./skill-sources.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative } from "node:path";
@@ -513,21 +513,12 @@ function conformRun(root: string): ConformReport {
       declared.filter((d) => !onDisk.includes(d)),
       "create the skill, or drop its line from the register",
     );
-    push(
-      "skill-unregistered",
-      "blocking",
-      "A skill exists but is NOT declared in `04_SKILLS` §2 (an orphan)",
-      onDisk.filter((d) => !declared.includes(d)),
-      "add a line to `04_SKILLS` §2",
-    );
-    const agents = read(root, "AGENTS.md") ?? "";
-    push(
-      "skill-no-trigger",
-      "advisory",
-      "A skill has no row in the trigger table of `AGENTS.md` (it is called only when the host loads it by itself)",
-      onDisk.filter((d) => !agents.includes(`.claude/skills/${d}/`)),
-      "add an 'open when …' row to the trigger table in `AGENTS.md`",
-    );
+    const own = skillSources(folder ? hp.agent : null, onDisk, read(root, "AGENTS.md") ?? "");
+    push("skill-unregistered", "blocking", "A skill exists but is NOT declared in `04_SKILLS` §2 (an orphan)", own.sourced.filter((d) => !declared.includes(d)), "add a line to `04_SKILLS` §2");
+    push("skill-no-source", "blocking", "A skill is met only in the copy the host loads (`.claude/skills/<name>/`), with no source in `03_SKILLS`", own.noSource,
+      "move it to `docs/agent/03_SKILLS/Skill_Own_<Name>/` on the skill frame (a skill another maker wrote to `external/skills/`); `zemory sync` then writes its copy");
+    push("skill-no-trigger", "advisory", "A skill has no row in the trigger table of `AGENTS.md` (it is called only when the host loads it by itself)", own.noTrigger,
+      "add an 'open when …' row to the trigger table in `AGENTS.md`");
     // User 24/11: every skill reminds on the words of a request by itself. A set's skill that lacks it is fixed in HS and
     // reaches the repo by sync; a skill of the repo's own only its session can give words, so it lands in its TODO here.
     if (folder) {

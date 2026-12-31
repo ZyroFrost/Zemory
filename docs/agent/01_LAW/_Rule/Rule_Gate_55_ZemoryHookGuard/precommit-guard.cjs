@@ -675,7 +675,7 @@ function checkoutOf(abs) {
     return "";
 }
 function inWork(abs) {
-    return /\/(?:data|\.claude)\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
+    return /\/data\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
 }
 function lawPath(abs) {
     const root = checkoutOf(abs), rel = abs.slice(root.length + 1).replace(/\\/g, "/");
@@ -685,7 +685,7 @@ function judgedLater(abs) {
     return gateOn() && inWork(abs) && lawPath(abs) !== "";
 }
 function heldByMain(top, ref) {
-    const main = top.replace(/\\/g, "/").replace(/\/(?:data|\.claude)\/worktrees\/law-[^/]+\/?$/, "");
+    const main = top.replace(/\\/g, "/").replace(/\/data\/worktrees\/law-[^/]+\/?$/, "");
     return inWork(top + "/") && askGit(main, ["rev-list", "--count", "HEAD.." + ref]).trim() === "0";
 }
 function lawsOutside(paths) {

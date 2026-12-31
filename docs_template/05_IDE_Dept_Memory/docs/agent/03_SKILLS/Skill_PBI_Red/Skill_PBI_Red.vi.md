@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 
@@ -21,7 +21,7 @@ chết đi lang thang **suốt một tháng** sau khi chúng bị thay.
 | Cấu trúc measure, thư mục theo trang, tiền tố `#/%/~`, bảng `Parameter_*` | `Skill_PBI_Base` `references/model.md` |
 | Bộ số khoảng cách, lưới 5, khung trắng | `Skill_PBI_Base` `references/design.md` §3 |
 | Khung UI có sẵn — chỉ thay dữ liệu | `Skill_PBI_Base` `references/design.md` §3.5 |
-| Thao tác sửa `.pbip` mà không vỡ file | `.claude/skills/pbi-pbip/SKILL.md` |
+| Thao tác sửa `.pbip` mà không vỡ file | `Skill_PBI_Pbip` |
 | Tài sản ảnh, theme | thư mục `assets/` của repo tổng quản vùng (`theme_file` · `icons_dir` trong giá trị vùng) |
 
 ## 2. Bốn thứ hay bị bỏ sót nhất — nhắc ở đây vì chúng hỏng LẶNG

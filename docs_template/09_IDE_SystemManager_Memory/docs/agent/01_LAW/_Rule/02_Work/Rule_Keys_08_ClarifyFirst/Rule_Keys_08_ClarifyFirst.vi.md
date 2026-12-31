@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Chưa rõ ⇒ hỏi, không bao giờ đoán; bất hợp lý ⇒ phản biện trước khi làm
@@ -25,7 +25,7 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 4. Không bao giờ làm theo phỏng đoán. Điều lời người dùng còn bỏ ngỏ (phần nào, tới đâu, hiểu theo cách nào) thì hỏi, agent không tự
    điền; không tự chọn cách hiểu rộng nhất. Lựa chọn kỹ thuật bên trong việc đó vẫn là của agent. Lời họ đã rõ mới làm; với điều còn bỏ ngỏ, quyết định
    cuối là lời duyệt của người dùng, ở phiên nào cũng được.
-5. Gọi tay bằng chữ "grill" trong lời yêu cầu. Quy trình: `.claude/skills/harness-grill/SKILL.md`.
+5. Gọi tay bằng chữ "grill" trong lời yêu cầu. Quy trình: `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md`.
 6. Bản nháp đã được duyệt là chốt: làm đúng bản đó. Một câu cũ có vẻ ngược lại không mở lại nó; chỉ hỏi một câu khi bản nháp mâu
    thuẫn với dữ kiện đo được.
 7. Một câu hỏi hay một lượt bàn không bao giờ là quyết định. Plan ghi nó là phân tích còn mở cho tới khi người dùng đồng ý.

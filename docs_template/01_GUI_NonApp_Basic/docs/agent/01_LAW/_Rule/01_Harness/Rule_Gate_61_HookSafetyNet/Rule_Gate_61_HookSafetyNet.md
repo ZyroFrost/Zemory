@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 37
+version: 38
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v37 #60afbf567efb
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v38 #5ee124a2f862
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -76,9 +76,9 @@ already given, in this session or in another one quoted verbatim (Do 6), or one 
   line; a text that only names the tag (the summary after a compaction, a law) is none (Do 3, 6).
 - Guard (`act-doors.cjs`): a block of the guard, of a rule hook or of the reply door, a one-time reminder and the Stop hook
   name the law's file instead of printing it (Do 8). The guard then holds every call of the session except a Read of that
-  file from its first line to its end, and lets go once it is read; a law or skill read whole once, before or after a block named it, through its own file or
-  the host's copy (`.claude/skills/<name>/SKILL.md`), is not held again. No session id ⇒ the
-  pointer alone.
+  file from its first line to its end, and lets go once it is read; a law or skill read whole once, before or after a block named it, through its own file
+  under `docs/agent`, is not held again. A Read of a copy a host reads by default (`.claude/skills/<name>/SKILL.md`) is no
+  reading of it. No session id ⇒ the pointer alone.
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
 - Do 1, 4, 5, 7; judgment: whether an action can be undone, what an approval covers, whether a block asks permission, and whether a word was already given, are read from the requester's words and the work.
 - Do 9; judgment: whether a flag was made in a call of its own, before the command it opens, is read from the order of the session's calls.

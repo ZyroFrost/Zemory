@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -33,7 +33,7 @@ lang: vi
 ## Việc ra ngoài dự án (`Rule_Gate_44_RepoScope`)
 
 - Guard chặn bốn nhóm, một cờ chung `.allow-outside`:
-  1. ghi ra đường tuyệt đối ngoài repo (Write/Edit · `>`/`>>` · `cp`/`mv`/`robocopy` · `mkdir`/`New-Item`/`Set-Content`/`Out-File`/`tee`/`touch` · trình thông dịch chạy lệnh ghi); miễn thư mục tạm của hệ thống · `~/.claude` · `/dev/null` · `NUL` · đường khai ở `allowedRoots`;
+  1. ghi ra đường tuyệt đối ngoài repo (Write/Edit · `>`/`>>` · `cp`/`mv`/`robocopy` · `mkdir`/`New-Item`/`Set-Content`/`Out-File`/`tee`/`touch` · trình thông dịch chạy lệnh ghi); miễn thư mục tạm của hệ thống · thư mục kế hoạch của host `~/.claude/plans` (phần còn lại của `~/.claude` là bản chép zemory ghi cho host) · `/dev/null` · `NUL` · đường khai ở `allowedRoots`;
   2. SQL bắt máy chủ ghi file (`BACKUP … TO DISK` · `RESTORE … FROM DISK` · `CREATE DATABASE … FILENAME`);
   3. SQL đổi cấu hình máy chủ (`sp_configure` · linked server · `CREATE/DROP/ALTER DATABASE`); marker khai `allowedSqlServers` ⇒ chặn thêm máy chủ ngoài danh sách;
   4. lệnh chạy trên máy khác (`ssh` · `Invoke-Command` · `Enter-PSSession` · `psexec` · `winrs`) mà payload tạo · xoá · đổi; chép lên máy khác bằng `scp`/`rsync`. Lệnh chỉ đọc cho qua.

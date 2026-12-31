@@ -4,7 +4,7 @@ name: pbip-open-check
 version: 14
 kind: action
 code: 05_Domain
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_84_PbipOpenCheck @v14 #753516614203
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_84_PbipOpenCheck @v14 #cea497bbc0a0
 ---
 # Rule_Gate_84_PbipOpenCheck — Open a report in its own folder, and a .pbip only when nothing in it breaks the file
 

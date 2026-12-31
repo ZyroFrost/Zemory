@@ -40,8 +40,8 @@ try {
   $c = Canon $abs
   $rc = Canon $root
 
-  # Rule_Gate_44: inside the project, the temp folders and the host's own folder (~/.claude) are not 'outside'
-  $ok = @($root, $env:TEMP, $env:TMP, [IO.Path]::GetTempPath(), (Join-Path $HOME '.claude')) | Where-Object { $_ } | ForEach-Object { Canon $_ }
+  # Rule_Gate_44: inside the project, the temp folders and the host's plans folder (~/.claude/plans) are not 'outside'
+  $ok = @($root, $env:TEMP, $env:TMP, [IO.Path]::GetTempPath(), (Join-Path $HOME '.claude\plans')) | Where-Object { $_ } | ForEach-Object { Canon $_ }
   $inside = $false
   foreach ($r in $ok) { if ($c -eq $r -or $c.StartsWith($r + '\')) { $inside = $true } }
   if (-not $inside -and -not $cmdText) {

@@ -1,7 +1,7 @@
 ---
 id: Slot_180
 name: worktrees
-version: 1
+version: 2
 path: data/worktrees/
 checked: [Claude_088_Claude, Data_094_Data, Data_096_Cache, Data_099_Tmp, Workspaces_169_Workspaces]
 ---
@@ -18,8 +18,8 @@ given up. Gitignored, on the machine that made it.
 - Not `Data_096_Cache`: a cache is rebuilt on demand; work that is not merged yet stands here and nowhere else.
 - Not `Data_099_Tmp`: a temporary file may be deleted at any time; a checkout is looked at first, for it may hold changes nobody
   committed.
-- Not `Claude_088_Claude`: that folder holds the settings of the agent's tool, and the repo puts no work of its own there. A
-  checkout the tool makes by itself stays where the tool puts it.
+- Not `Claude_088_Claude`: that folder is only the copy zemory writes for one host, and nobody puts work there. A checkout a host
+  would make there by default is made here instead (`git worktree add`), then entered.
 - Not `Workspaces_169_Workspaces`: that folder holds what an app produces for its owner; this one holds the repo itself, and nothing
   is lost with it once the branch is merged.
 

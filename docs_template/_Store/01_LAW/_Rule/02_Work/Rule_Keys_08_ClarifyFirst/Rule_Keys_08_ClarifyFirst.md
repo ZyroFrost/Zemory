@@ -2,7 +2,7 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 23
+version: 24
 kind: judgment
 code: 02_Work
 ---
@@ -30,7 +30,7 @@ The agent triggers this itself, without being called, when it sees:
 4. Never act on a guess. What the person's words leave open (which part, how far, which of two readings) is asked, not filled in
    by the agent; never pick the broadest reading. A technical choice inside that work stays the agent's own. Work starts once
    their words settle it; on what is still open, the final decision is the requester's approval, from whichever session.
-5. Call it by hand with the word "grill" in the request. Process: `.claude/skills/harness-grill/SKILL.md`.
+5. Call it by hand with the word "grill" in the request. Process: `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md`.
 6. An approved draft stands: do exactly that draft. An older sentence that seems to disagree does not reopen it; ask one
    question only when the draft contradicts a measured fact.
 7. A question or a discussion is never a decision. A plan records it as an open analysis until the person says yes.

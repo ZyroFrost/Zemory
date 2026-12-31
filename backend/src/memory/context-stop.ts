@@ -8,7 +8,7 @@
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { findProjectRoot } from "../core/config.js";
+import { findProjectRoot, harnessPathsAt } from "../core/config.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { toLocalPath } from "../util/hostpath.js";
 import { clearPending, closeVerdict, learnCompactPoints } from "./close-state.js";
@@ -86,10 +86,10 @@ function writeContextState(sessionId: string, s: ContextState): void {
  *  it again only after this span: the person decides whether work goes on, the push only keeps the close from being forgotten. */
 export const PUSH_AGAIN_MS = 20 * 60_000;
 
-/** The repo closes its sessions with the skill harness-session-close (a harness repo that carries it). */
+/** The repo closes its sessions with the skill harness-session-close: its harness carries the skill's own folder (the copy a host
+ *  loads in `.claude/skills` is no sign of it, Cons_Gate_09_Purpose). */
 function closesItsSessions(root: string): boolean {
-  return existsSync(join(root, ".claude", "skills", "harness-session-close", "SKILL.md")) ||
-    existsSync(join(root, "docs", "agent", "03_SKILLS", "Skill_Harness_SessionClose"));
+  return existsSync(join(harnessPathsAt(root).agent, "03_SKILLS", "Skill_Harness_SessionClose"));
 }
 
 /** The host's record of the session says it runs in a window the person sees, not a `claude -p` run of a tool or an agent. */

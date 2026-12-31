@@ -15,7 +15,7 @@ import { guardMatcherGaps, hooksDirOf, precommitState } from "./guard-gen.js";
 import { noGateIssues } from "./no-gate.js";
 import { READ_FIRST_FILE } from "./read-first-src.js";
 import { coreIssueLines, coreIssues, folderCoreIssues, consCoverage, forcedChars, ruleCoverage, ruleCoverageLines, type RuleCoverage } from "./rule-core.js";
-import { isFolderHarness, skillsWithoutPrompt } from "./store.js";
+import { isFolderHarness, skillsWithoutPrompt, STORE_DIR } from "./store.js";
 import { hpGateCoverage } from "./validate.js";
 import { slotCoverage, slotCoverageLines, type SlotCoverage } from "./slot-coverage.js";
 import { stepCoverage, stepCoverageLines, type StepCoverage } from "./step-coverage.js";
@@ -78,7 +78,7 @@ export function repoGates(root: string, name: string, home: string | null = home
   const forced = forcedChars(agentDir);
   const rules = ruleCoverage(root, agentDir);
   const cons = consCoverage(root, agentDir);
-  const skills = folder ? skillsWithoutPrompt(harnessPathsAt(root).skills, agentDir, home) : null;
+  const skills = folder ? skillsWithoutPrompt(harnessPathsAt(root).skills, agentDir, home && STORE_DIR) : null;
   const store = join(root, "docs_template", "_Store", "02_STRUCTURE");
   const slots = existsSync(store) ? slotCoverage(store) : null;
   const ruleShelf = join(root, "docs_template", "_Store", "01_LAW", "_Rule");

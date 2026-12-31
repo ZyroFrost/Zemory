@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Red
 name: pbi-red
-version: 8
+version: 9
 aka: pbi-main
 replaces: [Skill_PBI_Main]
 type: process
@@ -26,7 +26,7 @@ dead and wandered around **for a whole month** after they were replaced.
 | Measure structure, folders by page, the `#/%/~` prefixes, `Parameter_*` tables | `Skill_PBI_Base` `references/model.md` |
 | The spacing numbers, the 5 grid, the white frame | `Skill_PBI_Base` `references/design.md` §3 |
 | An existing UI frame — swap only the data | `Skill_PBI_Base` `references/design.md` §3.5 |
-| Editing a `.pbip` without breaking the file | `.claude/skills/pbi-pbip/SKILL.md` |
+| Editing a `.pbip` without breaking the file | `Skill_PBI_Pbip` |
 | Image and theme assets | the `assets/` folder of the region's manager repo (`theme_file` · `icons_dir` in the region values) |
 
 ## 2. Four things missed most often — listed here because they break SILENTLY

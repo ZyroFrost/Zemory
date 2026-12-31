@@ -242,14 +242,11 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       ...(folder
         ? skillReadTriggers(hp.skills, hp.agent).map(({ skill, source, ...t }) => ({
             ...t,
-            // Any copy of the same skill counts (plan/28 §0o): the host build the agent is pointed at, the source in the
-            // harness, the build kept inside the source — and the host loading the skill by name (`skill`).
-            read: `${skillsRel}/${skill}/${t.file ?? "SKILL.md"}`,
-            alt: source && t.file
-              ? [relp(join(source, t.file)), relp(join(source, "Claude", skill, t.file))]
-              : source
-              ? [relp(join(source, `${basename(source)}.md`)), relp(join(source, "SKILL.md")), relp(join(source, "Claude", skill, "SKILL.md"))]
-              : [],
+            // The skill's own file in the harness is what is read, and the host loading the skill by name (`skill`) counts too.
+            // A copy a host reads by default (.claude, the build kept for it inside the source) is never read as the source
+            // (Cons_Gate_09_Purpose); only a skill with no source yet is met through its host copy.
+            read: source ? relp(join(source, t.file ?? `${basename(source)}.md`)) : `${skillsRel}/${skill}/${t.file ?? "SKILL.md"}`,
+            alt: [],
             ...(t.file ? {} : { skill }), // the host loading a skill shows its SKILL.md only
           }))
         : [

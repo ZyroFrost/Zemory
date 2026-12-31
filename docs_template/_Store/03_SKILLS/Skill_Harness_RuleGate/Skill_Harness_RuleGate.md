@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 25
+version: 26
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
@@ -127,8 +127,9 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 - Text with a real name is rewritten with a generic one before it is recorded (`report_reader`, `dw-server`, `Dept_XY`).
 - A skill that did not fire on a request ⇒ besides the keyword case, add the request as an eval case in the skill's own
   `tests/<case>/` (`prompt.md` + `graders/skill_fired.md`, a `tool_used: Skill` grader with `min: 1`; a request it must leave alone
-  takes `min: 0, max: 0`; shape: `Skill_Dev_Debug/tests/`). Run `claude plugin eval .claude/skills/<host-name> --eval-dir tests
-  --no-publish --runs 1` before and after the fix: red before, green after. Each case is a paid agent run, so the gate never runs them.
+  takes `min: 0, max: 0`; shape: `Skill_Dev_Debug/tests/`). Run `claude plugin eval <the skill's folder>/Claude/<host-name>
+  --eval-dir tests --no-publish --runs 1` (the host build zemory keeps in the skill's folder, never the copy in `.claude`) before
+  and after the fix: red before, green after. Each case is a paid agent run, so the gate never runs them.
 
 ## 7. Changing a part on HS and carrying it to the repos (`Rule_Gate_83_HarnessFromStore` step 3a)
 

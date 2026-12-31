@@ -169,7 +169,28 @@ function writeReason(prefix) {
   return (POLICY.harness_write || []).includes(prefix) ? POLICY.harness_write_reason : POLICY.protected_write_reason;
 }
 
-function checkWrite(rel) {
+
+function keeperRun(root, session) {
+  if (process.env.ZEMORY_KEEPER !== "1" || !session) return false;
+  try {
+    const home = path.join(require("node:os").userInfo().homedir, ".zemory");
+    let data = home;
+    try { data = JSON.parse(fs.readFileSync(path.join(home, "location.json"), "utf8").replace(/^\uFEFF/, "")).dataDir || home; } catch { /* the app's data was never moved */ }
+    const run = JSON.parse(fs.readFileSync(path.join(data, "keeper", "run.json"), "utf8"));
+    const same = (p) => path.resolve(String(p)).replace(/\\/g, "/").toLowerCase();
+    if (run.session !== session || same(run.root) !== same(root)) return false;
+    process.kill(run.pid, 0); // the app's run still lives
+    return true;
+  } catch { return false; }
+}
+
+// The harness keeper's own run, as the app wrote it down: the person
+// gave it the plans to keep in order, so an Edit of a plan that is there passes. A new plan, a Write over one, a shell write: as for anyone.
+function keeperEdit(rel, tool) {
+  return tool === "Edit" && keeperRun(ROOT, SID) && underProtected(rel, "docs/plan") && fs.existsSync(path.resolve(ROOT, rel));
+}
+
+function checkWrite(rel, tool) {
   if (nameMatches(rel, POLICY.secret_allow || [])) return;
   if (isFlagFile(rel)) return;
   holdHs(rel); // guard-src-14.ts
@@ -180,6 +201,7 @@ function checkWrite(rel) {
     // repo's to write; the shape of those files is held by hook 02-83, not by this door
     if (hit && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
     if (hit) {
+      if (keeperEdit(rel, tool)) return;
       if (consumeFlag("docs_write", rel)) return;
       deny("BLOCKED (guard layer 1): writing into `" + prefix + "` - " + writeReason(prefix) +
         "\nDid the user approve it this session? -> create the flag `" + POLICY.flags_dir + "/" + POLICY.flags.docs_write + "` and try again (the flag is good for ONE use).");
@@ -214,8 +236,8 @@ function checkRead(rel) {
 //     CREATE DATABASE ... FILENAME)
 //   3 SQL that changes the server configuration (sp_configure, RECONFIGURE, linked servers,
 //     CREATE/DROP/ALTER DATABASE), and - when the marker declares `allowedSqlServers` - any target server not on that list.
-// Allowed without a flag: the repo itself, the OS temp folders (scratchpads live there), ~/.claude,
-// /dev/null, /tmp, NUL, and every `allowedRoots` entry of the marker.
+// Allowed without a flag: the repo itself, the OS temp folders (scratchpads live there), the plans folder of the host (~/.claude/plans;
+// the rest of ~/.claude is the host's copy, Cons_Gate_09_Purpose), /dev/null, /tmp, NUL, and every `allowedRoots` entry of the marker.
 //
 // 🔴 LIMIT - this is the easiest road closed, not a wall: only paths and SQL WRITTEN OUT in the command are
 // seen. A path or SQL text built at runtime, read from a variable or a file, or sitting inside a script FILE
@@ -862,7 +884,7 @@ function checkoutOf(abs) {
     return "";
 }
 function inWork(abs) {
-    return /\/(?:data|\.claude)\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
+    return /\/data\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
 }
 function lawPath(abs) {
     const root = checkoutOf(abs), rel = abs.slice(root.length + 1).replace(/\\/g, "/");
@@ -872,7 +894,7 @@ function judgedLater(abs) {
     return gateOn() && inWork(abs) && lawPath(abs) !== "";
 }
 function heldByMain(top, ref) {
-    const main = top.replace(/\\/g, "/").replace(/\/(?:data|\.claude)\/worktrees\/law-[^/]+\/?$/, "");
+    const main = top.replace(/\\/g, "/").replace(/\/data\/worktrees\/law-[^/]+\/?$/, "");
     return inWork(top + "/") && askGit(main, ["rev-list", "--count", "HEAD.." + ref]).trim() === "0";
 }
 function lawsOutside(paths) {
@@ -1140,11 +1162,14 @@ const ZEMORY_WRITES = /\b(?:init|sync|reindex|archive|migrate|store|learn|selfup
 const RUNS_A_JOB = /[\w./\\-]*(?:deploy|publish|release|install|migrat|load|send|sync|build|make|run|push|job|task|fix)[\w-]*\.(?:m?js|cjs|ts|py|ps1|sh|bat|cmd)\b/i;
 const CODE_WRITES = /writeFile|appendFile|createWriteStream|rmSync|rmdirSync|unlink|renameSync|copyFile|cpSync|mkdirSync|\.write(?:_text|_bytes|lines)?\(|open\([^)\n]*,\s*["'][wax]|to_(?:csv|excel|sql|parquet)\(|\.save\(|shutil\.|os\.(?:remove|rename|replace|makedirs|mkdir)|WriteAll|sendmail|send_message|spawn|exec(?:File)?(?:Sync)?\(|subprocess/;
 const SQL_WRITES = /\b(?:insert\s+into|update\s+[\w.[\]"]+\s+set|delete\s+from|drop\s+(?:table|view|proc|database|login|user)|truncate\s+table|merge\s+into|(?:create|alter)\s+(?:or\s+(?:alter|replace)\s+)?(?:table|view|proc|function|database|login|user|index|schema|role))\b/i;
-function changes(cmd) {
+// beside (worksOf, part 15) judges a file and a segment first: what is written beside the work, never the work itself, is no change there.
+function changes(cmd, beside) {
   for (const seg of splitSegments(stripMessages(cmd))) {
     if (!seg.trim()) continue;
-    const plain = seg.replace(/"[^"]*"|'[^']*'/g, " Q "), word = cmdWordOf(seg);
-    for (const m of plain.matchAll(/(?<![-=])>{1,2}\s*(&?[^\s>&|;)]+)/g)) if (!/^(?:\/dev\/null|nul|\$null|&\d|\/tmp\/.*)$/i.test(m[1])) return true;
+    const plain = seg.replace(/"[^"]*"|'[^']*'/g, " Q "), word = cmdWordOf(seg), quoted = (m) => (seg.match(/"[^"]*"|'[^']*'/g) || [])[(plain.slice(0, m.index).match(/ Q /g) || []).length];
+    for (const m of plain.matchAll(/(?<![-=])>{1,2}\s*(&?[^\s>&|;)]+)/g)) if (!/^(?:\/dev\/null|nul|\$null|&\d|\/tmp\/.*)$/i.test(m[1]) && !(beside && beside.file(m[1] === "Q" ? quoted(m) : m[1], seg))) return true;
+    const own = beside ? beside.segment(seg, word, plain) : 0;
+    if (own) { if (own > 1) return true; continue; }
     if (/^git(?:\.exe)?$/i.test(word)) {
       const m = /\bgit(?:\.exe)?(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+([a-z][\w-]*)([\s\S]*)$/i.exec(plain);
       if (m && !gitLooks(m[1], m[2])) return true;
@@ -1244,9 +1269,101 @@ function holdWord(tool, ti) {
   } catch { return; }
   if (held) deny("BLOCKED (guard layer 1): Rule_Keys_08_ClarifyFirst: " + HELD_WHY[held.why] + (held.line ? ":\n  " + held.line.slice(0, 160) + "\n" : ".") + (held.why === "asked" || held.why === "guess" ? ASKED_TIP : HELD_TIP));
 }
+
+// ── A CALL THAT WORKS ──
+const PLACES = /^(?:rm|rmdir|rd|del|erase|unlink|mv|move|mi|move-item|touch|mkdir|md|tee|ri|remove-item)$/i;
+const LANDS = /^(?:cp|copy|cpi|copy-item|scp|rsync|ln)$/i; // only where it lands counts
+const FILLS = /^(?:ni|ac|new-item|out-file|(?:set|add|clear)-content|tee-object|export-csv)$/i; // its first word is the place, the rest goes into it
+const NO_PLACE = /^-(?:encoding|itemtype|value|name|width|depth|filter|include|exclude|erroraction|ea|delimiter)$/i;
+// a program that can change something, asked only to show, to check or to test
+const SHOWS = [
+  [/^git(?:\.exe)?$/i, /\s(?:merge-tree|name-rev)\b|\sarchive\b(?!.*\s(?:-o|--output)\b)|\stag(?:\s*$|\s+(?:-l|-n\d*|--(?:list|contains|no-contains|merged|points-at|sort))\b)|\sapply\b.*\s--(?:check|stat|numstat)\b/],
+  [/^zemory$/i, /\b(?:msg\s+(?:send|read|wait)|store\s+path|(?:memory|plan|changelog)\s+(?:scan|search|show|digest))\b|\btidy\b(?!.*\s--apply\b)/],
+  [/^node$/i, /\s--(?:test|check|version)\b/], [/^(?:python3?|py)$/i, /\s-m\s+(?:pytest|unittest|py_compile|compileall|mypy|ruff)\b/], [/^(?:start|stop|remove)-(?:thread)?job$/i, /./],
+  [/^npx$/i, /\s(?:tsc\b.*\s--noEmit|eslint|vitest|jest|vite)\b(?!\s+build\b)/], [/^(?:npm|pnpm|yarn)$/i, /\s(?:run\s+(?!build|deploy|release|publish|install|migrat|seed|sync|push|gen)[\w:.-]+|(?:root|prefix|bin|why|explain)\b)/],
+  [/^find$/i, /^(?!.*\s-(?:delete|ok)\b).*\s-exec(?:dir)?\s+(?:ls|cat|head|tail|wc|grep|stat|file|du|md5sum|sha\d+sum|basename)\b/],
+  [/^docker$/i, /\s(?:ps|images|logs|inspect|stats|version|info)\b/], [/^schtasks$/i, /\/query\b/i], [/^sc$/i, /\s(?:query|queryex|qc)\b/i],
+  [/^gh$/i, /\s(?:auth\s+status|(?:pr|issue|release|run|repo|workflow)\s+(?:list|view|status|diff|checks))\b/], [/^(?:pip3?|uv|winget)$/i, /\s(?:list|show|freeze|search)\b/],
+];
+const SHELLS = /^(?:bash|sh|zsh|dash|ksh|pwsh|powershell|cmd)$/i, IN_LINE = /\s(?:-[a-z]*c|-command|\/{1,2}c)\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/i;
+const WRAPPED = /\bheartbeat\.mjs["']?(?=\s|$)([\s\S]*)$/, HERE_STRING = /@(['"])\r?\n([\s\S]*?)\r?\n\1@/g, JOINED = /(\$\w+)\s*=\s*\(?\s*Join-Path\s+(["'])([^"'\n]+)\2\s+(["'])([^"'\n]+)\4/gi;
+const ASKS_TO_LOOK = /\s--?(?:list\w*|status|dry-?run|check|whatif|help|version|show)\b/i, MORE_JOBS = /(?:^|[_-])(?:apply|export|fill|gen|generate|import|patch|refresh|update|upload|write)(?=[_.-])[\w.-]*$/i;
+const noRedirects = (s) => s.replace(/("(?:[^"\\]|\\.)*"|'[^']*')|[\d&]?>{1,2}\s*(?:"[^"]*"|'[^']*'|&?\S+)/g, (all, quoted) => quoted || " ");
+const CODE_KEEPS = /\b(?:writeFile|appendFile|rm|rmdir|unlink|rename|copyFile|cp|mkdir)(?:Sync)?\(|createWriteStream\(|(?<!std(?:out|err)(?:\.buffer)?)\.write(?:_text|_bytes|lines)?\(|\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?["'][rbt]*[wax+]|\.to_(?:csv|excel|parquet)\(|\.save\(|\bshutil\.|\bos\.(?:remove|rename|replace|makedirs|mkdir)\(|WriteAll(?:Text|Lines|Bytes)\(/;
+const ONLY_READ = /\b(?:pathToFileURL|import|require|readFileSync|readFile|existsSync|statSync|readdirSync|open|load_workbook|read_csv|read_excel)\(\s*(["'\x60])[^"'\x60\n]*\1\s*(?:,\s*["']utf-?8["']\s*)?\)/g;
+
+// Written beside the work: the scratch of a session, the state folder of the harness, the temp folder - but for a checkout that stands in it.
+function besideWork(p, base) {
+  if (/^\/(?:dev|tmp)\//.test(p)) return true;
+  const c = canonPath(isAbsTok(p, false) ? p : path.join(base || process.cwd(), p)), root = [os.tmpdir(), process.env.TEMP, process.env.TMP].filter(Boolean).map(canonPath).find((r) => c === r || c.startsWith(r + "/"));
+  if (isScratchPath(c) || /\/\.harness-state\//.test(c)) return true;
+  for (let d = c; root && d.length > root.length; d = path.posix.dirname(d)) if (fs.existsSync(d + "/.git")) return false;
+  return Boolean(root);
+}
+// The files and folders a segment writes, moves or deletes, as it names them.
+function placesOf(seg, word, plain) {
+  const t = shellWords(noRedirects(cmdParts(seg).text)).slice(1), out = [];
+  if (/^(?:sed|perl)$/i.test(word)) return /\s-[a-zA-Z]*i|\s--in-place/.test(plain) ? inPlaceFiles(word.toLowerCase(), t) : [];
+  if (!PLACES.test(word) && !LANDS.test(word) && !FILLS.test(word)) return [];
+  for (let i = 0; i < t.length; i++) if (NO_PLACE.test(t[i])) i++; else if (!t[i].startsWith("-")) out.push(t[i]);
+  return LANDS.test(word) ? out.slice(-1) : FILLS.test(word) ? out.slice(0, 1) : out;
+}
+// Code with the words of its line in it (skip = how many stand before the first), and a write it took under another name (writeFileSync as w) under its own.
+function filledIn(code, args, skip) {
+  const word = (n) => JSON.stringify(String(args[n - skip] ?? "").replace(/\\/g, "/"));
+  for (const [, verb, short] of code.matchAll(/\b((?:writeFile|appendFile|rename|copyFile|unlink|rm|cp|mkdir)(?:Sync)?)\s*(?:\bas\b|:)\s*([a-zA-Z_]\w*)/g)) code = code.replace(new RegExp("(?<![\\w.$])" + short + "\\(", "g"), verb + "(");
+  return code.replace(/(?:\[([^\]\n]*)\]|\b(\w+(?:\s*,\s*\w+)+))\s*=\s*(?:process|sys)\.argv(?:\.slice\((\d)\)|\[(\d):\d*\])?(?!\[)/g, (all, a, b, c, d) =>
+    (a ?? b).split(",").map((n, i) => [n.trim().split(/\s*=/)[0], i + Number(c || d || 0)]).filter(([n]) => n).map(([n, i]) => n + " = " + word(i)).join("\n")).replace(/(?:process|sys)\.argv\[(\d)\]/g, (all, n) => word(n));
+}
+// Code is work by where it writes; where that cannot be followed, by the last path its line hands it, else by the files it names.
+function codeWorks(code, args, file) {
+  if (/\bsendmail\b|\bsend_message\b/.test(code) || SQL_WRITES.test(code)) return true;
+  if (!CODE_KEEPS.test(code)) return false;
+  const named = (s) => [...s.split(/[\s'"\x60(),;]+/).filter((t) => isAbsTok(t, true)), ...quotedFiles(s)], to = writeTargets(code) ?? scriptWriteTargets(code) ?? "";
+  let places = to ? named(to) : args.filter((a) => /[\\/]|^\.{1,2}$/.test(a)).slice(-1);
+  if (!places.length && !/\$\w|te?mp/i.test(to)) places = named(payloadPaths(code.replace(ONLY_READ, " "))).filter((t) => /\.\w{1,8}$/.test(t));
+  return places.some((p) => !file(p));
+}
+function worksOf(tool, ti, depth = 0) {
+  const cmd = typeof ti.command === "string" ? ti.command : "";
+  if (!cmd || depth > 3) return /^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(tool) ? !besideWork(ti.file_path || ti.notebook_path || "") : tool !== "SendMessage" && ACTS.test(tool);
+  const { text, docs } = remoteCutHeredocs(cmd), flat = text.replace(HERE_STRING, (all, q, body) => " __HD" + (docs.push(body) - 1) + "__ ").replace(JOINED, '$1="$3/$5"');
+  const bare = stripMessages(flat), expand = literalExpander(bare), at = segmentFolders(bare, expand), given = (seg) => [...seg.matchAll(/__HD(\d+)__/g)].map((m) => docs[m[1]]).join("\n");
+  const made = splitSegments(bare).filter((s) => !SEG_INTERP.test(cmdWordOf(s))).map(given).join("\n"); // what the line writes down first: the script it then runs
+  // a name the line gives no value stays unknown: no plain place
+  const file = (p, seg) => { const q = expand(String(p || "").replace(/["']/g, "")); return q.includes("$") || besideWork(q, at.get(seg)); };
+  const segment = (seg, word, plain) => { // 1 = beside the work, 2 = work, 0 = the test of part 14 decides
+    const name = /^node$/i.test(word) && /\bcli\.js\b/.test(seg) ? "zemory" : word, here = at.get(seg), wrapped = WRAPPED.exec(expand(seg));
+    const inner = (command) => (worksOf("Bash", { command: (here ? 'cd "' + here + '"\n' : "") + command }, depth + 1) ? 2 : 1);
+    if (/\b(?:tab_title|type_line)\.ps1\b/.test(seg) || SHOWS.some(([who, what]) => who.test(name) && what.test(plain))) return 1;
+    if (name === "zemory" && /\bgates\s+(?:open|submit|answer|undo|close)\b/.test(plain)) return 2;
+    if (/^(?:git|zemory|npm|pnpm|yarn|npx)$/i.test(name)) return !/\s-C\s/.test(plain) && here && besideWork(".", here) ? 1 : 0; // a trial copy in the scratch folder
+    if (/^(?:sqlcmd|psql|mysql|sqlite3)$/i.test(word) && SQL_WRITES.test(given(seg))) return 2;
+    if (wrapped) return inner(((/\s--\s+([\s\S]*)$/.exec(wrapped[1]) || [])[1] || "").trim().replace(/^(["'])((?:(?!\1)[\s\S])*)\1$/, "$2"));
+    if (SEG_INTERP.test(word)) {
+      const shell = SHELLS.test(word), said = shell ? IN_LINE.exec(seg) : INLINE().exec(seg);
+      if (said && shell) return inner(said[2] ?? said[1].replace(/\\(["$\x60\\])/g, "$1"));
+      const t = shellWords(noRedirects(said ? seg.slice(said.index + said[0].length) : cmdParts(seg).text)).slice(said ? 0 : 1).map(expand);
+      const stdin = said ? -1 : t.indexOf("-"), k = said || stdin >= 0 ? -1 : t.findIndex((x) => /\.(?:m?js|cjs|ts|py|ps1|sh)$/i.test(x));
+      let code = said ? said[3] : (k < 0 && given(seg)) || made;
+      if (k >= 0) {
+        if (!file(t[k], seg)) return !ASKS_TO_LOOK.test(plain) && (RUNS_A_JOB.test(t[k]) || MORE_JOBS.test(path.basename(t[k]))) ? 2 : 1; // a script of the repo, by its name
+        try { code += "\n" + fs.readFileSync(path.resolve(here || ROOT, canonPath(t[k])), "utf8").slice(0, 262144); } catch { /* the line itself makes it: its text is in docs */ }
+      }
+      const args = t.slice(Math.max(stdin, k) + 1);
+      return shell ? inner(code) : codeWorks(filledIn(code, args, said || !/^(?:node|deno|bun)/i.test(word) ? 1 : 2), args, (p) => file(p, seg)) ? 2 : 1;
+    }
+    const places = placesOf(seg, word, plain);
+    return places.length ? (places.every((p) => file(p, seg)) ? 1 : 0) : PLACES.test(word) ? 1 : 0; // no place named: it comes down the pipe, and nothing here tells it
+  };
+  if (changes(flat, { file, segment })) return true;
+  const read = (f) => { try { return fs.readFileSync(path.resolve(process.cwd(), f), "utf8").slice(0, 2097152); } catch { return ""; } };
+  const there = /\bssh\b/.test(cmd) ? remoteJudge(cmd, REMOTE_REGS().MUTATE, read) : null; // what it changes on another machine
+  return Boolean(there && there.tier === "A" && there.why);
+}
 function outsideRoots() {
   if (OUTSIDE_OK) return OUTSIDE_OK;
-  const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude")];
+  const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude", "plans")];
   for (const r of POLICY.allowed_roots || []) {
     const s = String(r);
     list.push(/^~/.test(s) || path.isAbsolute(s) ? s : path.resolve(ROOT, s));
@@ -1291,11 +1408,39 @@ function isScratchPath(p) {
   if (!SCRATCH_DIR.test(c)) return false;
   return [os.tmpdir(), process.env.TEMP, process.env.TMP].filter(Boolean).map(canonPath).some((r) => c.startsWith(r + "/"));
 }
+// A listing narrowed by Where-Object to scratch names (`gci $env:TEMP | ? { $_.Name -like '_scratch_*' } | Remove-Item`) deletes those items and
+// no other: read as the -Filter it stands for. Every condition must be a plain comparison of a property, joined by -and alone: a group, a
+// call, an -or, a -not or anything else not known here leaves the whole folder as the target.
+const SCRATCH_NAME = /^\$_\.(?:Base)?Name\s+-[ci]?(?:like\s+(["'])_scratch_[\w*.-]*\1|match\s+(["'])\^_scratch_[\w-]*\2)$/i;
+const PLAIN_TEST = /^\$_\.\w+(?:\s+-[ci]?(?:eq|ne|lt|le|gt|ge|like|notlike|match|notmatch)\s+(?:'[^'\n]*'|"[^"$`\n]*"|\d+(?:[kmgt]b)?|\$(?:true|false|null)|\(Get-Date\)(?:\.Add\w+\(-?\d+\))?))?$/i;
+const PIPE_DEL = /(?:^|[^\w.-])(?:remove-item|ri|rm|rmdir|rd|del|erase)(?![\w-])/i;
+const PIPE_KEEP = /^(?:(?:where-object|where|\?)(?=[\s{])|sort-object\s+\w+(?:\s+-desc\w*)?$|select-object(?:\s+-(?:first|last|skip)\s+\d+)+$)/i;
+const PIPE_END = /^(?:(?:foreach-object|foreach|%)\s*\{\s*)?(?:remove-item|ri|rm|rmdir|rd|del|erase)(?![\w-])([^{}()`]*)\}?$/i;
+// Is every piped delete of the line fed by a listing of its own, with nothing between that swaps the items? A delete fed by anything else
+// (`gi docs | Remove-Item`) must not be judged by the target of the listing beside it.
+function ownListing(line) {
+  return line.split(/;|&&|\|\||\n/).every((s) => {
+    const st = s.split("|").map((x) => x.trim()), k = st.findIndex((x, i) => i > 0 && PIPE_DEL.test(x));
+    if (k < 0) return true;
+    const end = PIPE_END.exec(st[k]);
+    return /^(?:get-childitem|gci|ls|dir)(?![\w-])/i.test(st[0]) && st.slice(1, k).every((x) => PIPE_KEEP.test(x)) && Boolean(end) &&
+      !/\$(?!(?:(?:_|psitem)(?:\.FullName)?|true|false)(?![\w.:\\/]))/i.test(end[1]) && !st.slice(k + 1).some((x) => PIPE_DEL.test(x));
+  });
+}
+function whereAsFilter(line) {
+  if (!ownListing(line)) return line;
+  return line.replace(/\b(Get-ChildItem|gci|ls|dir)\b([^|;&\n{}]*)\|\s*(?:Where-Object|where|\?)\s*(?:\{([^{};\n]*)\}|\s(Name\s+-[^|;&\n{}]*))\s*(?=\|(?!\|))/gi, (all, cmd, args, block, bareCond) => {
+    const cond = block === undefined ? "$_." + bareCond.trim() : block;
+    const parts = cond.split(/\s-and\s/i).map((p) => p.trim().replace(/^\(([^()]*)\)$/, "$1").trim());
+    return parts.every((p) => PLAIN_TEST.test(p)) && parts.some((p) => SCRATCH_NAME.test(p)) ? cmd + args + " -Filter '_scratch_*' " : all;
+  });
+}
 // The targets of the delete commands on a line, resolved to absolute paths: a quote glued to a word is dropped ("$S"/x -> $S/x),
 // a variable set in the command and $TEMP / $TMP / $env:TEMP are expanded, a relative target is taken from the folder its
 // segment runs in (cd), a Get-ChildItem -Filter is joined to its path, and the items of a pipeline ($_) are its source's.
 const DEL_VALUE_PARAMS = /^-(erroraction|warningaction|informationaction|progressaction|errorvariable|warningvariable|outvariable|pipelinevariable|exclude|credential|stream|depth)$/i;
-function deleteTargets(bare, cmds) {
+function deleteTargets(line, cmds) {
+  const bare = whereAsFilter(line);
   const expand0 = literalExpander(bare);
   const expand = (t) => expand0(t).replace(/\$\{?(?:env:)?(TEMP|TMP)\}?/gi, (all, v) => process.env[v.toUpperCase()] || all);
   const folders = segmentFolders(bare, expand);
@@ -1547,7 +1692,7 @@ const PUSH_ARG = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+(?:subtree\
 // command name sitting inside a piece of PROSE was blocked too:
 //     echo "=== git remote (not pushed) ==="   -> blocked by the git push rule
 //     echo "trying rm -rf"                     -> blocked by the recursive delete rule
-// Blocking wrongly leads straight to "a noisy gate is an ignored gate" (rule 7, .claude/skills/harness-audit).
+// Blocking wrongly leads straight to "a noisy gate is an ignored gate" (rule 7, Skill_Harness_Audit).
 //
 // The fix: split the line into SEGMENTS (outside quotes), read each segment's FIRST WORD as its
 // command name, then scan only the segments where that name really IS the command. `echo` is never `git`.
@@ -1727,29 +1872,13 @@ function scriptNamer(bare, expandLit) {
 }
 
 // ── PUSH WITH A VERSION ALREADY ON UPSTREAM (added 2026-10-07, rule audit) ───────────────────
-// 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared
-// 3.5.0, so the other machine's `selfupdate` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are
-// exempt (the rule says so). No flag: the fix is to bump the number, not to ask permission. Fail-open on any git error.
-// 16/12: not only package.json - the first version file found of a Python, Rust or Android repo (Skill_App_Release).
-const VERSION_FILES = [["package.json", (t) => JSON.parse(t).version], ["pyproject.toml", (t) => (/^version\s*=\s*["']([^"']+)["']/m.exec(t) || [])[1]],
-  ["Cargo.toml", (t) => (/^version\s*=\s*["']([^"']+)["']/m.exec(t) || [])[1]], ["app/build.gradle", (t) => (/versionName\s*=?\s*["']([^"']+)["']/.exec(t) || [])[1]],
-  ["app/build.gradle.kts", (t) => (/versionName\s*=?\s*["']([^"']+)["']/.exec(t) || [])[1]]];
+// Every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared 3.5.0, so the other
+// machine's `selfupdate` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are exempt. No flag: the fix is
+// to raise the number, not to ask permission. The law's own hook reads the number, at a push and at a deploy alike (29/12: this
+// file knew five places of its own - one repo's pushes were judged by a 0.1.0 nobody raises, another's were never asked).
 function versionClash(root = ROOT) {
   try {
-    const vf = VERSION_FILES.find(([f]) => fs.existsSync(path.join(root, f)));
-    if (!vf) return null;
-    const mine = vf[1](fs.readFileSync(path.join(root, vf[0]), "utf8"));
-    if (!mine) return null;
-    const { execFileSync } = require("node:child_process");
-    const git = (...a) => String(execFileSync("git", ["-C", root, ...a], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
-    const up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
-    if (!up) return null;
-    let theirs = null;
-    try { theirs = vf[1](git("show", up + ":" + vf[0])); } catch { return null; }
-    if (theirs !== mine) return null;
-    const touched = git("diff", "--name-only", up + "..HEAD").split(/\r?\n/).filter(Boolean);
-    const code = touched.filter((f) => !/^(docs\/|docs_visual\/|README|CHANGELOG|.*\.md$)/i.test(f));
-    return code.length ? { version: mine, upstream: up, files: code.length, file: vf[0] } : null;
+    return require(path.join(ROOT, (POLICY.rule_dirs || []).find((d) => /(?:^|\/)Rule_Gate_50_Git$/.test(d)), "hook_number.cjs")).pushedNumber(root);
   } catch {
     return null;
   }
@@ -1975,7 +2104,8 @@ function checkBash(cmd) {
     }
     // a delete of piped items ($_) deletes its source's items: a sweep line is judged by the targets the MASS branch reads
     // (07/12: v15 cut `Remove-Item $_.FullName -Recurse` out of `ForEach-Object { }`, found no target, blocked a scratch sweep)
-    const targets = deleteTargets(bare, MASS_DEL.test(bare) ? MASS_TARGET_CMDS : DEL_CMDS);
+    const aliasSweep = /\b(?:gci|ls|dir)\b[^\n]*\|[^\n]*\bRemove-Item\b/i.test(bare) && ownListing(bare); // the short names of Get-ChildItem list a source too
+    const targets = deleteTargets(bare, MASS_DEL.test(bare) || aliasSweep ? MASS_TARGET_CMDS : DEL_CMDS);
     if (recursive && !scratchOnly(targets) && !delFlagOk()) {
       deny("BLOCKED (guard layer 1): a RECURSIVE delete - an irreversible operation, and Rule_Gate_10_DestructiveOps requires asking the user first." +
         flagTip("delete"));
@@ -2646,7 +2776,7 @@ function main() {
   const isWriteTool = tool === "Write" || tool === "Edit" || tool === "MultiEdit" || tool === "NotebookEdit";
   if (isWriteTool) {
     const p = ti.file_path || ti.notebook_path || "";
-    if (p) checkWrite(relToRoot(p));
+    if (p) checkWrite(relToRoot(p), tool);
     // 02-10 (b) (plan/27 §2h, 2026-10-14): a rule never disappears from a rule set without the user's word. An edit of
     // 01_CONSTITUTION / 02_RULES (templates included) that drops a rule number is blocked; retiring a rule keeps its
     // number and marks it abolished, so it is not a loss.
@@ -2797,8 +2927,9 @@ function main() {
   // for ... do x, { x }, ( x )), as the shell runs it too. 23/12: 118 blocking examples of the laws' hooks were run again in those forms;
   // 6 to 21 of them went through in each, the browser check of a deploy among them.
   const plain = isCommandTool ? unwrapped(String(ti.command), payload.tool_name === "PowerShell") : "", asRun = plain && plain !== ti.command ? { ...payload, tool_input: { ...ti, command: plain } } : null;
-  // the fourth argument: the letters the person wrote to this session from the Chat page or their phone (docs/person-letter.ts), for a hook that waits for their word
-  const own = { lettersOf: (text, file) => lettersOf(text, file) };
+  // the fourth argument: the letters the person wrote to this session from the Chat page or their phone (docs/person-letter.ts), for a hook that waits for their
+  // word, and whether a call works (part 15), for one that holds the first that does
+  const own = { lettersOf: (text, file) => lettersOf(text, file), works: (name, input) => worksOf(name, input) };
   const ask = (file) => { const { check } = require(file); return check(payload, ROOT, POLICY, own) || (asRun ? check(asRun, ROOT, POLICY, own) : null); };
   for (const h of POLICY.rule_hooks || []) {
     let r = null;

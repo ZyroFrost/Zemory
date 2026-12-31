@@ -5,7 +5,7 @@ name: eol-keep
 version: 20
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v20 #e6186478b47e
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v20 #8567487d6761
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 

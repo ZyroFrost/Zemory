@@ -4,7 +4,7 @@ name: mail-gate
 version: 20
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v20 #efe0da027687
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v20 #2e1fa0b8580e
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 

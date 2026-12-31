@@ -1,5 +1,5 @@
 ---
-version: 30
+version: 31
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -73,7 +73,9 @@ mà khung chừa cho nó.
   chỉ qua với cờ dùng một lần `.allow-docs-write` của người dùng; một điều riêng của repo (`Cons_*_1NN`, không `from:`) qua với cờ
   dùng một lần `.allow-docs-write` của người dùng. Ghi vào HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`) (Do 3).
 - Guard chặn mọi Write, Edit và lệnh shell ghi vào `.claude` của repo, không cờ, ở mọi repo, kể cả repo giữ HS và lượt chạy của
-  chính keeper; lời chặn nêu bản gốc phải ghi thay vào đó. `.claude` nằm ngoài repo thì không xét (Do 10).
+  chính keeper, và lệnh shell dù đích đầu tiên nó ghi là gì; lời chặn nêu bản gốc phải ghi thay vào đó. `.claude` nằm ngoài repo
+  thì không xét (Do 10).
+- `zemory conform` báo đỏ skill chỉ có trong `.claude/skills` của repo, không có bản gốc trong `03_SKILLS` (`skill-no-source`, Do 10).
 - conform `harness-edited-here`: bản chép khác với bản đã lắp là đỏ (Do 3).
 - Không máy nào chặn tin nhắn xin phiên zemory làm việc HS. Khi một tin như vậy tới (tên một phần kèm một từ chỉ thay đổi, hay xin
   sync), dòng in dưới lá thư ở `zemory msg wait` và `zemory msg read`, hoặc prompt hook khi tin được dán vào, báo phiên zemory

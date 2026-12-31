@@ -49,7 +49,7 @@ import {
 } from "./store.js";
 import { SHELF } from "./harness-names.js"; import { gateExampleFindings } from "./gate-examples.js";
 import { unwireHooks } from "./hook-wiring.js";
-import { writeIndexes } from "./harness-index.js";
+import { writeIndexes } from "./harness-index.js"; import { pointRows } from "./entry-rows.js";
 import { addMissingSections } from "./cons-read.js";
 import { fixSlotLines } from "./kit-sync.js";
 import { BASIC_DROP, basicHostCurrent, writeBasicHost } from "./basic-guard.js";
@@ -643,42 +643,7 @@ function followEntryRenames(root: string, skills: Part[], t: AssemblyTarget, own
   // the structure INDEX is a table of contents the machine writes (plan/29 §13): the line that called it the repo's own
   // "where things are, data dictionary" follows
   next = next.replace(/(`INDEX\.md`: )thứ gì nằm đâu(?:, từ điển dữ liệu của repo)?;/g, "$1the table of contents of the slots, written by the machine at sync, never edited by hand;");
-  // The row of a store skill is the skill's: its words are the skill's current trigger (2026-10-19, pbi-mix renamed
-  // pbi-white kept the trigger "bản mix" and never learned "bản white"), and a skill has one row - a second row for the
-  // same host build goes. A row naming a skill of the repo's own is the repo's and stays as written.
-  const canon = new Map(skills
-    .map((s) => [hostSkillOf(s), gateOf(s.dir)?.trigger] as const)
-    .filter((e): e is readonly [string, string] => typeof e[1] === "string" && Boolean(e[1]))
-    .map(([host, trig]) => [host, `| ${trig} | \`.claude/skills/${host}/SKILL.md\` |`]));
-  const eolOf = next.includes("\r\n") ? "\r\n" : "\n";
-  const seen = new Set<string>();
-  next = next.split(/\r?\n/).filter((l) => {
-    const host = /^\|.*`\.claude\/skills\/([^/`]+)\/SKILL\.md`\s*\|\s*$/.exec(l)?.[1];
-    if (!host || !canon.has(host)) return true;
-    if (seen.has(host)) return false;
-    seen.add(host);
-    return true;
-  }).map((l) => {
-    const host = /^\|.*`\.claude\/skills\/([^/`]+)\/SKILL\.md`\s*\|\s*$/.exec(l)?.[1];
-    return host && canon.has(host) ? canon.get(host)! : l;
-  }).join(eolOf);
-  // A skill the set gained after the repo was assembled has no trigger row (the table is written once, from the seed): the
-  // agent would never know when to open it. Its row goes in after the last skill row; a row already there is not doubled.
-  // A skill of the repo's own with a gate.json trigger gets its row the same way (plan/29 §23: the DW and the departments
-  // got Skill_Own_* on 20/10 and conform saw no row for them); once written, its row is the repo's.
-  const own = ownSkills
-    .map((s) => [hostSkillOf(s), gateOf(s.dir)?.trigger] as const)
-    .filter((e): e is readonly [string, string] => typeof e[1] === "string" && Boolean(e[1]))
-    .map(([host, trig]) => [host, `| ${trig} | \`.claude/skills/${host}/SKILL.md\` |`] as const);
-  const missing = [...canon, ...own].filter(([host]) => !next.includes(`.claude/skills/${host}/`)).map(([, row]) => row);
-  if (missing.length) {
-    const lines = next.split(/\r?\n/);
-    let last = -1;
-    lines.forEach((l, i) => { if (/^\|.*`\.claude\/skills\/[^/`]+\/SKILL\.md`/.test(l)) last = i; });
-    if (last >= 0) {
-      lines.splice(last + 1, 0, ...missing);
-      next = lines.join(next.includes("\r\n") ? "\r\n" : "\n");
-    }
-  }
+  // the skills' rows: their words, one row each, every row pointing at the skill's own file (entry-rows.ts)
+  next = pointRows(next, skills, ownSkills, t.home);
   if (next !== text) writeFileSync(p, next);
 }

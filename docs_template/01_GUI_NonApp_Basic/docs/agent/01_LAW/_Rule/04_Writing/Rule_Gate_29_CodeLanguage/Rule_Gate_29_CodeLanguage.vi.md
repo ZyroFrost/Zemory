@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_29_CodeLanguage — Mã và tên viết bằng tiếng Anh
@@ -31,7 +31,7 @@ Anh. Chữ hiển thị cho người đọc và tên do hệ khác đặt thì k
   tiếng Việt (`console.*` · `logger.*` · `log.*` · `print` · `Write-Host` …), và tên file hay định danh mới không phải ASCII
   tiếng Anh; dòng do lệnh shell ghi cũng được xét y như vậy (Do 1, 2). Comment thuộc ngôn ngữ của những từ nối trong nó: comment
   tiếng Anh có nêu nhãn, tên món, tên người hay số tiền đồng thì qua; comment tiếng Việt chen nhiều tên bảng thì không (Do 3).
-- Soát cả repo: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
+- Soát cả repo: `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs .`
 - Do 3, 4; judgment: chuỗi nào người đọc thấy, và chú thích cũ của file đang sửa đã được sửa chưa, đọc từ mã.
 - Do 3; no duty: câu này liệt kê thứ luật không áp.
 

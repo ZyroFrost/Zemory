@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_31_NoBrokenVietnamese — Không tiếng Việt mất dấu, không lỗi mã hoá
@@ -31,8 +31,8 @@ Anh.
 - Hook của guard `hook_mojibake.cjs`: dòng mới của một lần Write hay Edit có mojibake (UTF-8 bị đọc bằng bảng mã một byte: `Ã¡` ·
   `Ä‘` · `Æ°` · `á»…` · `â€œ` · `ï»¿`) thì bị chặn; dòng đã có trong file để cho phép soát cả repo (Do 2).
 - Comment có dấu trong mã do `Rule_Gate_29_CodeLanguage` chặn.
-- Soát cả repo (gồm chuỗi trong mã và file khác): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. Cách đo và bẫy báo
-  oan: `.claude/skills/harness-audit/SKILL.md` mặt 11 · 12.
+- Soát cả repo (gồm chuỗi trong mã và file khác): `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs .`.
+  Cách đo và bẫy báo oan: `docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md` mặt 11 · 12.
 - Do 3, 4; judgment: tên do hệ khác đặt, và điều khoản ngôn ngữ repo nới, đọc từ nguồn và hiến pháp.
 - Do 3, 4; no duty: hai câu này nói thứ luật không áp và việc repo không được nới luật.
 
