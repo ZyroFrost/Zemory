@@ -2,7 +2,7 @@
 
 > **The NORM is in `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`** (shared laws of every app). Here there is only
 > **how to measure** and **the traps of false alarms**. The law says WHAT MUST BE RIGHT; this file says HOW TO MEASURE without a false alarm.
-> Run: `node .claude/skills/harness-audit/scripts/lang_scan.mjs . [--all]` — checks Ⓐ Ⓑ Ⓒ.
+> Run: `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs . [--all]` — checks Ⓐ Ⓑ Ⓒ.
 > Check Ⓓ (two languages) is measured apart, because it has to follow the place where the repo keeps its dict.
 
 ## The four checks

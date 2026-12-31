@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 
@@ -25,7 +25,7 @@ trước, agent chỉ đọc **bảng lệch** (~vài trăm token).
 1. **Chạy máy chấm** → bảng lệch.
    - Có CLI `zemory`: `zemory conform`. `--json` cho máy đọc, `--gate` cho CI (exit 1 khi có mục
      `blocking`).
-   - Bộ không có CLI: `python .claude/skills/harness-structure/scripts/check_structure.py .` — exit `0` =
+   - Bộ không có CLI: `python docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py .` — exit `0` =
      không có mục phải sửa · exit `1` = có ít nhất một mục.
 2. **Đọc từng mục theo mức:** `blocking` / `PHẢI SỬA` = lệch chuẩn thật, phải xử · `advisory` /
    `xem xét` = đáng xem, máy không phán được, **agent tự quyết**.

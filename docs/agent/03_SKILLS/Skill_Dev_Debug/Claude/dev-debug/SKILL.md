@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 10
+version: 11
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
-from: _Store/03_SKILLS/Skill_Dev_Debug @v10 #d312fd4eb5ab
+from: _Store/03_SKILLS/Skill_Dev_Debug @v11 #a7d99ea8a5e2
 ---
 
 # dev-debug — finding the cause before the fix
@@ -80,8 +80,9 @@ from: _Store/03_SKILLS/Skill_Dev_Debug @v10 #d312fd4eb5ab
 
 - `tests/` holds the cases that prove the skill fires when it should and stays quiet when it should not: `fires_vi_export`
   (a failing export, asked in Vietnamese, must call the skill) · `no_fire_email` (rewording an email must not).
-- Run them after changing this skill: `claude plugin eval .claude/skills/dev-debug --eval-dir tests --no-publish --runs 1
-  --output-dir <scratch folder>` — `--no-publish` keeps the report on the machine; each case is one paid agent run.
+- Run them after changing this skill: `claude plugin eval docs/agent/03_SKILLS/Skill_Dev_Debug/Claude/dev-debug --eval-dir tests
+  --no-publish --runs 1 --output-dir <scratch folder>` — the host build zemory keeps in this skill's folder, never the copy in
+  `.claude`; `--no-publish` keeps the report on the machine; each case is one paid agent run.
 - A request where the skill should have fired and did not ⇒ add it as a new case beside these.
 
 ## Implements

@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 30
+version: 31
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v30 #df021c85a672
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v31 #7041a8e4b04e
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -78,7 +78,9 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   sections as they are and passes only with the requester's one-use flag `.allow-docs-write`; an article of the repo's own (`Cons_*_1NN`, no `from:`) passes with the requester's one-use flag
   `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`) (Do 3).
 - The guard blocks every Write, Edit and shell write inside the repo's `.claude`, no flag, in every repo, the repo that keeps HS
-  and the keeper's own run included; the block names the source to write instead. A `.claude` outside the repo is not judged (Do 10).
+  and the keeper's own run included, and a shell command whatever target it writes first; the block names the source to write
+  instead. A `.claude` outside the repo is not judged (Do 10).
+- `zemory conform` reds a skill met only in the repo's `.claude/skills`, with no source in `03_SKILLS` (`skill-no-source`, Do 10).
 - conform `harness-edited-here`: a copy that differs from what was assembled is red (Do 3).
 - No machine blocks a message asking the zemory session for HS work. When one reaches it (a part name with a word of change,
   or a sync asked of it), the line under the letter in `zemory msg wait` and `zemory msg read`, or the prompt hook for a pasted

@@ -2,10 +2,10 @@
 id: Skill_Harness_Audit
 aka: audit
 name: harness-audit
-version: 30
+version: 31
 type: process
 description: Run a full review of the project across every dimension, verifying each finding against real files before reporting it. Use only when explicitly asked for a thorough audit, or before a major milestone such as a release or a large batch of changes. This is not a quick check. Vietnamese triggers - "audit toàn diện", "soi hết", "kiểm tra toàn bộ", "rà lại hết", "review tổng thể".
-from: _Store/03_SKILLS/Skill_Harness_Audit @v30 #005dd7aa3490
+from: _Store/03_SKILLS/Skill_Harness_Audit @v31 #da05641e13fd
 ---
 
 # audit — a full review
@@ -135,7 +135,7 @@ the CODE itself — file names · identifiers · comments.)*
 
 12. **THE LANGUAGE OF THE CODE** — **the NORM is in `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`** (a shared law of every app). Four checks,
    **how to measure + false-alarm traps + baseline figures in [`references/lang.md`](references/lang.md)**; the machine runs:
-   `node .claude/skills/harness-audit/scripts/lang_scan.mjs . [--all]` — it prints *how much was scanned* so a clean round
+   `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs . [--all]` — it prints *how much was scanned* so a clean round
    is not read as "nothing inspected".
    · **Ⓐ file · folder names** ASCII English only · **Ⓑ identifiers** (variables · constants · functions · classes · types ·
      config keys) ASCII English only — **comments in English too** (`Rule_Gate_29_CodeLanguage`);
@@ -158,7 +158,7 @@ silent death · not portable. **Aspect 10** was added because the nine before it
 heaviest aspect, not a side one.)*
 
 > A set without the `zemory` CLI: the commands `zemory conform` / `zemory validate` in aspects 1–2 are replaced by the set's standard
-> check script (`python .claude/skills/harness-structure/scripts/check_structure.py .`, the `conform` skill), plus
+> check script (`python docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py .`, the `conform` skill), plus
 > measuring by hand the length of `04_TODO`/`05_CHANGES` against the 300-line threshold and which changelog entry exceeds the 30-line cap.
 
 1. **The project's gates** — run every gate the repo has: `zemory conform` · `zemory validate` · the structure check
@@ -221,7 +221,7 @@ heaviest aspect, not a side one.)*
    wrote, not words you only pass by.
 
 11. **THE LANGUAGE OF THE CODE** — the NORM is in `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`. The machine runs `node
-   .claude/skills/harness-audit/scripts/lang_scan.mjs .`; it prints *how much was scanned* so a clean round is not read
+   docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs .`; it prints *how much was scanned* so a clean round is not read
    as "nothing inspected". How to measure + detailed traps: [`references/lang.md`](references/lang.md).
    · **Ⓐ file · folder names** ASCII English only · **Ⓑ identifiers in scripts/pipelines** (variables · functions ·
      intermediate columns you name yourself · config keys) ASCII English only — **comments in English too**

@@ -1,5 +1,5 @@
 ---
-version: 30
+version: 31
 lang: vi
 ---
 
@@ -130,7 +130,7 @@ chính MÃ — tên file · định danh · chú thích.)*
 
 12. **NGÔN NGỮ CỦA MÃ** — **NORM ở `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`** (luật chung mọi app). Bốn phép,
    **cách đo + bẫy báo oan + số nền ở [`references/lang.md`](references/lang.md)**; máy chạy:
-   `node .claude/skills/harness-audit/scripts/lang_scan.mjs . [--all]` — nó in *đã quét bao nhiêu* để một lượt
+   `node docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs . [--all]` — nó in *đã quét bao nhiêu* để một lượt
    sạch không bị đọc thành "chưa soi gì".
    · **Ⓐ tên file · thư mục** chỉ ASCII tiếng Anh · **Ⓑ định danh** (biến · hằng · hàm · lớp · kiểu ·
      khoá config) chỉ ASCII tiếng Anh — **chú thích cũng tiếng Anh** (`Rule_Gate_29_CodeLanguage`);
@@ -153,7 +153,7 @@ chết lặng · không mang đi được. **Mặt 10** thêm vì chín mặt tr
 nặng nhất, không phải mặt phụ.)*
 
 > Bộ nào không có CLI `zemory`: lệnh `zemory conform` / `zemory validate` ở mặt 1–2 thay bằng script kiểm
-> chuẩn của bộ (`python .claude/skills/harness-structure/scripts/check_structure.py .`, skill `conform`), kèm
+> chuẩn của bộ (`python docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py .`, skill `conform`), kèm
 > đo tay độ dài `04_TODO`/`05_CHANGES` so ngưỡng 300 dòng và entry changelog nào vượt trần 30 dòng.
 
 1. **Cổng của dự án** — chạy đủ cổng repo có: `zemory conform` · `zemory validate` · script kiểm cấu
@@ -216,7 +216,7 @@ nặng nhất, không phải mặt phụ.)*
    viết, đừng soi chữ mình chỉ đi ngang qua.
 
 11. **NGÔN NGỮ CỦA MÃ** — NORM ở `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`. Máy chạy `node
-   .claude/skills/harness-audit/scripts/lang_scan.mjs .`; nó in *đã quét bao nhiêu* để lượt sạch không bị đọc
+   docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs .`; nó in *đã quét bao nhiêu* để lượt sạch không bị đọc
    thành "chưa soi gì". Cách đo + bẫy chi tiết: [`references/lang.md`](references/lang.md).
    · **Ⓐ tên file · thư mục** chỉ ASCII tiếng Anh · **Ⓑ định danh trong script/pipeline** (biến · hàm ·
      cột trung gian mình tự đặt · khoá config) chỉ ASCII tiếng Anh — **chú thích cũng tiếng Anh**

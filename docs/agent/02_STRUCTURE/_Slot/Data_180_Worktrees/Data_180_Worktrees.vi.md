@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Data_180_Worktrees worktrees — nơi để các bản làm việc riêng, bên cạnh bản chính
@@ -14,8 +14,8 @@ máy đã tạo ra nó.
   gỡ bằng git, không bao giờ bằng cách chép hay xoá thư mục.
 - Khác `Data_096_Cache`: cache dựng lại khi cần; việc chưa gộp thì chỉ có ở đây, không có ở đâu khác.
 - Khác `Data_099_Tmp`: file tạm xoá lúc nào cũng được; một bản làm việc phải xem trước, vì có thể còn phần chưa ai commit.
-- Khác `Claude_088_Claude`: thư mục đó giữ cài đặt của công cụ agent, repo không để việc của mình vào đó. Bản mà chính công cụ tự
-  tạo thì ở nguyên chỗ công cụ đặt.
+- Khác `Claude_088_Claude`: thư mục đó chỉ là bản chép zemory ghi cho một host, không ai để việc vào đó. Bản làm việc mà host mặc
+  định tạo ở đó thì tạo ở đây thay vào (`git worktree add`), rồi mới vào làm.
 - Khác `Workspaces_169_Workspaces`: thư mục đó chứa thứ app làm ra cho chủ; thư mục này chứa chính repo, và khi nhánh đã gộp thì gỡ
   đi không mất gì.
 

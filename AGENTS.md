@@ -47,31 +47,31 @@ Opening a skill = reading that whole file. The host loads skills by their `descr
 |---|---|
 | creating · renaming · moving a folder · adding a slot · `conform` reports a mismatch | `docs/agent/02_STRUCTURE/INDEX.md` + the slots concerned |
 | asked which procedures the repo has · adding or removing a skill | `docs/agent/03_SKILLS/INDEX.md` |
-| taking or updating logos, icons, shared interface assets | `.claude/skills/app-assets-pull/SKILL.md` |
-| touching any surface of the app · adding or changing a background process | `.claude/skills/app-base/SKILL.md` |
-| cross-filtering · a click on a chart filters the others · charts linked together · filtering as in PBI | `.claude/skills/app-cross-filter/SKILL.md` |
-| exporting CSV or Excel · exporting a file · downloading a list | `.claude/skills/app-export/SKILL.md` |
-| the Glass kind · frosted panels · theme colours · effects · shadows · blur | `.claude/skills/app-glass/SKILL.md` |
-| about to push or package a build · picking the version number | `.claude/skills/app-release/SKILL.md` |
-| a report page · a dashboard board · rebuilding a PBI report · the PBI White standard for an app · KPI cards · matrix tables · chart layout · a glossary table | `.claude/skills/app-report/SKILL.md` |
-| putting on the frame · using the shared frame · moving to a newer frame · pinning the frame · the page area · a frame fault | `.claude/skills/app-shell-use/SKILL.md` |
-| the Sneat kind · the Sneat frame · the Sneat template · a menu per app · the launcher home page | `.claude/skills/app-sneat/SKILL.md` |
-| the Sneat-Glass kind · the filter bar · page filters · the frame that stays put · dialog sizes · wide layout · compact layout | `.claude/skills/app-sneat-glass/SKILL.md` |
-| creating or changing a table, column, key or view of a database | `.claude/skills/db-base/SKILL.md` |
-| READING `.xlsx .xls .docx .pptx .pdf` | `.claude/skills/doc-read-office/SKILL.md` |
-| EDITING / CREATING a Word file `.docx` | `.claude/skills/doc-write-docx/SKILL.md` |
-| WRITING text a person will read (report · email · content · a document handed over) | `.claude/skills/doc-write-style/SKILL.md` |
-| a full audit is asked for ("audit everything", "check it all") | `.claude/skills/harness-audit/SKILL.md` |
-| measuring how closely the repo follows the standard | `.claude/skills/harness-conform/SKILL.md` |
-| a request is not clear enough to be done right | `.claude/skills/harness-grill/SKILL.md` |
-| `zemory validate` says a plan is over its cap · asked to trim a plan | `.claude/skills/harness-plan-trim/SKILL.md` |
-| the repo is off the standard and has to be brought back | `.claude/skills/harness-reconcile/SKILL.md` |
-| renaming a repo · moving a repo folder somewhere else · zemory project move | `.claude/skills/harness-repo-move/SKILL.md` |
-| reshaping a repo onto a standard set · applying the standard · moving a repo to a set · sync --standard | `.claude/skills/harness-reshape/SKILL.md` |
-| an approved change of a law, a constitution frame or a machine check | `.claude/skills/harness-rule-gate/SKILL.md` |
-| asked to write things down · writing the ledgers · closing the session · about to change session | `.claude/skills/harness-session-close/SKILL.md` |
-| the first message of a session (the hook reminds by itself) · asked to continue · to read the docs · to get to work | `.claude/skills/harness-session-open/SKILL.md` |
-| about to call something DONE · adding a storage, index or secret layer · handing over to another machine | `.claude/skills/harness-sync-path/SKILL.md` |
+| taking or updating logos, icons, shared interface assets | `docs/agent/03_SKILLS/Skill_App_AssetsPull/Skill_App_AssetsPull.md` |
+| touching any surface of the app · adding or changing a background process | `docs/agent/03_SKILLS/Skill_App_Base/Skill_App_Base.md` |
+| cross-filtering · a click on a chart filters the others · charts linked together · filtering as in PBI | `docs/agent/03_SKILLS/Skill_App_CrossFilter/Skill_App_CrossFilter.md` |
+| exporting CSV or Excel · exporting a file · downloading a list | `docs/agent/03_SKILLS/Skill_App_Export/Skill_App_Export.md` |
+| the Glass kind · frosted panels · theme colours · effects · shadows · blur | `docs/agent/03_SKILLS/Skill_App_Glass/Skill_App_Glass.md` |
+| about to push or package a build · picking the version number | `docs/agent/03_SKILLS/Skill_App_Release/Skill_App_Release.md` |
+| a report page · a dashboard board · rebuilding a PBI report · the PBI White standard for an app · KPI cards · matrix tables · chart layout · a glossary table | `docs/agent/03_SKILLS/Skill_App_Report/Skill_App_Report.md` |
+| putting on the frame · using the shared frame · moving to a newer frame · pinning the frame · the page area · a frame fault | `docs/agent/03_SKILLS/Skill_App_ShellUse/Skill_App_ShellUse.md` |
+| the Sneat kind · the Sneat frame · the Sneat template · a menu per app · the launcher home page | `docs/agent/03_SKILLS/Skill_App_Sneat/Skill_App_Sneat.md` |
+| the Sneat-Glass kind · the filter bar · page filters · the frame that stays put · dialog sizes · wide layout · compact layout | `docs/agent/03_SKILLS/Skill_App_SneatGlass/Skill_App_SneatGlass.md` |
+| creating or changing a table, column, key or view of a database | `docs/agent/03_SKILLS/Skill_Db_Base/Skill_Db_Base.md` |
+| READING `.xlsx .xls .docx .pptx .pdf` | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/Skill_Doc_ReadOffice.md` |
+| EDITING / CREATING a Word file `.docx` | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Skill_Doc_WriteDocx.md` |
+| WRITING text a person will read (report · email · content · a document handed over) | `docs/agent/03_SKILLS/Skill_Doc_WriteStyle/Skill_Doc_WriteStyle.md` |
+| a full audit is asked for ("audit everything", "check it all") | `docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md` |
+| measuring how closely the repo follows the standard | `docs/agent/03_SKILLS/Skill_Harness_Conform/Skill_Harness_Conform.md` |
+| a request is not clear enough to be done right | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md` |
+| `zemory validate` says a plan is over its cap · asked to trim a plan | `docs/agent/03_SKILLS/Skill_Harness_PlanTrim/Skill_Harness_PlanTrim.md` |
+| the repo is off the standard and has to be brought back | `docs/agent/03_SKILLS/Skill_Harness_Reconcile/Skill_Harness_Reconcile.md` |
+| renaming a repo · moving a repo folder somewhere else · zemory project move | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.md` |
+| reshaping a repo onto a standard set · applying the standard · moving a repo to a set · sync --standard | `docs/agent/03_SKILLS/Skill_Harness_Reshape/Skill_Harness_Reshape.md` |
+| an approved change of a law, a constitution frame or a machine check | `docs/agent/03_SKILLS/Skill_Harness_RuleGate/Skill_Harness_RuleGate.md` |
+| asked to write things down · writing the ledgers · closing the session · about to change session | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md` |
+| the first message of a session (the hook reminds by itself) · asked to continue · to read the docs · to get to work | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` |
+| about to call something DONE · adding a storage, index or secret layer · handing over to another machine | `docs/agent/03_SKILLS/Skill_Harness_SyncPath/Skill_Harness_SyncPath.md` |
 
 ## The repo's own triggers
 
@@ -79,9 +79,9 @@ Opening a skill = reading that whole file. The host loads skills by their `descr
 |---|---|
 | **touching any surface of zemory's own app · adding or changing a background process** | `.claude/skills/app-design/SKILL.md` |
 | moving a machine between native and Docker · reinstalling zemory · a shortcut or command that opens the old install | `.claude/skills/install-switch/SKILL.md` |
-| screen ratio · screen size · scaling to the screen · upright screens · ultra-wide screens · responsive | `.claude/skills/app-screens/SKILL.md` |
-| a phone app · Android · iOS · APK · Capacitor · packaging an APK | `.claude/skills/app-mobile/SKILL.md` |
-| finding a fault · fixing a fault · debugging · a wrong result · something does not run · a red test | `.claude/skills/dev-debug/SKILL.md` |
-| a background run · a long run · a heartbeat · a run that hangs · a run over night · detaching a run from the session | `.claude/skills/dev-long-run/SKILL.md` |
-| drawing a diagram for people (architecture · data flow · table diagram · docs_visual) | `.claude/skills/doc-diagram/SKILL.md` |
-| about to send a message to another session · writing to another repo · a letter arrived · answering a letter · zemory msg | `.claude/skills/harness-message/SKILL.md` |
+| screen ratio · screen size · scaling to the screen · upright screens · ultra-wide screens · responsive | `docs/agent/03_SKILLS/Skill_App_Screens/Skill_App_Screens.md` |
+| a phone app · Android · iOS · APK · Capacitor · packaging an APK | `docs/agent/03_SKILLS/Skill_App_Mobile/Skill_App_Mobile.md` |
+| finding a fault · fixing a fault · debugging · a wrong result · something does not run · a red test | `docs/agent/03_SKILLS/Skill_Dev_Debug/Skill_Dev_Debug.md` |
+| a background run · a long run · a heartbeat · a run that hangs · a run over night · detaching a run from the session | `docs/agent/03_SKILLS/Skill_Dev_LongRun/Skill_Dev_LongRun.md` |
+| drawing a diagram for people (architecture · data flow · table diagram · docs_visual) | `docs/agent/03_SKILLS/Skill_Doc_Diagram/Skill_Doc_Diagram.md` |
+| about to send a message to another session · writing to another repo · a letter arrived · answering a letter · zemory msg | `docs/agent/03_SKILLS/Skill_Harness_Message/Skill_Harness_Message.md` |

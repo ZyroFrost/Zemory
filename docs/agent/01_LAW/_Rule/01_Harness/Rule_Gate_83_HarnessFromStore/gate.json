@@ -184,6 +184,7 @@
       "policy": {"rules_file": "docs/agent/01_LAW/_Rule", "todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {}}
     },
     {"note": "a copy of a skill written by a shell command (Do 10)", "files": {".claude/skills/dich-ui/SKILL.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "echo y > .claude/skills/dich-ui/SKILL.md"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "one shell command in the repo that keeps HS writes a law first and a copy in .claude after it: every target is looked at (Do 10)", "files": {"docs_template/_Store/README.md": "x\n", "docs/agent/01_LAW/_Rule/Rule_Gate_01_X/Rule_Gate_01_X.md": "x\n", ".claude/skills/dich-ui/SKILL.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "echo y > docs/agent/01_LAW/_Rule/Rule_Gate_01_X/Rule_Gate_01_X.md && echo y > .claude/skills/dich-ui/SKILL.md"}, "policy": {"flags_dir": "docs/hooks"}},
     {
       "note": "the host's settings in .claude, edited by hand (Do 10)",
       "files": {".claude/settings.json": "{}\n"},
