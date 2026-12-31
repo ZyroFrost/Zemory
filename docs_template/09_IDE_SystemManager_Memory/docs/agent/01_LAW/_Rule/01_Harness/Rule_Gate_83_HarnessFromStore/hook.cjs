@@ -329,6 +329,14 @@ function keeperRun(root, session) {
     return true;
   } catch { return false; }
 }
+// The gate.json of a skill the repo made itself: its SKILL.md is there and carries no from: line, the stamp of a copy from HS.
+// What may change in the file is held by the hook of Rule_Gate_83, for both doors.
+function keeperReminder(root, rel, tool, session) {
+  const m = /^\.claude\/skills\/([^\/]+)\/gate\.json$/i.exec(rel);
+  if (!m || tool !== "Edit") return false;
+  try { if (/^from:/m.test(fs.readFileSync(path.join(root, ".claude", "skills", m[1], "SKILL.md"), "utf8"))) return false; } catch { return false; }
+  return keeperRun(root, session);
+}
 
 const CI = process.platform === "win32" ? "i" : "";
 const HARNESS = new RegExp(/(^|\/)docs\/agent\/(01_LAW|02_STRUCTURE|03_SKILLS)\/|(^|\/)\.claude\/skills\//.source, CI);
@@ -349,8 +357,17 @@ function afterText(payload, abs, exists) {
   if (payload.tool_name === "Write") return String(ti.content || "");
   let t = exists ? fs.readFileSync(abs, "utf8") : "";
   const edits = payload.tool_name === "MultiEdit" ? ti.edits || [] : [ti];
-  for (const x of edits) t = x.replace_all ? t.split(String(x.old_string || "")).join(String(x.new_string || "")) : t.replace(String(x.old_string || ""), String(x.new_string || ""));
+  for (const x of edits) t = x.replace_all ? t.split(String(x.old_string || "")).join(String(x.new_string || "")) : t.replace(String(x.old_string || ""), () => String(x.new_string || ""));
   return t;
+}
+// true when a gate.json only gains the parts of a keyword reminder it lacked: all it held stays as it was, new examples stand after the old ones
+function addsReminder(before, after) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const parts = (text) => { const { prompt = {}, block = [], pass = [], ...rest } = JSON.parse(String(text).replace(/^\uFEFF/, "") || "{}"); return { prompt, block, pass, rest }; };
+  const gains = (a, b, may) => Object.keys({ ...a, ...b }).every((k) => (k in a ? same(a[k], b[k]) : may.includes(k) && typeof b[k] === "string"));
+  const longer = (a, b) => a.every((x, i) => same(x, b[i])) && b.slice(a.length).every((x) => typeof x.prompt === "string" && Object.keys(x).every((k) => k === "prompt" || k === "note"));
+  const was = parts(before), now = parts(after);
+  return gains(was.rest, now.rest, ["trigger"]) && gains(was.prompt, now.prompt, ["kind", "re", "text"]) && longer(was.block, now.block) && longer(was.pass, now.pass);
 }
 function shapeDiff(want, got) {
   if (want.length === got.length && want.every((h, i) => h === got[i] || (VN.test(h) && !VN.test(got[i])))) return "";
@@ -381,6 +398,13 @@ function check(payload, root, policy) {
       return { flag: "docs_write", subject: e.rel, msg: blocked(root, policy, "02-83", e.rel + " is this repo's constitution: " +
         "every change to it - a new ban, a loosened one, a lesson in the ledger - is written out to the user and approved in " +
         "this session before it is made. Show the user the exact lines; quote the user's own sentence it comes from.") };
+    }
+    // the keeper's own run writes the keyword reminder a skill of the repo's own lacks (Rule_Gate_79 Do 1), and nothing else of its gate
+    if (keeperReminder(root, e.rel, payload.tool_name, String(payload.session_id || ""))) {
+      let adds = false;
+      try { adds = addsReminder(e.exists ? fs.readFileSync(abs, "utf8") : "", afterText(payload, abs, e.exists)); } catch { /* no JSON before or after */ }
+      return adds ? null : blocked(root, policy, "02-83", e.rel + " is the gate of a skill of this repo's own: the keeper only adds what its keyword " +
+        "reminder lacks (trigger, prompt.kind, prompt.re, prompt.text, and examples { prompt, note } after the ones there), as valid JSON. This change alters or takes out something the file holds, adds another door, or is no JSON.");
     }
     if (CONS.test(e.rel) && !/\/Cons\.md$/i.test(e.rel)) return null;                // a translation of the repo's own Cons.md, new
     const own = OWN.exec(e.rel);

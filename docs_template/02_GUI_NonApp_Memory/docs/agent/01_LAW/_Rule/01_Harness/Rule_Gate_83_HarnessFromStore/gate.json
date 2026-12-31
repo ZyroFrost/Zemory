@@ -83,6 +83,24 @@
       }
     },
     {
+      "note": "the keyword reminder of a skill of the repo's own, written outside the keeper's run",
+      "files": {
+        ".claude/skills/ui-change/SKILL.md": "---\nname: ui-change\n---\n# x\n\n- text\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": ".claude/skills/ui-change/gate.json",
+        "old_string": "",
+        "new_string": "{\"prompt\":{\"kind\":\"ui-change\",\"re\":\"x\",\"text\":\"x\"}}"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "todo_file": "docs/agent/04_TODO.md",
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
       "note": "a Write of a new slot",
       "files": {},
       "tool_name": "Write",

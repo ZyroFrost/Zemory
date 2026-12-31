@@ -16,4 +16,12 @@ function keeperRun(root, session) {
     return true;
   } catch { return false; }
 }
+// The gate.json of a skill the repo made itself: its SKILL.md is there and carries no from: line, the stamp of a copy from HS.
+// What may change in the file is held by the hook of Rule_Gate_83, for both doors.
+function keeperReminder(root, rel, tool, session) {
+  const m = /^\.claude\/skills\/([^\/]+)\/gate\.json$/i.exec(rel);
+  if (!m || tool !== "Edit") return false;
+  try { if (/^from:/m.test(fs.readFileSync(path.join(root, ".claude", "skills", m[1], "SKILL.md"), "utf8"))) return false; } catch { return false; }
+  return keeperRun(root, session);
+}
 `;

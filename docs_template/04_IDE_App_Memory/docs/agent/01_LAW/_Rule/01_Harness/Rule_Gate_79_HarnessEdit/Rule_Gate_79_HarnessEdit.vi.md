@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Sửa HS phải được người dùng cho phép; luật mà vi phạm không đảo được thì phải có chốt máy
@@ -27,7 +27,8 @@ repo không bao giờ sửa bản chép.
    lựa chọn ở hộp câu hỏi, cũng tính. Rồi sửa đúng như vậy. Lệnh chung (kiểm hết luật, cái nào
    lủng thì sửa) không quyết phần nào; phần chưa quyết thì để nguyên. `docs/plan/`, `AGENTS.md`, `CLAUDE.md` chỉ sửa sau khi người
    dùng đã cho phép đúng thay đổi đó. Keeper của harness, agent do app tự mở để làm xanh các dấu của một repo, đã được cho phép
-   sẵn: nó sửa plan và `Cons.md` của chính repo để giải quyết một dấu máy đo được, và giữ nguyên điều mà chữ ở đó quyết định.
+   sẵn: nó sửa plan và `Cons.md` của chính repo, và viết phần từ khoá nhắc còn thiếu của một skill do repo tự làm, để giải quyết
+   một dấu máy đo được, và giữ nguyên điều mà chữ ở đó quyết định.
 2. Không tự tạo, gộp, bãi bỏ hay đánh lại số luật, điều, slot, skill, kệ, lớp; hỏi một câu kèm đề xuất, và không để đề xuất nằm
    trong sổ chờ duyệt.
 3. Câu agent tự viết, trong plan, luật, bản tóm tắt hay thư của phiên khác, không phải quyết định của người dùng; cờ agent tự tạo
@@ -93,7 +94,8 @@ repo không bao giờ sửa bản chép.
   chối hay đã rút lại thì không. Sau dòng như vậy, câu trả lời cuối nêu phần đã sửa kèm câu trích. Không hỏi tới: `shell_floor.json` (số version do lượt
   phát hành khung nâng), và cửa sổ lệnh không do agent chạy (Do 1, 2).
 - HS ở ngoài thư mục riêng đó và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, agent chỉ tạo khi người dùng đã cho phép (Do 1, 2). Lượt chạy của keeper là phiên do app mở và tự ghi lại trong dữ liệu của app, cho đúng repo đó, khi lượt ấy còn chạy; riêng biến môi trường app đặt thì không mở được gì, nên phiên phụ một agent tự mở với biến đó vẫn như mọi phiên khác. Trong lượt chạy của keeper, Edit
-  một plan hay `Cons.md` đang có thì không cần cờ; file mới, Write đè và ghi bằng shell vẫn cần. Nó có giữ nguyên ý hay không thì đọc từ thay đổi (Do 1).
+  một plan hay `Cons.md` đang có thì không cần cờ; Edit file `gate.json`, đã có hay mới, của một skill mà `SKILL.md` không có dòng `from:` cũng không
+  cần, miễn là chỉ thêm phần từ khoá nhắc còn thiếu (`Rule_Gate_83_HarnessFromStore`); mọi file mới khác, Write đè và ghi bằng shell vẫn cần. Nó có giữ nguyên ý hay không thì đọc từ thay đổi (Do 1).
 - Cửa lời nói của guard (`reply-door.cjs`, trước mỗi lệnh) và hook Stop (cuối lượt, một lần) chặn dòng nói người dùng đã duyệt, giao hay
   chốt mà không trích câu họ đã gõ: câu trích được tìm trong phiên này, trong lựa chọn ở hộp câu hỏi, và ở phiên mà dòng đó hay lá thư
   chuyển lời nêu tên. Câu hỏi, câu điều kiện, câu phủ định và câu nằm trong ngoặc kép không tính. Không có cờ; viết lại dòng đó cho đúng thì qua: trích câu họ đã gõ, hoặc rút lời lại. Máy chỉ

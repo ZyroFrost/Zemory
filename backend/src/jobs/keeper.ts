@@ -182,7 +182,7 @@ export function keeperSweep(start = (root: string, label: string): void => void 
 }
 
 /** The tools of the agent: it reads, edits, moves a file to its slot, lets git stop tracking what .gitignore names, and measures. No commit, no push, no delete, no other command. */
-export const TOOLS = ["Read", "Grep", "Glob", "Edit", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-files:*)", "Bash(git check-ignore:*)", "Bash(git mv:*)", "Bash(git rm --cached:*)", "Bash(git rm -r --cached:*)", "Bash(zemory paths check:*)", "Bash(zemory conform:*)", "Bash(zemory validate:*)", "Bash(zemory todo verify:*)"];
+export const TOOLS = ["Read", "Grep", "Glob", "Edit", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-files:*)", "Bash(git check-ignore:*)", "Bash(git mv:*)", "Bash(git rm --cached:*)", "Bash(git rm -r --cached:*)", "Bash(zemory paths check:*)", "Bash(zemory conform:*)", "Bash(zemory validate:*)", "Bash(zemory todo verify:*)", "Bash(zemory gates)"]; // gates bare: its verbs write
 
 /** `before`: what the last run on these marks said of them · `beside`: a session is at work in the repo and has had its time to settle them. */
 export function keeperPrompt(name: string, marks: Mark[], o: { before?: string; beside?: boolean } = {}): string {
@@ -196,7 +196,10 @@ export function keeperPrompt(name: string, marks: Mark[], o: { before?: string; 
     "Every path and command below was there once, so what became of it can be found (git log --follow, git log --diff-filter=DR). Read the sentence first. It tells of the past ⇒ point it at the",
     "retired file, or strike the path through and name the commit it went in. It says what runs or holds now ⇒ find the code that took the job over (its table, route or setting) and name that",
     "file, with the words around it brought in line. Never call a retired file the running one: with no successor, strike the path through and say that nothing does this job any more.",
-    "A Cons.md that is not written yet: write it from what this repo holds (its code, plans and ledger), or set status: n/a with the reason. One that is written keeps its decisions word for word.", "",
+    "A Cons.md that is not written yet: write it from what this repo holds (its code, plans and ledger), or set status: n/a with the reason. One that is written keeps its decisions word for word.",
+    "A skill with no keyword reminder: make `.claude/skills/<name>/gate.json` with the Edit tool (old_string empty), or add what the one there lacks (what it holds stays, new examples go last), with nothing in it but",
+    '{"trigger": "<when it opens>", "prompt": {"kind": "<name>", "re": "<regex>", "text": "[zemory] <the work>: follow skill <name>"}, "block": [{"prompt": "<a request it must catch>"}], "pass": [{"prompt": "<one it must not>"}]}.',
+    "Take the words from the skill's own description, as people type them, Vietnamese with and without its marks and English; `zemory gates` then no longer names the skill. Its SKILL.md stays as it is.", "",
     ...shown.map((m, i) => `${i + 1}. ${m.kind}: ${m.text}`), ...(marks.length > shown.length ? [`… and ${marks.length - shown.length} more: the same check prints them.`] : []), "",
     ...(o.before ? ["The last run left these marks and said why. Take another road than it did:", o.before, ""] : []),
     "The machine measures again when you end: only its number counts. End with one line in Vietnamese per mark still there, with what stands in its way, then a section `Measured:`.",

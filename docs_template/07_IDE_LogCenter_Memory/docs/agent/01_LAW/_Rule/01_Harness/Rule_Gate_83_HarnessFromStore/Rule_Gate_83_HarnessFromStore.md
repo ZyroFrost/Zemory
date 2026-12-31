@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 28
+version: 29
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v28 #34fa631f2ac3
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v29 #5fb9ffec1803
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -26,7 +26,8 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
    (`Skill_Own_<Name>`), the values of the marker keys. Never add, remove or rename a section of a frame. Every change to the
    `Cons.md` of a frame — a ban, a loosening, a lesson in the ledger — is written out to the requester with the requester's own sentence it
    comes from, and made only once they approve it (their word counts from any session, `Rule_Gate_61_HookSafetyNet` Do 6; one-use flag `.allow-docs-write`); an agent never writes a
-   law of its own making into the constitution. The harness keeper settles a measured mark there without asking (`Rule_Gate_79_HarnessEdit` Do 1).
+   law of its own making into the constitution. The harness keeper settles a measured mark there without asking, and writes the keyword
+   reminder missing from a skill the repo made itself (`Rule_Gate_79_HarnessEdit` Do 1).
 3. Need a change? Find the part on HS first (`Rule_Gate_85_ProposeChecked`), then:
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
       `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names edits the part on HS with its `version` raised, commits
@@ -70,6 +71,10 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   Windows), and every shell command that writes there (`sed -i` · a redirect · `Set-Content` · a copy); a fill of a frame keeps the frame's
   sections as they are and passes only with the requester's one-use flag `.allow-docs-write`; an article of the repo's own (`Cons_*_1NN`, no `from:`) passes with the requester's one-use flag
   `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`) (Do 3).
+- In the keeper's own run (`Rule_Gate_79_HarnessEdit` Check) an Edit of `.claude/skills/<name>/gate.json` passes with no flag when the
+  `SKILL.md` beside it carries no `from:` line and the change only adds a missing reminder: a `trigger`, a `kind`, `re` or `text` of `prompt` the
+  file lacks, and examples that carry a prompt, after the ones there. Changing or taking out anything the file holds, another door of it (`act` of
+  `prompt` included), the `SKILL.md` itself and every skill from HS stay blocked (Do 2).
 - conform `harness-edited-here`: a copy that differs from what was assembled is red (Do 3).
 - No machine blocks a message asking the zemory session for HS work. When one reaches it (a part name with a word of change,
   or a sync asked of it), the line under the letter in `zemory msg wait` and `zemory msg read`, or the prompt hook for a pasted
