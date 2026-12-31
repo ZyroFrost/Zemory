@@ -26,6 +26,11 @@ fn ours(draft: &str, text: &str) -> bool {
     t.starts_with(&d) || (d.chars().count() >= 40 && t.contains(&d))
 }
 
+/// How often ctrl+u is pressed at this look. Never into an empty box: there it leaves its own sign on the screen, which no key takes away again (31/12).
+fn rubs(v: &Value) -> usize { if v["unread"] != 0 || (v["draft"] == "" && v["more"] == 0) { 0 } else if v["more"] != 0 { 4 } else { 1 } }
+/// Is this that sign alone, no word of anybody? It goes with the next letter, which ctrl+u then takes along.
+fn left_over(draft: &str) -> bool { !draft.is_empty() && draft.chars().all(|c| c == '❯') }
+
 /// One process is typed into by one hand at a time.
 pub(crate) struct Hand<'a>(&'a Talk, u32);
 impl Drop for Hand<'_> { fn drop(&mut self) { self.0.typing.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.1); } }
@@ -58,7 +63,9 @@ impl Talk {
             let now = json!([v["draft"], v["more"], v["unread"]]);
             if v["box"] == true && now == json!(["", 0, 0]) && now == last { return true; }
             still = if now == last { still + 1 } else { 0 };
-            for _ in 0..if v["unread"] != 0 { 0 } else if v["more"] != 0 { 4 } else { 1 } { self.key(pid, RUB_OUT); }
+            if left_over(v["draft"].as_str().unwrap_or("")) {
+                if v["box"] == true && v["unread"] == 0 && still % 8 == 0 { let _ = self.eye.text(pid, "x"); }
+            } else { for _ in 0..rubs(&v) { self.key(pid, RUB_OUT); } }
             last = now;
             sleep(Duration::from_millis(35));
         }
@@ -295,5 +302,16 @@ impl Talk {
             sleep(Duration::from_millis(100));
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn an_empty_box_is_not_rubbed_out_and_the_sign_that_left_is_known() {
+        let v = |draft: &str, more: u64, unread: u64| json!({ "draft": draft, "more": more, "unread": unread });
+        assert_eq!([rubs(&v("", 0, 0)), rubs(&v("a", 0, 0)), rubs(&v("", 3, 0)), rubs(&v("a", 0, 2))], [0, 1, 4, 0]);
+        assert_eq!([left_over("❯"), left_over("❯❯"), left_over(""), left_over("❯ a")], [true, true, false, false]);
     }
 }

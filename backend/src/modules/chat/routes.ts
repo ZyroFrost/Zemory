@@ -14,6 +14,7 @@ import { withWriteTurn } from "../../jobs/writeturn.js";
 import { daemonLog } from "../../logging/daemon-log.js";
 import { placesToMemory, type Landed } from "../../memory/mail-gm.js";
 import { redact } from "../../memory/redact.js";
+import { standing } from "./again.js";
 import { askChat, views, type Answer } from "./core.js";
 import { edits, fileOf } from "./edits.js";
 import { far } from "./far.js";
@@ -117,6 +118,7 @@ function wasClosed(session: string): boolean {
 export async function sendInto(session: string, text: string, q: URLSearchParams, place: string, repo = ""): Promise<Answer | null> {
   const first = !session && q.get("open") === "first", line = { client: q.get("client") ?? (first ? randomUUID() : ""), session, text, draft: q.get("draft") ?? "", place };
   if (!line.client || (!session && !first)) return null; // the chat of a project, a letter to a repo
+  await standing(session);
   let r = first ? await sendFirst(line, repo) : await askChat("/send", line, 40_000);
   if (r?.why === "closed") {
     const open = q.get("open"), fresh = open === "new";

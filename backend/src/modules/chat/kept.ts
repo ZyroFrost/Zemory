@@ -16,7 +16,8 @@ export interface Offered { id?: string; name: string; section?: string; thinking
 interface Store { read: (scope: string) => Setting[]; write: (scope: string, key: string, value: unknown) => void }
 
 const SCOPE = "session:", CATALOG = join(homedir(), ".claude", "cache", "model-catalog");
-const MODES: Record<string, string> = { manual: "manual", "accept edits": "acceptEdits", plan: "plan", auto: "auto", "bypass permissions": "bypassPermissions" };
+/** The modes as a screen names them, and as Claude Code takes them. */
+export const MODES: Record<string, string> = { manual: "manual", "accept edits": "acceptEdits", plan: "plan", auto: "auto", "bypass permissions": "bypassPermissions" };
 const mine: Store = { read: (s) => settingsOf(s), write: (s, k, v) => putSetting(s, k, v) };
 
 /** The models Claude Code offers here, off what its server told it last; none when there is no such file. */
