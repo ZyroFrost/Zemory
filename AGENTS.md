@@ -77,8 +77,8 @@ Opening a skill = reading that whole file. The host loads skills by their `descr
 
 | Open when | Read |
 |---|---|
-| **touching any surface of zemory's own app · adding or changing a background process** | `.claude/skills/app-design/SKILL.md` |
-| moving a machine between native and Docker · reinstalling zemory · a shortcut or command that opens the old install | `.claude/skills/install-switch/SKILL.md` |
+| **touching any surface of zemory's own app · adding or changing a background process** | `docs/agent/03_SKILLS/Skill_Own_AppDesign/Skill_Own_AppDesign.md` |
+| moving a machine between native and Docker · reinstalling zemory · a shortcut or command that opens the old install | `docs/agent/03_SKILLS/Skill_Own_InstallSwitch/Skill_Own_InstallSwitch.md` |
 | screen ratio · screen size · scaling to the screen · upright screens · ultra-wide screens · responsive | `docs/agent/03_SKILLS/Skill_App_Screens/Skill_App_Screens.md` |
 | a phone app · Android · iOS · APK · Capacitor · packaging an APK | `docs/agent/03_SKILLS/Skill_App_Mobile/Skill_App_Mobile.md` |
 | finding a fault · fixing a fault · debugging · a wrong result · something does not run · a red test | `docs/agent/03_SKILLS/Skill_Dev_Debug/Skill_Dev_Debug.md` |
