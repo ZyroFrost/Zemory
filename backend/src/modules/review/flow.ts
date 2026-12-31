@@ -67,14 +67,19 @@ const asHandedIn = (r: LawReview, tree: string): boolean => sameTests(r, tree) &
 export async function runReview(id: string, judge = reviewTwice, check = machineChecks, recall = wordsInMemory): Promise<LawReview> {
   let r = getReview(id)!;
   if (!r) throw new Error(`no review ${id}`);
-  const tree = treeOf(r.root, r.work);
-  appendReview({ id: r.id, status: "running", step: "machine", startedAt: now(), starts: (r.starts ?? 0) + 1 });
+  const tree = treeOf(r.root, r.work), mine = (r.starts ?? 0) + 1;
+  appendReview({ id: r.id, status: "running", step: "machine", startedAt: now(), starts: mine });
+  // A living run can be judged gone (31/12: a full disk took no beat): another start then takes the review over. After every long wait a run
+  // asks whether the review is still its own; when it is not, it writes nothing and sends no letter.
+  const overtaken = (): LawReview | null => { const at = getReview(r.id); return at?.status === "running" && at.starts === mine ? null : at ?? r; };
   const later = (said: Said): LawReview => { const back = { id: r.id, status: "waiting" as const, ...why(said), after: again() }; appendReview(back); return { ...r, ...back }; };
   if (!asHandedIn(r, tree)) return giveBack(r, SAYS.moved);
   // it waited in line, and the main branch went on meanwhile
   if (git(r.root, "rev-parse", MAIN) !== r.base) try { const up = bringUp(r.root, r.work); appendReview({ id: r.id, ...up }); r = { ...r, ...up }; } catch (e) { return giveBack(r, SAYS.clash((e as Error).message), {}, { free: true }); }
   let proved;
-  try { proved = await check(r.root, tree, r.files, r.tests); } catch (e) { return later(SAYS.notRun((e as Error).message)); }
+  try { proved = await check(r.root, tree, r.files, r.tests); } catch (e) { return overtaken() ?? later(SAYS.notRun((e as Error).message)); }
+  const taken = overtaken();
+  if (taken) return taken;
   if (!asHandedIn(r, tree)) return giveBack(r, SAYS.moved);
   if (proved.failed.length) return giveBack(r, SAYS.failed(proved.failed.slice(0, 6).map((l) => `- ${l.slice(0, 600)}`).join("\n")), { checks: proved.lines });
   const out = r.undoes ? getReview(r.undoes) : null;
@@ -93,6 +98,8 @@ export async function runReview(id: string, judge = reviewTwice, check = machine
     const key = createHash("sha1").update(JSON.stringify([p.changes, words[k].talk.map((t) => t.typed), words[k].relayed.map((t) => t.typed), r.also ?? []])).digest("hex");
     if (read[key]) { passed.push(read[key]); continue; } // read and passed before the review had to start again
     const got = await judge(dossier(words[k], partsIn(p, parts), p.changes, { also: r.also, checks: proved.lines.join("\n"), ...(pieces.length > 1 ? { piece: [k + 1, pieces.length] as [number, number] } : {}) }), { model: REVIEWER_MODEL, system: REVIEWER, cwd: tree, ...(p.cut ? { tools: "Read,Grep,Glob" } : {}) });
+    const lost = overtaken();
+    if (lost) return lost;
     sum.readings += got.reviews.length; sum.tokensIn += got.tokensIn ?? 0; sum.tokensOut += got.tokensOut ?? 0; sum.costUsd += got.costUsd ?? 0;
     cost = { model: got.model, readings: sum.readings, ...(got.tokensIn !== undefined || sum.tokensIn ? { tokensIn: sum.tokensIn, tokensOut: sum.tokensOut, costUsd: sum.costUsd } : {}) };
     if (!got.verdict) return later(SAYS.notJudged(got.problem));

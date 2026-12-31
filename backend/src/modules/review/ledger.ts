@@ -81,7 +81,11 @@ export { reviewsDir };
 export const reviewsFile = (): string => join(reviewsDir(), "reviews.jsonl");
 
 export const appendReview = (ev: Partial<LawReview> & { id: string }): void => appendEvent(reviewsFile(), ev);
-export const listReviews = (): LawReview[] => foldEvents<LawReview>(reviewsFile()).filter((r) => r.createdAt);
+/** A merged review stays merged: a status a run writes after the merge (31/12: a run judged gone lived on and sent its merged change back) is
+ *  not taken. An undo is, and so is an event that settles it anew. */
+const takes = (was: LawReview | undefined, ev: Partial<LawReview>): boolean =>
+  !(was?.status === "merged" && was.settled && ev.status && ev.status !== "merged" && ev.status !== "undone" && ev.settled === undefined);
+export const listReviews = (): LawReview[] => foldEvents<LawReview>(reviewsFile(), takes).filter((r) => r.createdAt);
 export const reviewsOf = (root: string, work: string): LawReview[] => listReviews().filter((r) => r.work === work && r.root === root);
 export const newReviewId = newRunId;
 export const codeOf = (r: Pick<LawReview, "id">): string => r.id.slice(-4);

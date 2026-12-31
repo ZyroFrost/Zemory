@@ -11,8 +11,9 @@ export function appendEvent(file: string, ev: { id: string }): void {
   appendFileSync(file, JSON.stringify({ ...ev, at: new Date().toISOString() }) + "\n", "utf8");
 }
 
-/** Every thing of the ledger in its latest state, in the order they first appear; `at` = the time of its last event. */
-export function foldEvents<T extends { id: string }>(file: string): T[] {
+/** Every thing of the ledger in its latest state, in the order they first appear; `at` = the time of its last event. `takes` may refuse an
+ *  event, shown the state it would change: a ledger whose things reach an end that no late event may undo. */
+export function foldEvents<T extends { id: string }>(file: string, takes: (was: T | undefined, ev: Partial<T>) => boolean = () => true): T[] {
   if (!existsSync(file)) return [];
   const byId = new Map<string, T>();
   for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
@@ -20,7 +21,9 @@ export function foldEvents<T extends { id: string }>(file: string): T[] {
     let ev: Record<string, unknown>;
     try { ev = JSON.parse(line); } catch { continue; }
     if (!ev || typeof ev.id !== "string") continue;
-    byId.set(ev.id, { ...byId.get(ev.id), ...ev } as T);
+    const was = byId.get(ev.id);
+    if (!takes(was, ev as Partial<T>)) continue;
+    byId.set(ev.id, { ...was, ...ev } as T);
   }
   return [...byId.values()];
 }
