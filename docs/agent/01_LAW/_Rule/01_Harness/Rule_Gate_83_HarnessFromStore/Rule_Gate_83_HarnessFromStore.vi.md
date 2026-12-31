@@ -1,5 +1,5 @@
 ---
-version: 28
+version: 29
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -22,7 +22,8 @@ mà khung chừa cho nó.
    (`Skill_Own_<Name>`), giá trị của các khoá đánh dấu. Không bao giờ thêm, bỏ hay đổi tên một mục của khung. Mọi thay đổi
    `Cons.md` của một khung — một lệnh cấm, một lần nới, một bài học trong sổ — được viết ra cho người dùng kèm chính câu của người dùng mà nó
    lấy từ đó, và chỉ làm khi họ duyệt (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần `.allow-docs-write`); agent không bao giờ ghi vào hiến pháp
-   một luật do mình tự đặt. Keeper của harness giải quyết dấu máy đo được ở đó mà không phải hỏi (`Rule_Gate_79_HarnessEdit` mục 1).
+   một luật do mình tự đặt. Keeper của harness giải quyết dấu máy đo được ở đó mà không phải hỏi, và viết phần từ khoá nhắc còn thiếu
+   của một skill do repo tự làm (`Rule_Gate_79_HarnessEdit` mục 1).
 3. Cần thay đổi? Tìm phần đó trên HS trước (`Rule_Gate_85_ProposeChecked`), rồi:
    a. phần đó sai hay thiếu cho mọi repo dùng nó ⇒ hỏi người dùng (một câu hỏi viết rõ thay đổi, `Rule_Gate_79_HarnessEdit`).
       Được duyệt ⇒ phiên mà bước 7 chỉ ra sửa phần đó trên HS và nâng `version`, commit chỉ các đường dẫn của mình, dựng lại các bộ
@@ -66,6 +67,10 @@ mà khung chừa cho nó.
   và mọi lệnh shell ghi vào đó (`sed -i` · chuyển hướng · `Set-Content` · chép); một lần điền khung giữ nguyên các mục của khung và
   chỉ qua với cờ dùng một lần `.allow-docs-write` của người dùng; một điều riêng của repo (`Cons_*_1NN`, không `from:`) qua với cờ
   dùng một lần `.allow-docs-write` của người dùng. Ghi vào HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`) (Do 3).
+- Trong lượt chạy của chính keeper (phần Máy kiểm của `Rule_Gate_79_HarnessEdit`), Edit file `.claude/skills/<name>/gate.json` qua mà
+  không cần cờ khi `SKILL.md` bên cạnh không có dòng `from:` và thay đổi chỉ thêm phần từ khoá nhắc còn thiếu: `trigger`, hay `kind`, `re`, `text`
+  của `prompt` mà file chưa có, và các ví dụ có câu nhắc, đặt sau những ví dụ đang có. Sửa hay bỏ bất cứ thứ gì file đang có, cửa khác của file (kể cả
+  `act` của `prompt`), chính `SKILL.md` và mọi skill lấy từ HS vẫn bị chặn (Do 2).
 - conform `harness-edited-here`: bản chép khác với bản đã lắp là đỏ (Do 3).
 - Không máy nào chặn tin nhắn xin phiên zemory làm việc HS. Khi một tin như vậy tới (tên một phần kèm một từ chỉ thay đổi, hay xin
   sync), dòng in dưới lá thư ở `zemory msg wait` và `zemory msg read`, hoặc prompt hook khi tin được dán vào, báo phiên zemory
