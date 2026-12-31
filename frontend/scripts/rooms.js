@@ -128,7 +128,8 @@ var zRooms = (function () {
     }
     order = rooms().map(function (r) { return r.id; });
     function rank(v) { return order.indexOf(low(v.repo)); }
-    zLive.all().filter(function (v) { return rank(v) >= 0 && !zTalks.showing(v.session) && !zWall.gone(v.session); }).sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (v) {
+    // of one repo's sessions the one that moved last takes the talk named after the repo: an older one opened beside it, never written to, waits in a talk of its own
+    zLive.all().filter(function (v) { return rank(v) >= 0 && !zTalks.showing(v.session) && !zWall.gone(v.session); }).sort(function (a, b) { return rank(a) - rank(b) || (b.since || 0) - (a.since || 0); }).forEach(function (v) {
       var r = low(v.repo), m = zWall.all().indexOf(r) < 0 ? r : r + '@' + v.session;
       zTalks.seat(m, v.session, v.name); zWall.join([m]);
     });
@@ -184,10 +185,12 @@ var zRooms = (function () {
   function choose(m, focus) { zWall.go(m); draw(undefined, focus); }
   /** This talk comes on screen and is chosen; the cursor goes with it, but for `quiet`, on a small screen, and where nobody writes. */
   function pick(m, quiet) { drawer(false); zRoomView.pane(); zTalks.sit(m, true); choose(m, !quiet && m[0] !== '#' && innerWidth > 900); refresh(); }
-  /** The talk a room opens: the one that asks, else a live one, of these first the one written to; a live session with none gets it; else what stands there. */
+  /** The talk a room opens: the one that asks, else a live one - the one whose session moved last, one read and found empty last of all, the one written to
+   *  on a tie; a live session with none gets it; else what stands there. */
   function best(r) {
     var l = zWall.all().filter(function (m) { return zTalks.repo(m) === r; }).sort(function (a, b) { return (b === zWall.at()) - (a === zWall.at()); }), v = zLive.of(r)[0];
-    return l.filter(function (m) { return asksOf(m).length; })[0] || l.filter(zTalks.live)[0] || (v && l.indexOf(r) >= 0 ? r + '@' + v.session : v ? r : l[0] || r);
+    var live = l.filter(zTalks.live).sort(function (a, b) { return zTalks.empty(a) - zTalks.empty(b) || (zTalks.live(b).since || 0) - (zTalks.live(a).since || 0); });
+    return l.filter(function (m) { return asksOf(m).length; })[0] || live[0] || (v && l.indexOf(r) >= 0 ? r + '@' + v.session : v ? r : l[0] || r);
   }
   /** The company whole ('co'), with no talk beside it, or the wall of talks ('chat'). */
   function look(v) { drawer(false); zRoomView.set(v); zWall.alone(v === 'co'); zCompany.show(v === 'co'); draw(); refresh(); }

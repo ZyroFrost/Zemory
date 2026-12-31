@@ -69,6 +69,10 @@ async function repoOf(session: string): Promise<Repo | null> {
 export const rootOf = async (session: string): Promise<string> => (await repoOf(session))?.root ?? "";
 const names = async (root: string, ...args: string[]): Promise<string[]> => ((await git(root, "ls-files", "-z", ...args)) ?? "").split("\0").filter(Boolean);
 
+/** What the box of a session lists: what the session changed in its repo, never the copy zemory writes for a host (`.claude/`), which
+ *  `zemory sync` rewrites by itself (Cons_Gate_09_Purpose). */
+export const listed = <T extends { path: string }>(files: T[]): T[] => files.filter((e) => !/^\.claude\//.test(e.path));
+
 export async function edits(session: string): Promise<Answer> {
   const r = await repoOf(session);
   if (!r) return no("none");
@@ -76,7 +80,7 @@ export async function edits(session: string): Promise<Answer> {
   if (stat === null) return no("git");
   const own = patchesOf(r.record(), r.root), list = numstat(stat), has = new Set(list.map((e) => e.path));
   for (const e of [...own, ...fresh.map((path) => ({ path, add: 0, del: 0 }))]) if (!has.has(e.path)) { has.add(e.path); list.push({ path: e.path, add: e.add, del: e.del }); }
-  return { ok: true, root: slash(r.root), files: list.sort((a, b) => a.path.localeCompare(b.path)) };
+  return { ok: true, root: slash(r.root), files: listed(list).sort((a, b) => a.path.localeCompare(b.path)) };
 }
 
 /** One file to read: its text, or with `diff` what changed in it. Only a file git lists, or one the session itself edited. */

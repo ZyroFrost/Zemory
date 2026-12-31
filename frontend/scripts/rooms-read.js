@@ -37,7 +37,10 @@ var zTalks = (function () {
     // the machine a talk lives on holds it first; out of reach, what the shared memory brought here is shown
     return zGet(at).then(function (x) { if (at === path) return x; if (x && x.messages) { x.far = true; return x; } return zGet(path); }).then(function (th) {
       var c = was, old = c.thread, got = th && th.messages, had, last, over;
-      if (!got || cache[m] !== was) return; // no answer: what is on screen stays · another session, or another part of it, came to be shown meanwhile
+      if (cache[m] !== was) return; // another session, or another part of it, came to be shown meanwhile
+      // an answer with no message in it: a session whose first word has not come yet has no record, so it shows as empty, never as loading
+      if (!got && th && typeof th === 'object' && !th.error && !from && !(old.messages || []).length) { c.thread = { messages: [], total: 0 }; c.read = Date.now(); return; }
+      if (!got) return; // no answer: what is on screen stays
       had = !old.messages || !old.far !== !th.far ? [] : old.messages; last = had.length && had[had.length - 1].id;
       if (from) { th.rest = ahead ? old.rest : th.rest; th.total = ahead ? old.total : th.total; }
       else if (got.length && had.length && th.total - old.total >= got.length) had = []; // more came than was read: the rows between are not here
@@ -105,6 +108,8 @@ var zTalks = (function () {
     data: function (m) { var o = {}, c = cache[m]; if (c) c.mail = (mail[zRoomText.key(repo(m))] || {}).list; o[m] = c; return o; },
     /** Is there an answer, a talk or that there is none? */
     known: function (m) { var c = cache[m]; return !!c && !!(c.read || c.none); },
+    /** Was its session read and found to hold no message yet? */
+    empty: function (m) { var c = cache[m]; return !!(c && c.read && c.thread && !(c.thread.messages || []).length); },
     /** Another one than before: its words may have moved. */
     stamp: function (m) { var c = cache[m] || {}, s = c.session; return [s && s.sessionId, c.read, c.none, !!c.part, !!live(m), zLive.note(s), (mail[zRoomText.key(repo(m))] || {}).n].join('|'); },
     /** Does it stand at an old line, with later words not shown? */
