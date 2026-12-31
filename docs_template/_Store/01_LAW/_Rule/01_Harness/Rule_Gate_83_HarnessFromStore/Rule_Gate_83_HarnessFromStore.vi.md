@@ -1,5 +1,5 @@
 ---
-version: 29
+version: 30
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -13,7 +13,7 @@ mà khung chừa cho nó.
 
 ## Khi nào áp
 - Agent làm việc trong một repo muốn đổi một file dưới `docs/agent/01_LAW`, `docs/agent/02_STRUCTURE`, `docs/agent/03_SKILLS`
-  hay `.claude/skills`.
+  hay `.claude`.
 - Repo cần một luật, slot hay skill đang thiếu, sai, hoặc phải khác cho riêng nó.
 
 ## Phải làm gì
@@ -23,7 +23,7 @@ mà khung chừa cho nó.
    `Cons.md` của một khung — một lệnh cấm, một lần nới, một bài học trong sổ — được viết ra cho người dùng kèm chính câu của người dùng mà nó
    lấy từ đó, và chỉ làm khi họ duyệt (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần `.allow-docs-write`); agent không bao giờ ghi vào hiến pháp
    một luật do mình tự đặt. Keeper của harness giải quyết dấu máy đo được ở đó mà không phải hỏi, và viết phần từ khoá nhắc còn thiếu
-   của một skill do repo tự làm (`Rule_Gate_79_HarnessEdit` mục 1).
+   của một skill do repo tự làm, ngay trong thư mục của chính skill đó (`Rule_Gate_79_HarnessEdit` mục 1).
 3. Cần thay đổi? Tìm phần đó trên HS trước (`Rule_Gate_85_ProposeChecked`), rồi:
    a. phần đó sai hay thiếu cho mọi repo dùng nó ⇒ hỏi người dùng (một câu hỏi viết rõ thay đổi, `Rule_Gate_79_HarnessEdit`).
       Được duyệt ⇒ phiên mà bước 7 chỉ ra sửa phần đó trên HS và nâng `version`, commit chỉ các đường dẫn của mình, dựng lại các bộ
@@ -52,6 +52,11 @@ mà khung chừa cho nó.
    lại repo đó.
 9. Phiên của repo giữ HS không bao giờ sync hay commit một bộ vào repo khác thay cho nó, và không bao giờ ghi "repo X chưa sync"
    vào sổ của mình: mỗi repo tự sync.
+10. `.claude` của repo là bản chép zemory làm cho host, không bao giờ là bản chính: mọi thứ trong đó (skill, agent, cài đặt)
+   do zemory dựng hay chép sang, và không ai ghi vào đó, kể cả ở repo giữ HS. Skill được viết ở bản gốc của nó: skill chung trên
+   HS, skill riêng của repo ở `docs/agent/03_SKILLS/Skill_Own_<Name>/` với `gate.json` nằm cạnh file của nó; agent dựng từ mẫu của
+   nó; bản checkout đặt cạnh bản chính thì nằm ở `data/worktrees/`. Skill của repo chỉ có trong `.claude/skills` là chưa có bản
+   gốc: dời nó về `Skill_Own_<Name>` theo khung, còn skill do hãng khác viết thì về `external/skills/`.
 
 ## Ví dụ
 - Tình huống: phiên OPS tìm ra một bước tốt hơn cho skill dựng báo cáo.
@@ -67,10 +72,8 @@ mà khung chừa cho nó.
   và mọi lệnh shell ghi vào đó (`sed -i` · chuyển hướng · `Set-Content` · chép); một lần điền khung giữ nguyên các mục của khung và
   chỉ qua với cờ dùng một lần `.allow-docs-write` của người dùng; một điều riêng của repo (`Cons_*_1NN`, không `from:`) qua với cờ
   dùng một lần `.allow-docs-write` của người dùng. Ghi vào HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`) (Do 3).
-- Trong lượt chạy của chính keeper (phần Máy kiểm của `Rule_Gate_79_HarnessEdit`), Edit file `.claude/skills/<name>/gate.json` qua mà
-  không cần cờ khi `SKILL.md` bên cạnh không có dòng `from:` và thay đổi chỉ thêm phần từ khoá nhắc còn thiếu: `trigger`, hay `kind`, `re`, `text`
-  của `prompt` mà file chưa có, và các ví dụ có câu nhắc, đặt sau những ví dụ đang có. Sửa hay bỏ bất cứ thứ gì file đang có, cửa khác của file (kể cả
-  `act` của `prompt`), chính `SKILL.md` và mọi skill lấy từ HS vẫn bị chặn (Do 2).
+- Guard chặn mọi Write, Edit và lệnh shell ghi vào `.claude` của repo, không cờ, ở mọi repo, kể cả repo giữ HS và lượt chạy của
+  chính keeper; lời chặn nêu bản gốc phải ghi thay vào đó. `.claude` nằm ngoài repo thì không xét (Do 10).
 - conform `harness-edited-here`: bản chép khác với bản đã lắp là đỏ (Do 3).
 - Không máy nào chặn tin nhắn xin phiên zemory làm việc HS. Khi một tin như vậy tới (tên một phần kèm một từ chỉ thay đổi, hay xin
   sync), dòng in dưới lá thư ở `zemory msg wait` và `zemory msg read`, hoặc prompt hook khi tin được dán vào, báo phiên zemory

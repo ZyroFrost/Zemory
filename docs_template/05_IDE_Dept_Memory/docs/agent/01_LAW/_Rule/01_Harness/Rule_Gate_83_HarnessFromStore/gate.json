@@ -168,9 +168,38 @@
         "flags": {}
       }
     },
-    {"note": "sed -i on a harness file", "files": {"docs/agent/01_LAW/_Rule/a.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/x/y/' docs/agent/01_LAW/_Rule/a.md"}, "policy": {"flags_dir": "docs/hooks"}}
+    {"note": "sed -i on a harness file", "files": {"docs/agent/01_LAW/_Rule/a.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/x/y/' docs/agent/01_LAW/_Rule/a.md"}, "policy": {"flags_dir": "docs/hooks"}},
+    {
+      "note": "an agent file zemory sync built, edited by hand (Do 10)",
+      "files": {".claude/agents/harness-keeper.md": "---\nname: harness-keeper\n---\nx\n"},
+      "tool_name": "Edit",
+      "tool_input": {"file_path": ".claude/agents/harness-keeper.md", "old_string": "x", "new_string": "y"},
+      "policy": {"rules_file": "docs/agent/01_LAW/_Rule", "todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {}}
+    },
+    {
+      "note": "the gate of a host copy, written in the repo that keeps HS (Do 10)",
+      "files": {"docs_template/_Store/README.md": "x\n", ".claude/skills/app-design/SKILL.md": "---\nname: app-design\n---\n# x\n\n- text\n"},
+      "tool_name": "Edit",
+      "tool_input": {"file_path": ".claude/skills/app-design/gate.json", "old_string": "", "new_string": "{\"prompt\":{\"kind\":\"app-design\",\"re\":\"x\",\"text\":\"x\"}}"},
+      "policy": {"rules_file": "docs/agent/01_LAW/_Rule", "todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {}}
+    },
+    {"note": "a copy of a skill written by a shell command (Do 10)", "files": {".claude/skills/dich-ui/SKILL.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "echo y > .claude/skills/dich-ui/SKILL.md"}, "policy": {"flags_dir": "docs/hooks"}},
+    {
+      "note": "the host's settings in .claude, edited by hand (Do 10)",
+      "files": {".claude/settings.json": "{}\n"},
+      "tool_name": "Edit",
+      "tool_input": {"file_path": ".claude/settings.json", "old_string": "{}", "new_string": "{\"hooks\":{}}"},
+      "policy": {"rules_file": "docs/agent/01_LAW/_Rule", "todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {}}
+    }
   ],
   "pass": [
+    {
+      "note": "the keyword reminder of a skill of the repo's own, written at its source (Do 10)",
+      "files": {"docs/agent/03_SKILLS/Skill_Own_UiChange/Skill_Own_UiChange.md": "---\nname: ui-change\n---\n# x\n\n- text\n"},
+      "tool_name": "Edit",
+      "tool_input": {"file_path": "docs/agent/03_SKILLS/Skill_Own_UiChange/gate.json", "old_string": "", "new_string": "{\"prompt\":{\"kind\":\"ui-change\",\"re\":\"x\",\"text\":\"x\"}}"},
+      "policy": {"rules_file": "docs/agent/01_LAW/_Rule", "todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {}}
+    },
     {
       "note": "the zemory repo, where the harness is made",
       "files": {

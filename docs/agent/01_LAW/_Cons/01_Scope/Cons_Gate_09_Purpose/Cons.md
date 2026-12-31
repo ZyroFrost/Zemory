@@ -17,6 +17,8 @@ status: written
 
 Coding is still done by **the agent at the terminal** (article 6). zemory may use judgement in the **coordination layer** (picking the agent, picking the model, splitting the work) — never in the memory core or the harness.
 
+**Independent of every provider.** zemory serves many AI models, from many providers to local models, and never relies on a default of any provider. The folder a host reads by default (`.claude` of Claude Code, and its like for any other host) is only an adapter copy zemory writes from its own sources, for the few people who work with that one host; the owner does not use it. zemory never reads such a folder as a source and nothing writes into it by hand (`Rule_Gate_83_HarnessFromStore` Do 10).
+
 **NON-GOALS (deliberately NOT done):**
 - **No proxy / no model API calls of its own** (article 6) — no `ANTHROPIC_BASE_URL`, no rewriting of history, no text generation in the memory core or the harness. A **local** model in the coordination layer is allowed (`Cons_Core_106_FewLlmCalls`).
 - **No context compression** — it was built once and then **DROPPED from scope** (no real net saving on a subscription); the code is in `attic/`, see plan 03 DROPPED.

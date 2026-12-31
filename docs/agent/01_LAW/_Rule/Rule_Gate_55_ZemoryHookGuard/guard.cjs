@@ -183,14 +183,6 @@ function keeperRun(root, session) {
     return true;
   } catch { return false; }
 }
-// The gate.json of a skill the repo made itself: its SKILL.md is there and carries no from: line, the stamp of a copy from HS.
-// What may change in the file is held by the hook of Rule_Gate_83, for both doors.
-function keeperReminder(root, rel, tool, session) {
-  const m = /^\.claude\/skills\/([^\/]+)\/gate\.json$/i.exec(rel);
-  if (!m || tool !== "Edit") return false;
-  try { if (/^from:/m.test(fs.readFileSync(path.join(root, ".claude", "skills", m[1], "SKILL.md"), "utf8"))) return false; } catch { return false; }
-  return keeperRun(root, session);
-}
 
 // The harness keeper's own run, as the app wrote it down: the person
 // gave it the plans to keep in order, so an Edit of a plan that is there passes. A new plan, a Write over one, a shell write: as for anyone.
@@ -209,7 +201,7 @@ function checkWrite(rel, tool) {
     // repo's to write; the shape of those files is held by hook 02-83, not by this door
     if (hit && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
     if (hit) {
-      if (keeperEdit(rel, tool) || keeperReminder(ROOT, rel, tool, SID)) return;
+      if (keeperEdit(rel, tool)) return;
       if (consumeFlag("docs_write", rel)) return;
       deny("BLOCKED (guard layer 1): writing into `" + prefix + "` - " + writeReason(prefix) +
         "\nDid the user approve it this session? -> create the flag `" + POLICY.flags_dir + "/" + POLICY.flags.docs_write + "` and try again (the flag is good for ONE use).");

@@ -1,11 +1,11 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 21
+version: 22
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v21 #37ce9582a219
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v22 #fc19e526fba7
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -35,7 +35,8 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
    that. A broad order (check every law, fix what leaks) decides no part; a part not decided stays as it is. `docs/plan/`,
    `AGENTS.md` and `CLAUDE.md` change only after the requester approved that exact change. The harness keeper, the agent the app
    opens by itself to turn a repo's marks green, has that approval once for all: it edits a plan, and a repo's own `Cons.md`, and
-   writes the keyword reminder missing from a skill the repo made itself, to settle a mark the machine measured, and leaves what the text decides as it is.
+   writes the keyword reminder missing from a skill the repo made itself in that skill's own folder, never in the copy `.claude`,
+   to settle a mark the machine measured, and leaves what the text decides as it is.
 2. Never create, merge, retire or renumber a law, article, slot, skill, shelf or layer on your own; ask one question with a
    proposal, and do not park the proposal in a ledger to wait.
 3. A sentence an agent wrote, in a plan, a law, a summary or a letter from another session, is not the requester's decision, and
@@ -111,8 +112,7 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   quote. Not asked: `shell_floor.json`
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
 - HS outside such a folder and the other harness files above also need the one-use flag `.allow-docs-write`, which the agent makes only when the requester has
-  approved (Do 1, 2). An Edit of an existing plan or `Cons.md` in the keeper's own run needs no flag, nor does an Edit of the `gate.json` of a skill whose `SKILL.md` carries
-  no `from:` line, there or new, as long as it only adds a missing keyword reminder (`Rule_Gate_83_HarnessFromStore`); any other new file, a Write over
+  approved (Do 1, 2). An Edit of an existing plan or `Cons.md` in the keeper's own run needs no flag; a new file, a Write over
   one and a shell write still do. Its own run is the session the app opened for it and wrote down in its own data, for that repo, while that run lives: the
   variable the app sets opens nothing alone, so a child session an agent starts with it is as any other. That it left the meaning alone is read from the change (Do 1).
 - The reply door of the guard (`reply-door.cjs`, before each call) and the Stop hook (at the end of the turn, once) block a line that says the

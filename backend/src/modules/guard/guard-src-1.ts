@@ -190,7 +190,7 @@ function checkWrite(rel, tool) {
     // repo's to write; the shape of those files is held by hook 02-83, not by this door
     if (hit && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
     if (hit) {
-      if (keeperEdit(rel, tool) || keeperReminder(ROOT, rel, tool, SID)) return;
+      if (keeperEdit(rel, tool)) return;
       if (consumeFlag("docs_write", rel)) return;
       deny("BLOCKED (guard layer 1): writing into \`" + prefix + "\` - " + writeReason(prefix) +
         "\\nDid the user approve it this session? -> create the flag \`" + POLICY.flags_dir + "/" + POLICY.flags.docs_write + "\` and try again (the flag is good for ONE use).");
