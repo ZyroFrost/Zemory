@@ -16,6 +16,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { appVersion } from "../core/config.js";
 import { deadPathsSummary, loadPathsState, pathsStateFile } from "../docs/paths.js";
 import { loadRepoSweep, repoSweepFile, sweepRepo } from "../docs/repo-sweep.js";
 import { currentMemoryDir } from "../memory/db.js";
@@ -55,8 +56,9 @@ export interface KeeperNote {
   tries?: number; how?: string; said?: string; told?: string;
 }
 export interface Asked { name: string; gap: string; at: number; to: string }
-/** `asked`: the letter a session at work got · `scripted`: the gap the scripts last ran for · `looked`: when each repo was last measured. */
-interface KeeperState { off?: boolean; running?: string; notes: Record<string, KeeperNote>; asked: Record<string, Asked>; scripted: Record<string, Pick<Asked, "gap" | "at">>; looked: Record<string, number> }
+/** `asked`: the letter a session at work got · `scripted`: the gap the scripts last ran for, and the zemory they were of · `looked`: when each repo was last measured. */
+type Scripted = Pick<Asked, "gap" | "at"> & { by?: string };
+interface KeeperState { off?: boolean; running?: string; notes: Record<string, KeeperNote>; asked: Record<string, Asked>; scripted: Record<string, Scripted>; looked: Record<string, number> }
 
 const dir = (): string => process.env.ZEMORY_KEEPER_STATE || join(currentMemoryDir(), "keeper");
 const stateFile = (): string => join(dir(), "state.json");
@@ -83,6 +85,8 @@ function log(line: string): void {
   appendFileSync(keeperLog(), `${new Date().toISOString()} ${line}\n`);
 }
 
+/** Did the scripts of this zemory run for these marks already? A newer one tries at once: what it learnt to settle does not wait for the old one's turn to run out. */
+export const ranFor = (ran: Scripted | undefined, gap: string, now: number, by = appVersion()): boolean => ran?.gap === gap && ran.by === by && now - ran.at < RETRY_MS;
 export const waitOf = (tries = 1): number => WAITS[Math.min(Math.max(tries, 1), WAITS.length) - 1];
 
 /** `at`: the session at work in the repo, `how`: the keeper as it is now. */
@@ -138,9 +142,9 @@ interface Round { s: KeeperState; now: number; how: string; say: (line: string) 
 function lookAt(p: Repo, { s, now, how, say }: Round): Mark[] {
   const at = atWork(p.root, now), key = keyOf(p.root);
   let marks = marksOf(p.root), gap = gapOf(marks);
-  const ran = s.scripted[key], again = ran?.gap === gap && now - ran.at < RETRY_MS;
+  const again = ranFor(s.scripted[key], gap, now);
   const did = at || again || !gap ? [] : settle(p.root, p.name, marks, { now, aside: join(dir(), "aside", p.name, new Date(now).toISOString().slice(0, 16).replace(/:/g, "")) });
-  if (did.length) changeKeeper((x) => { x.scripted[key] = { gap, at: now }; });
+  if (did.length) changeKeeper((x) => { x.scripted[key] = { gap, at: now, by: appVersion() }; });
   for (const d of did) { say(`${p.name}: ${d.line}`); if (d.person) tellPerson(p.name, d.person, { title: "keeper" }); }
   if (did.length) { marks = marksOf(p.root); gap = gapOf(marks); }
   if (did.length || !gap) storeRow(p.root, p.name);
