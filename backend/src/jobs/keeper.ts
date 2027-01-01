@@ -19,6 +19,7 @@ import { basename, join, resolve } from "node:path";
 import { appVersion } from "../core/config.js";
 import { deadPathsSummary, loadPathsState, pathsStateFile } from "../docs/paths.js";
 import { loadRepoSweep, repoSweepFile, sweepRepo } from "../docs/repo-sweep.js";
+import { STORE_DIR } from "../docs/store.js";
 import { currentMemoryDir } from "../memory/db.js";
 import { titleRepo } from "../memory/title-repo.js";
 import { hasMeasurements, parseOutcome } from "../modules/agents/adapters/claude.js";
@@ -158,6 +159,16 @@ function lookAt(p: Repo, { s, now, how, say }: Round): Mark[] {
   return v.act === "open" ? marks : [];
 }
 
+/** Takes the one seat of the agent. Asked on the state as it stands right before it is written: two looks can stand side by side, the app's own and one called
+ *  by hand (01/01: two agents repaired the same repo at once). */
+export function claim(s: KeeperState, key: string, note: KeeperNote): boolean {
+  const open = s.running ? s.notes[s.running] : undefined;
+  if (open?.label && !open.end) return false;
+  s.running = key;
+  s.notes[key] = note;
+  return true;
+}
+
 /** One look of the daemon, in a child process, the repo looked at longest ago first. One agent at a time; the letters and the scripts of the other
  *  repos go on beside it. Returns what it did. */
 export function keeperSweep(start = (root: string, label: string): void => void startHidden(label, ["keeper", "run", root], root)): string[] {
@@ -175,7 +186,9 @@ export function keeperSweep(start = (root: string, label: string): void => void 
       if (!marks.length || taken) continue;
       taken = true;
       const gap = gapOf(marks), label = `keeper-${basename(p.root)}-${now.toString(36)}`, old = s.notes[key]?.gap === gap ? s.notes[key] : undefined;
-      changeKeeper((x) => { x.running = key; x.notes[key] = { name: p.name, gap, at: now, label, before: marks.length, how: round.how, tries: (old?.tries ?? 0) + 1, said: old?.said, told: old?.told }; });
+      let seated = false;
+      changeKeeper((x) => { seated = claim(x, key, { name: p.name, gap, at: now, label, before: marks.length, how: round.how, tries: (old?.tries ?? 0) + 1, said: old?.said, told: old?.told }); });
+      if (!seated) continue;
       start(p.root, label);
       round.say(`${p.name}: ${marks.length} mark(s) left, the agent opens`);
     } catch (e) {
@@ -215,9 +228,9 @@ export function keeperPrompt(name: string, marks: Mark[], o: { before?: string; 
 }
 
 /** What the keeper is now: its words, its tools, its template and its model. Marks an older one left are tried again at once. */
-function howOf(): string {
-  const t = listTemplates().find((x) => x.name === KEEPER);
-  return createHash("sha1").update([keeperPrompt("", [], { before: "-", beside: true }), TOOLS.join(), t?.body, t?.model].join("\n")).digest("hex").slice(0, 12);
+export function howOf(law = join(STORE_DIR, "01_LAW", "_Rule", "01_Harness", "Rule_Gate_79_HarnessEdit", "Rule_Gate_79_HarnessEdit.md")): string {
+  const t = listTemplates().find((x) => x.name === KEEPER), may = existsSync(law) ? readFileSync(law, "utf8") : ""; // what it may edit: a law that lets it do more is tried at once
+  return createHash("sha1").update([keeperPrompt("", [], { before: "-", beside: true }), TOOLS.join(), t?.body, t?.model, may].join("\n")).digest("hex").slice(0, 12);
 }
 
 /** The name of the run's session: kept for its history, and never taken for a session of the person (`<Repo>_Claude_<day>`). */
