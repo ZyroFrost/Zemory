@@ -14,8 +14,12 @@ import { currentMemoryDir } from "./db.js";
 import { forSession, landedSince, listOutbox, repoKey, sessionDir, type InboxRow, type MailEnvelope } from "./mail.js";
 
 const WORK = /^\s*(?:Need|Cần)\s[^:\n]{1,80}:/i;
-/** The letter says itself that nothing is wanted back: the machine's own letters do, and "Need X: nothing more". */
-const NO_ANSWER = /\bsend no letter back\b|\bno (?:answer|reply) (?:is )?(?:needed|wanted)\b|^\s*(?:Need|Cần)\s[^:\n]{1,80}:\s*(?:nothing(?: (?:more|else|new|to do)\b|\s*[.\n])|không (?:(?:cần )?gì thêm|(?:cần|phải) làm gì))/i;
+/** "nothing", said of what is wanted: not "nothing may write to the table", nor "nothing until it is green". */
+const NIL = "nothing(?: (?:more|else|new|now|yet|needed|for now|to (?:do|build|send))\\b|\\s*(?:[-–—.,;:(\\n]|$))";
+/** The letter says itself that nothing is wanted back: the machine's own letters do, and "Need X: nothing - …", and a line "Send back: nothing". 01/01, measured
+ *  on 1,675 letters: 74 that open with "nothing" were still asked for an answer, and sessions answered each other "nothing - agreed" on and on. */
+const NO_ANSWER = new RegExp("\\bsend no letter back\\b|\\bno (?:answer|reply) (?:is )?(?:needed|wanted)\\b|^\\s*(?:Need|Cần)\\s[^:\\n]{1,80}:\\s*(?:" + NIL +
+  "|không (?:(?:cần )?gì thêm|(?:cần|phải) làm gì))|\\n[ \\t]*Send back:\\s*" + NIL, "i");
 /** An answer that opens so tells the asker where the work stands; the answer that closes it is still owed. */
 const PROGRESS = /^\s*Not done yet\b/i;
 const id8 = (id: string): string => id.slice(0, 8);
