@@ -5,6 +5,8 @@
 //
 // Held in the daemon's memory on purpose: a question lives two minutes; one that outlives a restart has nobody waiting.
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { sessionDir, repoKey } from "./mail.js";
 import { listPhones } from "./phone.js";
 import { redact } from "./redact.js";
@@ -113,9 +115,22 @@ export function answerApproval(id: string, allow: boolean, note?: string): boole
 /** A question to the person, not a permission: nobody else answers it. */
 const THEIRS = /^(AskUserQuestion|ExitPlanMode)$/;
 /** The person set this session to ask for no permission (bypassPermissions), yet the host still shows its dialog for some calls, and the session
- *  stands on it until somebody clicks: two nights of four and eight hours. Their setting is the answer; the repo's guards ran before this. */
+ *  stands on it until somebody clicks: two nights of four and eight hours. Their setting is the answer; the repo's guards ran before this.
+ *  A folder whose own settings name calls that must ask (the Basic set does, for sending commits out) keeps its dialog: it was put there on purpose. */
 export const bypassed = (payload: Record<string, unknown>): boolean =>
-  payload.permission_mode === "bypassPermissions" && !THEIRS.test(String(payload.tool_name ?? "?"));
+  payload.permission_mode === "bypassPermissions" && !THEIRS.test(String(payload.tool_name ?? "?")) && !asksByRule(String(payload.cwd ?? ""));
+
+function asksByRule(cwd: string): boolean {
+  for (let dir = cwd; dir; dir = dirname(dir)) {
+    for (const n of ["settings.json", "settings.local.json"]) {
+      try {
+        if ((JSON.parse(readFileSync(join(dir, ".claude", n), "utf8")) as { permissions?: { ask?: unknown[] } }).permissions?.ask?.length) return true;
+      } catch { /* none here, or unreadable */ }
+    }
+    if (dirname(dir) === dir) break;
+  }
+  return false;
+}
 
 /** What the PermissionRequest hook prints for a decision (code.claude.com/docs/en/hooks, PermissionRequest). */
 export function permissionOutput(d: Decision): string {
