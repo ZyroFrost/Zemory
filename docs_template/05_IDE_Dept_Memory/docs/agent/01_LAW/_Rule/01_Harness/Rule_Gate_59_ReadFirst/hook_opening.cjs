@@ -24,13 +24,18 @@ const OPENING = [
 // The report of step 4 is a block of text; a line of progress stays far under this (three in four of 423 said while opening held at most 145 characters).
 const REPORT_CHARS = 300;
 const REPORT = "the report of step 4, one block of 300 characters or more to the person: what the session before left, what still runs, the item picked and why, what waits on them";
+// Of a long text written between two calls the host may keep only its own summary: a `thinking` part that holds words. It stands for the report when the signature
+// beside it is as long as a report's. Nine days, 224 sessions: of the 16 held for the report alone whose next long text was kept so, 14 reached SIGNED_CHARS with the
+// first one (the two others had written a line of progress, no report), and 94 in 100 of 8,577 lines of progress stayed under it. A real thought never counts:
+// this host keeps those without words, in each of the 224 before the first summary; where none without words came before, one with words may be a thought.
+const SIGNED_CHARS = 1700;
 const NOT_RUN = /hook error: |The user doesn't want to /; // the answer of a call that never ran: a hook held it, or the person refused it
 const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n") : "");
 
 /** What the opening still lacks in this text; null = nothing is asked (it worked already, nobody sits at it, or the text shows no call). */
 function lacksIn(text, alone, works) {
   const calls = new Map(), first = {}, blocks = [];
-  let at = 0, seen = 0;
+  let at = 0, seen = 0, wordless = false; // wordless: this host keeps a real thought without its words
   for (const line of text.split("\n")) {
     at++;
     const result = line.includes('"type":"tool_result"');
@@ -44,6 +49,8 @@ function lacksIn(text, alone, works) {
       for (const x of parts) {
         if (x.type === "tool_use") calls.set(x.id, { tool: String(x.name || ""), input: x.input || {} });
         else if (x.type === "text" && String(x.text || "").trim().length >= REPORT_CHARS) blocks.push(at);
+        else if (x.type === "thinking" && !String(x.thinking || "").trim()) wordless = true;
+        else if (x.type === "thinking" && wordless && String(x.signature || "").length >= SIGNED_CHARS) blocks.push(at);
       }
     } else if (result) {
       for (const x of parts) {

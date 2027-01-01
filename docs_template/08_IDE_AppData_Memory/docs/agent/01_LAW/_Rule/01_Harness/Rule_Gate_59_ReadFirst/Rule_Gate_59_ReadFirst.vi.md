@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Đọc trước việc đầu tiên
@@ -71,7 +71,9 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
 - Hook `hook_opening.cjs` giữ lời gọi đầu tiên có làm việc của một phiên mới, tới khi bản ghi phiên cho thấy quy trình mở phiên đã
   chạy trọn: đọc skill (tệp gốc của nó trong `docs/agent/03_SKILLS`, hoặc host tự nạp; đọc bản chép mà host mặc định đọc trong
   `.claude` thì không tính), đo tên phiên, xem còn ai làm trong repo, đọc thư, đọc các câu trả lời cuối của phiên trước, tìm trong
-  bộ nhớ, rồi một báo cáo dài từ 300 ký tự. Lời chặn nêu rõ còn thiếu gì; không có cờ vượt. Làm việc là: ghi, dời hay xoá một file
+  bộ nhớ, rồi một báo cáo dài từ 300 ký tự. Một đoạn chữ dài viết giữa hai lời gọi có khi host chỉ giữ bản tóm tắt của nó (phần
+  `thinking` có chữ): bản tóm tắt đó tính là báo cáo khi chữ ký đi kèm dài bằng chữ ký của một báo cáo; bản tóm tắt của một dòng
+  tiến độ và suy nghĩ thật thì không bao giờ tính. Lời chặn nêu rõ còn thiếu gì; không có cờ vượt. Làm việc là: ghi, dời hay xoá một file
   của repo, commit, merge, build, deploy, chạy một job, gọi subagent, thay đổi thứ gì đó trên máy khác. Đọc, tìm, script chỉ đo,
   chạy test, chờ, gửi thư và thử trong thư mục nháp thì không bị giữ. Lời gọi guard không đoán được thì cho qua, lời gọi rõ ràng kế
   tiếp mới bị giữ. Không đòi: repo không có tệp gốc của skill đó, lượt chạy không có người ngồi trước, phiên đã làm việc rồi hoặc được mở lại

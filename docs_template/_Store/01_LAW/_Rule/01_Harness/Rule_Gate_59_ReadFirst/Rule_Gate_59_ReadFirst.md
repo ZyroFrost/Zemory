@@ -2,7 +2,7 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 23
+version: 24
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_63_SkillTrigger, Rule_Gate_106_ResumeUnclosed, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_86_LawLayersAgree, Skill_Harness_SessionOpen]
@@ -83,7 +83,9 @@ its opening (`Skill_Harness_SessionOpen`) to its end, the report to the person i
 - The hook `hook_opening.cjs` holds the first call of a new session that works until the transcript shows the opening whole: the
   skill read (its own file in `docs/agent/03_SKILLS`, or loaded by the host; a Read of the copy a host reads by default in
   `.claude` is none), the title measured, who else works in the repo, the letters, the last replies of the session before, a search
-  of the memory, then a report of 300 characters or more. The block names what is missing; there is no flag. Work is a file of a repo
+  of the memory, then a report of 300 characters or more. Of a long text written between two calls the host may keep only its own summary
+  (a `thinking` part that holds words): that summary counts as the report when the signature beside it is as long as a report's; the
+  summary of a line of progress, and a real thought, never do. The block names what is missing; there is no flag. Work is a file of a repo
   written, moved or deleted, a commit, a merge, a build, a deploy, a job, a subagent, a change on another machine. Reading, searching,
   a script that only measures, tests, a wait, a letter and a probe in the scratch folder are not held. A call the guard cannot
   judge passes, and the next plain one is held. Not asked: a repo without that skill's own file, a run nobody sits at, a session that has
