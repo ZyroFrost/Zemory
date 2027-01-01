@@ -9,7 +9,7 @@ var zCompany = (function () {
   var view = zCompanyScene, REVIEWER = zCompanyPlan.REVIEWER, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife();
   var PLAY = 6, DAY = 864e5, SMALL = 620; // letters played at one time · how far back they are counted · a screen too narrow for the whole
   var REST = 7, AWAY = 300; // seconds of quiet before an old letter is carried again · seconds without a touch of the page: nobody looks any more
-  var cv = null, pane = null, g = null, W = 0, H = 0, dpr = 1, ready = 0, laid = false, ways = {}, held = false; // held = the person moved the picture: it stays where they put it
+  var cv = null, pane = null, g = null, W = 0, H = 0, dpr = 1, ready = 0, tried = 0, laid = false, ways = {}, held = false; // tried = when a picture was asked for again · held = the person moved the picture: it stays where they put it
   var c = null, theme = '', last = 0, running = 0, shown = false, fed = null, talk = '', picked = '', hot = null, wrote = [], mails = {}, todo = [], soon = 0, past = 0, quiet = 0, touched = 0, chosen = function () {};
 
   function asks(m) { return m.st === 'waiting' || m.st === 'stuck'; }
@@ -140,15 +140,21 @@ var zCompany = (function () {
     else if (asks(m)) words.mark(g, c, [m.top[0], m.top[1] + Math.sin(now * 3 + m.look.seed) * 1.6], m.st === 'stuck' ? '!' : '?', c.warn);
   }
 
+  /** A line about the picture itself: it is on its way, or there is none. */
+  function tell(what, y) { g.font = c.font; g.textAlign = 'center'; g.fillStyle = c.soft; g.fillText(t(what), W / 2, y); }
   function draw() {
     if (!g || !W) return;
     if (theme !== document.documentElement.dataset.theme || !c) { theme = document.documentElement.dataset.theme; c = tones(); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    if (ready < 1 || !life.plan) { g.font = c.font; g.textAlign = 'center'; g.fillStyle = c.soft; g.fillText(t(ready < 0 ? 'rm.no3d' : 'chat.loading'), W / 2, H / 2); return; }
+    if (ready < 1 || !life.plan) {
+      tell(ready < 0 ? 'rm.no3d' : 'chat.loading', H / 2);
+      if (ready < 0 && last - tried > 5000) { tried = last; view.load(begin); } // it may be refused for some minutes only (company-scene.js)
+      return;
+    }
     if (!laid) { laid = true; view.lay(life.plan); if (!held) aim(true); beside(); }
     var now = life.now, zoom;
     life.men.forEach(function (m) { m.front = asks(m) || life.hosting(m) || !!m.heard; m.reads = m.id === REVIEWER && m.st === 'working'; }); // the reviewer reads a paper, everyone else types
-    view.draw(life.men, lines(), life.fly, picked, now);
+    if (!view.draw(life.men, lines(), life.fly, picked, now)) tell('rm.lost3d', 22); // the names stay: who is at work is still seen, and can be picked
     zoom = view.scale();
     var order = life.men.slice().sort(function (a, b) { return ((a.on || a.out) + (a === hot || a.id === picked) * 2) - ((b.on || b.out) + (b === hot || b.id === picked) * 2); });
     var names = order.map(function (m) { return tag(m, mails[m.id], zoom); }).filter(Boolean);

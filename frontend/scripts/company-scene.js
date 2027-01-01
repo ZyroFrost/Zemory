@@ -28,10 +28,38 @@ var zCompanyScene = (function () {
   /** One more of a part: where it stands (the person's place times its own) and its colour. */
   function put(name, matrix, color) { var m = parts[name]; if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, matrix); m.setColorAt(m.count, color); m.count++; }
 
+  /* ---------- what it is drawn with, and when the browser takes that away ---------- */
+  // The browser's graphics process ends when a Remote Desktop session opens or closes, or its driver starts again. The first time the picture
+  // comes back by itself (three.js draws on). Ended again soon after, the browser gives this page nothing for some minutes and never comes back
+  // to a canvas it refused: a white sheet stayed there for the evening (01/01). So a new canvas asks in its place, as long as somebody looks.
+  var sheet = null, gone = false, asked = 0, AGAIN = 5000; // what is drawn on · the browser took it away · when it was asked for last · ms between two times
+  /** Draw on a new canvas in the place of this one. False when the browser gives nothing to draw with; the old one stays then, for a canvas
+   *  that was refused or lost is painted white. */
+  function paint(was) {
+    var r, canvas = was.cloneNode(false);
+    canvas.style.visibility = '';
+    try { r = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'low-power' }); } catch (e) { return false; }
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.18;
+    function turn(lost) { if (canvas !== sheet) return; gone = lost; asked = 0; canvas.style.visibility = lost ? 'hidden' : ''; }
+    canvas.addEventListener('webglcontextlost', function () { turn(true); });
+    canvas.addEventListener('webglcontextrestored', function () { turn(false); });
+    was.replaceWith(canvas); ren = r; sheet = canvas; turn(false);
+    return true;
+  }
+  /** The picture is gone: true when there is one again. The browser gets a moment to bring it back itself, then a new canvas is tried. */
+  function mend() {
+    var now = performance.now(), old = ren;
+    if (!asked) asked = now;
+    if (now - asked < AGAIN) return false;
+    asked = now;
+    if (!paint(sheet)) return false;
+    old.dispose(); size(W, H, side);
+    return true;
+  }
+
   /** The sky, the light on the people, the parts everything is made of. False when this machine cannot draw it. */
   function start(canvas, input, moved) {
-    try { ren = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'low-power' }); } catch (e) { return false; }
-    ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.18;
+    if (!paint(canvas)) return false;
     scene = new T.Scene(); scene.fog = new T.Fog('#0d1540', 110, 230); cam = new T.PerspectiveCamera(26, 1, 1, 500);
     ctl = new T.OrbitControls(cam, input);
     Object.assign(ctl, { enabled: false, enableDamping: true, dampingFactor: .1, minDistance: 12, maxDistance: 190, minPolarAngle: .2, maxPolarAngle: 1.3 });
@@ -190,7 +218,7 @@ var zCompanyScene = (function () {
   }
 
   /** One picture. men = the people of company-life.js, each with `front` (turned to who looks) and `reads`; lines = [{ pts, bright, run }]
-   *  over the floors; fly = the letters in the air; picked = who has the ring at their feet. */
+   *  over the floors; fly = the letters in the air; picked = who has the ring at their feet. False: there is nothing to draw on for now. */
   function draw(men, lines, fly, picked, now) {
     var dt = Math.min(.1, Math.max(0, now - last)), over = 0;
     last = now; glide(dt || .03); ctl.update(); // the camera glides on while the clock of the people stands
@@ -215,7 +243,9 @@ var zCompanyScene = (function () {
     });
     drones.forEach(function (d, i) { if (i >= over) d.visible = false; });
     Object.keys(parts).forEach(function (k) { parts[k].instanceMatrix.needsUpdate = true; parts[k].instanceColor.needsUpdate = true; });
+    if (gone && !mend()) return false;
     ren.render(scene, cam);
+    return true;
   }
 
   return { back: back, forget: forget, load: load, start: start, look: look, lay: lay, size: size, aim: aim, clear: clear, at: at, scale: scale, draw: draw,
