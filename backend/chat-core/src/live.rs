@@ -4,9 +4,9 @@ use crate::win;
 use serde_json::Value;
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, time::SystemTime};
 
-/// `since`: when its state last changed; `born`: when this talk began in its process, by a start or a /clear.
+/// `since`: when its state last changed; `born`: when this talk began in its process, by a start or a /clear; `version`: of the Claude Code that runs it.
 #[derive(Clone, PartialEq, Debug)]
-pub struct Live { pub pid: u32, pub made: u64, pub session: String, pub cwd: String, pub name: String, pub status: String, pub since: u64, pub born: u64, pub cli: bool }
+pub struct Live { pub pid: u32, pub made: u64, pub session: String, pub cwd: String, pub name: String, pub status: String, pub since: u64, pub born: u64, pub cli: bool, pub version: String }
 impl Live {
     pub fn repo(&self) -> &str { self.cwd.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or("") }
 }
@@ -18,7 +18,7 @@ fn read(file: &Path) -> Option<Live> {
     let word = |k: &str| v[k].as_str().unwrap_or("").to_string();
     Some(Live {
         pid: v["pid"].as_u64()? as u32, made: word("procStart").parse().unwrap_or(0), session: Some(word("sessionId")).filter(|s| !s.is_empty())?, cwd: word("cwd"), name: word("name"),
-        status: word("status"), since: v["statusUpdatedAt"].as_u64().or(v["updatedAt"].as_u64()).unwrap_or(0), born: v["sessionSince"].as_u64().or(v["startedAt"].as_u64()).unwrap_or(0), cli: word("entrypoint") == "cli",
+        status: word("status"), since: v["statusUpdatedAt"].as_u64().or(v["updatedAt"].as_u64()).unwrap_or(0), born: v["sessionSince"].as_u64().or(v["startedAt"].as_u64()).unwrap_or(0), cli: word("entrypoint") == "cli", version: word("version"),
     })
 }
 /// Does the process this file speaks of run now?

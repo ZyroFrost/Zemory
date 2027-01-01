@@ -1,16 +1,16 @@
 //! What the person does to a session from the page, done to its console the way they would do it at the terminal: write a line, stop the
 //! turn, answer a question, show the window. Every one looks at the screen first, and reads the register right before the keys go in, so
 //! nothing is typed into another session, into a question, or on top of words left in the box. How a session is opened: start.rs.
-use crate::{eye::{ASKS, Eye}, hub::Hub, keep::{Keep, Line, now_ms}, land::{is_line, letters}, live::{Live, Register}, record, start::Start, win};
+use crate::{eye::{ASKS, Eye}, hub::Hub, keep::{Keep, Line, now_ms}, land::{is_line, letters}, live::{Live, Register}, record, start::Start, tune::left, win};
 use serde_json::{Value, json};
-use std::{collections::HashSet, path::PathBuf, sync::Mutex, thread::sleep, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::Mutex, thread::sleep, time::{Duration, Instant}};
 
 pub(crate) const ENTER: (u16, u16) = (13, 13);
 pub(crate) const ESC: (u16, u16) = (27, 27);
 const SPACE: (u16, u16) = (32, 32);
 const RUB_OUT: (u16, u16) = (85, 21); // ctrl+u: the line before the cursor; ctrl+y gives it back
 pub(crate) const ROOM_MB: u64 = 1024; // what a session may take: with less free, its line waits
-pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashSet<u32>> }
+pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashMap<u32, bool>> } // tuning: a table of ours is open there, over a session at work or not
 
 pub(crate) fn no(why: &str) -> Value { json!({ "ok": false, "why": why }) }
 /// Does the box hold this text and no word more? Of a long one only the end is seen (`more` = the rows above it).
@@ -82,7 +82,7 @@ impl Talk {
         if !v["ask"].is_null() { return Err(no("asking")); }
         let old = v["draft"].as_str().unwrap_or("");
         if !old.is_empty() || v["more"] != 0 {
-            if (letters(old) != letters(seen) || v["more"] != 0) && (old.is_empty() || !ours(old, text)) { return Err(json!({ "ok": false, "why": "draft", "draft": old, "more": v["more"] })); }
+            if (letters(old) != letters(seen) || v["more"] != 0) && (old.is_empty() || !(ours(old, text) || left(&v))) { return Err(json!({ "ok": false, "why": "draft", "draft": old, "more": v["more"] })); }
             if !self.clear(l.pid) { return Err(no("screen")); }
             // a line that had gone came back to the box with these words: the message that comes now is not its own
             for o in self.keep.missing().iter().filter(|o| o.session == l.session && o.state == "sent" && !letters(&o.text).is_empty() && holds(&v, &o.text)) { self.keep.mark(&o.client, "back"); }

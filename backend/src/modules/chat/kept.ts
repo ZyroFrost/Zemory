@@ -54,13 +54,13 @@ function modelId(name: string, all: Offered[]): string | undefined {
   return all.find((x) => x.name === name)?.id ?? (m ? `claude-${m[1].toLowerCase()}-${m[2]}${m[3] ? `-${m[3]}` : ""}` : /^claude-[\w.-]+$/.test(name) ? name : undefined);
 }
 
-/** What the session is opened again with: the pick, or what it answered with last when that is newer (changed at the terminal, or never picked here). */
+/** What the session is opened again with: the pick, or what it answered with last when that answer was asked for later (changed at the terminal, or never
+ *  picked here). One set while it works is followed by answers that still run with the one before (facts.ts). */
 export function runOf(session: string, by: { store?: Store; facts?: (s: string) => Record<string, unknown>; models?: Offered[] } = {}): Run {
   const picks = picksOf(session, by.store ?? mine), last = (by.facts ?? sessionFacts)(session), all = by.models ?? offered();
-  const answered = Date.parse(String(last.at ?? "")) || 0;
   const now = (what: "model" | "effort"): string => {
-    const p = picks[what], used = String(last[what] ?? "");
-    return p && (!p.set || p.at >= answered || !used) ? p.to : used;
+    const p = picks[what], used = String(last[what] ?? ""), asked = (last.asked as Record<string, number> | undefined)?.[what] || Date.parse(String(last.at ?? "")) || 0;
+    return p && (!p.set || p.at >= asked || !used) ? p.to : used;
   };
   const name = now("model"), effort = now("effort"), levels = all.find((m) => m.name === name)?.thinking;
   const model = modelId(name, all), mode = MODES[picks.mode?.to ?? ""];

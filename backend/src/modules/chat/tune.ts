@@ -1,6 +1,7 @@
 /**
- * plan/45 §4a - the model, the effort and the permission mode picked on the Chat page. `zemory-chat` sets them through Claude Code's own tables,
- * which open only while the session rests; what is picked while it works is kept here and set as soon as it can be, page open or not.
+ * plan/45 §4a - the model, the effort and the permission mode picked on the Chat page. `zemory-chat` sets them through Claude Code's own tables. Those of the
+ * model and the effort open while the session works too; what cannot be set at once (the mode of a session at work, a question on its screen, words left in
+ * its box) is kept here and set as soon as it can be, page open or not. How an effort reaches the turn that runs: effort-note.ts.
  */
 import { daemonLog } from "../../logging/daemon-log.js";
 import { again } from "./again.js";
@@ -14,7 +15,8 @@ const NOT_NOW = /^(working|asking|busy|draft|screen|late|gone|closed|runs)$/;
 /** The screen did not come along: tried again in the next rounds, told after TRIES. */
 const SLOW = /^(changed|table|lost|other)$/, TRIES = 3;
 
-interface Later { what: string; to: string; at: number; tries?: number; lacks?: boolean }
+/** `rests` = this session takes it only once its turn is over: the mode, or a Claude Code older than the tables that open at work. */
+interface Later { what: string; to: string; at: number; tries?: number; lacks?: boolean; rests?: boolean }
 interface Asks { chat: (path: string, body: Answer, ms: number) => Promise<Answer | null>; views: () => Promise<Answer[]>; keep: (session: string, what: string, pick: Pick | null) => void; again?: (session: string, to: string) => Promise<Answer> }
 const REAL: Asks = { chat: askChat, views, keep, again: (s, to) => again(s, to) };
 const later = new Map<string, Later[]>(), done = new Map<string, Record<string, { name: string; at: number }>>(), failed = new Map<string, { what: string; why: string }>();
@@ -54,12 +56,13 @@ export function takeUp(kept = waiting(Date.now() - KEEP_MS)): void {
 /** Through the table of the session; a model it does not have, by opening the session again with it. `lacks` = known by now: the table is not opened for it again. */
 async function put(session: string, x: Later, by: Asks): Promise<Answer | null> {
   const r = x.lacks ? null : await by.chat("/tune", { session, what: x.what, to: x.to }, SET_MS);
+  x.rests = r?.why === "working";
   if (!by.again || x.what !== "model" || !(x.lacks || r?.why === "none")) return r;
   x.lacks = true;
   return by.again(session, x.to);
 }
 
-/** Sets one thing. `later` = it is kept until the session is open and rests, with no words left in the terminal's box. */
+/** Sets one thing. `later` = it is kept until the session can take it: open, no question on its screen, no words left in the terminal's box, and for some at rest. */
 export async function tune(session: string, what: string, to: string, by: Asks = REAL): Promise<Answer | null> {
   const x: Later = { what, to, at: Date.now() }, r = await put(session, x, by);
   if (!r) return r;
@@ -74,7 +77,7 @@ export async function tune(session: string, what: string, to: string, by: Asks =
   return { ok: true, later: true, now: to };
 }
 
-/** One round over what is kept: set where the session rests, left where it does not, told where it cannot be. */
+/** One round over what is kept: set where the session can take it now, left where it cannot yet, told where it never will. */
 export async function settle(by: Asks = REAL): Promise<void> {
   if (at) return;
   at = true;
@@ -83,9 +86,8 @@ export async function settle(by: Asks = REAL): Promise<void> {
     for (const [session, list] of [...later]) {
       const v = seen.find((x) => x.session === session);
       for (const x of [...list]) {
-        const over = Date.now() - x.at > KEEP_MS;
-        if (!over && v?.state !== "idle") break;
-        if (over) { drop(session, x.what); continue; } // it stays kept: the session is opened again with it (kept.ts)
+        if (Date.now() - x.at > KEEP_MS) { drop(session, x.what); continue; } // it stays kept: the session is opened again with it (kept.ts)
+        if (v?.state !== "idle" && (v?.state !== "working" || x.rests)) break;
         const r = await put(session, x, by);
         if (!later.get(session)?.includes(x)) continue; // another pick came meanwhile
         if (!r || (r.ok !== true && NOT_NOW.test(String(r.why)))) break;

@@ -2,7 +2,7 @@
 //! when only its name is listed, not at all when no page is open. A hidden session stays open until the person closes it: one that slept after
 //! 15 minutes read as "the app closed my repos" (29/12). It is put to sleep when the app has been gone for that long, or when a line of the
 //! person waits for memory.
-use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::{ROOM_MB, Talk}, win};
+use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::{ROOM_MB, Talk}, tune::left, win};
 use serde_json::{Value, json};
 use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering::SeqCst}}, thread, time::{Duration, Instant}};
 
@@ -14,14 +14,17 @@ const LISTS: Duration = Duration::from_millis(500);
 /// `hand`: our own hand was in the box when `screen` was seen, so what stood there says nothing of the box now.
 struct Seat { live: Live, next: Instant, screen: Value, odd: Option<Instant>, asleep: bool, hand: bool }
 
-/// What the page gets of one session: the register's words and the screen's, in one piece.
-fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: bool) -> Value {
-    let state = if tuning { "idle" } else if !s["ask"].is_null() || !s["raw"].is_null() { "waiting" } else if s["busy"] == true || (s["box"].is_null() && l.status == "busy") { "working" } else { "idle" };
+/// What the page gets of one session: the register's words and the screen's, in one piece. `tuning` = our own hand has a table open there, over a session
+/// that works (true) or rests: the page is told what it did before, for the table says nothing of it.
+fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: Option<bool>) -> Value {
+    let asks = !s["ask"].is_null() || !s["raw"].is_null();
+    let works = tuning.unwrap_or(s["busy"] == true || (s["box"].is_null() && l.status == "busy"));
+    let (state, tuning) = (if asks && tuning.is_none() { "waiting" } else if works { "working" } else { "idle" }, tuning.is_some());
     json!({
         "session": l.session, "pid": l.pid, "repo": l.repo(), "cwd": l.cwd, "name": l.name, "state": state, "can": !s["box"].is_null(), "own": own, "shown": s["shown"], "since": l.since,
         "work": s["work"], "mode": s["mode"],
         "ask": if tuning { &Value::Null } else { &s["ask"] }, "raw": if tuning { &Value::Null } else { &s["raw"] }, // a table our own hand opened
-        "draft": if typing || s["more"].as_u64() > Some(0) { &Value::Null } else { &s["draft"] }, // our own hand is in the box, or it shows a part of a long text alone
+        "draft": if typing || s["more"].as_u64() > Some(0) || left(s) { &Value::Null } else { &s["draft"] }, // our own hand is or was in the box, or it shows a part of a long text alone
     })
 }
 
@@ -79,7 +82,7 @@ pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicU64>) {
                 seat.hand = typing || hand();
             }
             seat.live = l.clone();
-            let tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).contains(&l.pid);
+            let tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).get(&l.pid).copied();
             t.hub.view(&l.session, view(l, &seat.screen, ours, seat.hand || hand(), tuning));
             next = next.min(seat.next).min(now + if read { pace } else { Duration::from_secs(1) });
         }
@@ -110,6 +113,17 @@ pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicU64>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// 02/01: a model is set while the session works. Shown as at rest for that second, its turn read as over on the page.
+    #[test]
+    fn a_table_our_own_hand_opened_is_not_shown_and_the_session_goes_on_as_it_was() {
+        let l = Live { pid: 1, made: 0, session: "s".into(), cwd: "D:\\x".into(), name: String::new(), status: "busy".into(), since: 0, born: 0, cli: true, version: String::new() };
+        let told = |s: &Value, tuning: Option<bool>| { let v = view(&l, s, true, false, tuning); (v["state"].as_str().unwrap_or("").to_string(), v["ask"].is_null() && v["raw"].is_null()) };
+        let table = json!({ "box": false, "busy": false, "ask": { "id": "1" } });
+        assert_eq!([told(&table, Some(true)), told(&table, Some(false)), told(&table, None)], [("working".into(), true), ("idle".into(), true), ("waiting".into(), false)]);
+        assert_eq!([told(&json!({ "box": true, "busy": true }), None).0, told(&json!({ "box": true, "busy": false }), None).0], ["working", "idle"]);
+        let draft = |d: &str| view(&l, &json!({ "box": true, "busy": true, "draft": d }), true, false, None)["draft"].clone();
+        assert_eq!([draft("/effort"), draft("look at it")], [Value::Null, json!("look at it")], "a word our hand left is not the person's");
+    }
     #[test]
     fn a_start_again_of_the_app_puts_no_session_to_sleep() {
         const MIN: u64 = 60_000;
