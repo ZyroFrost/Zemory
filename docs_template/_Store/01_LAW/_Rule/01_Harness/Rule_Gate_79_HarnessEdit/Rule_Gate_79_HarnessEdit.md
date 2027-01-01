@@ -1,7 +1,7 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 23
+version: 24
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
@@ -97,7 +97,7 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   open these; `zemory gates off` does, for the day the review itself breaks, and runs only once the requester typed `tắt cổng` in
   that session. What the remote holds was read where it was made. The reader can be wrong: every review stands in the app with its
   reason, and can be taken out.
-- A hand-in (Do 7): the action door of this law stops the first `zemory gates submit` of a session once, with this law to read.
+- A hand-in (Do 7): the action door of this law holds `zemory gates submit` until this law was read whole since the last context compaction.
   The app refuses a quote nobody typed and names it, sends back unread a work whose branch or tests changed after the hand-in,
   looks up in Global Memory what the requester typed about each part that changes and puts it before the reader, and counts no
   round for a return the main branch caused. Whether a work carries one decision, and whether the words handed in decide every

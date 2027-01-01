@@ -66,7 +66,7 @@ export const GUARD_SRC_7 = `  // RULE HOOKS (policy.rule_hooks, plan/27 §3): ea
   // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
   // A failure of the latch itself lets the action through: a broken guard must not block blindly.
   let rfMsg = null;
-  try { rfMsg = require(path.join(HERE, "02-59_read-first.cjs")).readFirst({ ...payload, written: [...WROTE] }, ROOT, POLICY); } catch { rfMsg = null; }
+  try { rfMsg = require(path.join(HERE, "02-59_read-first.cjs")).readFirst({ ...payload, written: [...WROTE], away: [...AWAY], beside: besideWork, works: worksOf(tool, ti) }, ROOT, POLICY); } catch { rfMsg = null; }
   if (rfMsg) deny(rfMsg);
   process.exit(0);
 }

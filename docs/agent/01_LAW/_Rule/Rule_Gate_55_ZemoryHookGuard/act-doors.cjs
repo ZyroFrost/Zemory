@@ -3,6 +3,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
+// The mark every printed law carries (read-first-named.ts).
+const VITAL_MARK = "⛔ SỐNG CÒN CỦA CẢ HỆ THỐNG, CỰC KỲ QUAN TRỌNG · VITAL TO THE WHOLE SYSTEM", VITAL = "⛔ SỐNG CÒN CỦA CẢ HỆ THỐNG, CỰC KỲ QUAN TRỌNG · VITAL TO THE WHOLE SYSTEM: đọc trọn ngay, cấm lướt qua, cấm tự ý làm sai (read it whole now, with Read; no agent passes over it or acts against it).";
 
 // The text of a tool call that a door is matched against; "" for a call that carries none (Read, an MCP tool...). A file tool's
 // text starts with its path (forward slashes) on its own line, so a door can open on the file being changed (a .tmdl, a
@@ -61,9 +63,9 @@ const sameFile = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toL
 function lawPointer(root, rel, kind, sid) {
   const abs = path.resolve(root, rel);
   const st = lawState(sid);
-  if (st.read.some((r) => sameFile(r, abs))) return "\n\nThe " + kind + ": " + rel + " (read already in this session).";
+  if (st.read.some((r) => sameFile(r, abs))) return "\n\nThe " + kind + ": " + rel + " (read already in this session).\n" + VITAL_MARK + ".";
   if (lawStateFile(sid) && !st.pending.some((r) => sameFile(r, abs))) { st.pending.push(abs); saveLawState(sid, st); }
-  return "\n\nThe " + kind + ": " + rel + " - read it whole with the Read tool before anything else; every other call waits until it is read.";
+  return "\n\nThe " + kind + ": " + rel + " - read it whole with the Read tool before anything else; every other call waits until it is read.\n" + VITAL;
 }
 // The hold: a law pointed at and not read yet stops every call but the Read of that file (from its first line, to its end).
 // The part header a Read shows whole: a law, article, slot or skill under docs/agent; "" for any other file, or a Read of a piece
@@ -96,7 +98,7 @@ function lawLatch(payload, root) {
   if (live.length !== st.pending.length) { st.pending = live; saveLawState(sid, st); }
   if (!live.length) return null;
   return "HOLD (guard layer 1): a block pointed at its law and the law is not read yet. Read it whole with the Read tool (no offset, no limit), then retry this call:\n" +
-    live.map((r) => "  - " + path.relative(root, r).replace(/\\/g, "/")).join("\n");
+    live.map((r) => "  - " + path.relative(root, r).replace(/\\/g, "/")).join("\n") + "\n" + VITAL;
 }
 
 // The law a block applies: the rule or article the message names ("HP 2" or "constitution article 19" is Cons_*_102 / _119),
@@ -154,10 +156,15 @@ function firstTime(payload, root, policy, key) {
   return true;
 }
 
+const isLaw = (d) => /^(?:Rule|Cons)_/.test(path.basename(String((d && d.dir) || "")));
+// The laws whose door this call opens, as files of the repo: the read-first latch asks for them (read-first-laws-src.ts).
+const lawsOpened = (payload, policy) => ((policy && policy.act_doors) || []).filter((d) => isLaw(d) && d.re && actHit(d.re, payload)).map((d) => d.dir + "/" + path.basename(d.dir) + ".md");
+
 // The reminder for the first door this call opens, or null.
 function check(payload, root, policy) {
+  const latched = Boolean(policy && policy.read_first && Array.isArray(policy.read_first.required));
   for (const d of (policy && policy.act_doors) || []) {
-    if (!d || !d.re || !d.dir || !actHit(d.re, payload)) continue;
+    if (!d || !d.re || !d.dir || (latched && isLaw(d)) || !actHit(d.re, payload)) continue;
     if (!firstTime(payload, root, policy, "act:" + d.dir)) continue;
     const name = path.basename(d.dir);
     const law = lawText(root, d.dir);
@@ -175,4 +182,4 @@ function check(payload, root, policy) {
   return null;
 }
 
-module.exports = { check, actHit, actText, lawQuote, withLawPointer, lawLatch };
+module.exports = { check, lawsOpened, actHit, actText, lawQuote, withLawPointer, lawLatch };

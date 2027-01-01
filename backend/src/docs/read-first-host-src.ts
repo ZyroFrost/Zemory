@@ -1,11 +1,15 @@
+import { posix } from "node:path";
+
 // The part of the read-before-write latch (02-59) that asks which repo a written file belongs to (23/12). The doors on a path ("whoever writes
 // frontend/ reads the app's skill first") were asked only about Write / Edit of a file in the session's own repo. Measured since 08/12: seven
 // sessions of departments wrote 280 times into the pages of an app without its skill, and 135 of 198 shell writes of a repo's own pages came
 // before the skill was read. READ_FIRST_SOURCE joins this in after the ledger half: fs, path, norm and coverage of the joined source are in
 // scope. String.raw: DO NOT use backticks or dollar-brace inside the source below.
-export const READ_FIRST_HOST = String.raw`// Where a repo keeps the guard's policy.json, newest layout first (guard-gen.ts hooksDirOf).
-const POLICY_AT = ["docs/agent/01_LAW/_Rule/Rule_Gate_55_ZemoryHookGuard", "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst",
-  "docs/agent/01_LAW/_Rule/Rule_Gate_59_ReadFirst", "docs/hooks"];
+/** The file this latch is written to, beside guard.cjs. */
+export const READ_FIRST_FILE = "02-59_read-first.cjs";
+/** Where a repo keeps the guard and its policy.json, seen from its agent folder, newest layout first (guard-gen.ts hooksDirOf). */
+export const GUARD_AT = ["01_LAW/_Rule/Rule_Gate_55_ZemoryHookGuard", "01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst", "01_LAW/_Rule/Rule_Gate_59_ReadFirst", "../hooks"];
+export const READ_FIRST_HOST = `const POLICY_AT = ${JSON.stringify(GUARD_AT.map((at) => posix.join("docs/agent", at)))};` + String.raw`
 function policyOf(host) {
   for (const at of POLICY_AT) {
     try { return JSON.parse(fs.readFileSync(path.join(host, at, "policy.json"), "utf8")).read_first || null; } catch { /* not kept there */ }
@@ -42,12 +46,12 @@ function byRepo(files, root) {
   return { own, hosts };
 }
 // The doors on a path, and the structure, of every OTHER repo this call writes into, asked as a session of that repo is asked. null = nothing due.
-function hostVerdict(root, transcript, hosts, text, cmd, cwd) {
+function hostVerdict(root, transcript, hosts, text, cmd, cwd, more) {
   for (const [host, rels] of hosts) {
     const rf = policyOf(host);
     const triggers = ((rf && rf.triggers) || []).filter((t) => t && (t.when === "path_prefix" || t.when === "new_dir"));
     if (!triggers.length) continue;
-    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, cmd || "", text, root, cwd);
+    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, cmd || "", text, root, cwd, { ...more, laws: [] });
     if (msg) return msg;
   }
   return null;

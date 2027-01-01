@@ -38,7 +38,7 @@ import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
 import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
-import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder, withKeys } from "./door-remind.js";
+import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { endDoorReminder, lawLines, namesExactly, withKeys } from "./door-remind.js"; import { forgetReads } from "../docs/read-first-named.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { coreBack, readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
 import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js"; import { owedNotice } from "./mail-owed.js"; // Rule_Gate_89
@@ -241,16 +241,16 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   // agent finds that case in its own recent turns and the door learns it on HS in one step (plan/38 §9). Only the person's
   // own words: a message from another session quotes a miss that happened there, not in this session's turns.
   const peer = /^\s*<cross-session-message\b/i.test(prompt), complaint = !peer && promptMatches(COMPLAINT, prompt);
-  const late: string[] = [];
+  const late: string[] = [], laws: PromptGate[] = [];
   for (const g of gates) {
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
-    const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
-    if (fire && !peer && (g.part || once(g.kind))) out.push(g.part ? doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "") : g.text); // a law every time, a skill once a session; neither on another session's message (the doors learned the person's words, and the one reminder is for theirs)
+    const fire = g.part && said.has(g.part) ? said.get(g.part)! : (!g.part || namesExactly(g.part, said)) && promptMatches(g.re, prompt);
+    if (fire && !peer && (g.part || once(g.kind))) { if (g.part) laws.push(g); else out.push(g.text); } // a law every time, a skill once a session; neither on another session's message (the doors learned the person's words, and the one reminder is for theirs)
     if (fire && complaint && once(`learn-${g.kind}`)) late.push(g.part ?? g.kind);
   }
   // one line for every door that opened late, not one per door (30/11: nine lines on one long message)
   if (late.length) out.push(learnHint(late));
-  return out.join("\n");
+  return [...out, lawLines(laws, sidRaw, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "")].filter(Boolean).join("\n");
 }
 
 /** Words of a person pointing out that something was missed or done wrong. Matched by promptMatches, which also tries the
@@ -511,7 +511,7 @@ export function handleHook(event: HookEventName, given: any): string {
       }
       // A second net for the same job: for a host that does NOT fire `PreCompact`, this is the only place
       // that knows a compaction just happened ⇒ reopen the right to warn right here.
-      clearWarned(String(payload?.session_id ?? payload?.transcript_path ?? ""));
+      clearWarned(String(payload?.session_id ?? payload?.transcript_path ?? "")); forgetReads(String(payload?.session_id ?? "")); // a law read before it is read again when it is named
       const card = cwd ? recallCard(cwd) : "";
       const note =
         "[zemory] The context was just COMPACTED: the details before this point were summarised, but Global Memory " +

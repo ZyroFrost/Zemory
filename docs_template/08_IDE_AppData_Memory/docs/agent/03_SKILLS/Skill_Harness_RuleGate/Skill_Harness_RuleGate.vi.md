@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 
@@ -65,11 +65,14 @@ lang: vi
    (`Rule_Gate_73_GateEveryRule` bước 7: guard chặn một bước Do mới mà cổng không có ca chặn mới).
 4. **Phán đoán, lời nói** (hỏi khi chưa rõ · chưa xác minh · trình thiết kế) ⇒ không có lời gọi công cụ để móc: sàn của
    `Rule_Gate_73_GateEveryRule` vẫn giữ — ít nhất một `prompt` (Keys) theo những từ báo trước nó, hoặc `read` (đòi đọc skill) trong `gate.json`.
-   Chỉ luật không từ nào báo trước được mới ở `Core`, kèm `"core": "<vì sao>"` ghi rõ.
+   Từ khoá chỉ đem so với tin nhắn của người dùng, không bao giờ so với lời gọi của agent: một chữ có mặt trong nhiều lời gọi làm việc
+   khác. Chỉ luật không từ nào báo trước được mới ở `Core`, kèm `"core": "<vì sao>"` ghi rõ.
 5. **Phán đoán mà một hành động báo trước** (đặt giới hạn lên login · sửa file `.tmdl` · tạo bảng · ghi file vào HS) ⇒ cửa hành
    động cạnh từ khoá: `gate.json › prompt.act`, một mẫu dò nội dung lời gọi công cụ của chính agent — lệnh Bash hay PowerShell,
-   hoặc đường dẫn (dòng đầu) và nội dung của Write hay Edit, hoặc mẫu Grep/Glob. Lời gọi khớp đầu tiên của phiên bị dừng một lần
-   kèm đường dẫn tới phần đó để agent đọc; gọi lại đúng lệnh thì qua. Áp cho cả luật lẫn skill. Cửa này cần ca mẫu dạng lời gọi công cụ cả hai
+   hoặc đường dẫn (dòng đầu) và nội dung của Write hay Edit, hoặc mẫu Grep/Glob. Lời gọi khớp cửa của một luật và làm nhiều hơn là xem
+   thì bị giữ tới khi luật đó được đọc trọn kể từ lần nén ngữ cảnh gần nhất (`Rule_Gate_59_ReadFirst` Do 6); lời gọi đầu tiên khớp cửa
+   của một skill thì bị dừng một lần trong phiên kèm đường dẫn của skill, gọi lại đúng lệnh thì qua. Mẫu nêu chính việc làm, không nêu
+   một chữ nói về nó: mỗi lần khớp tốn một lần đọc. Cửa này cần ca mẫu dạng lời gọi công cụ cả hai
    chiều (`{"tool_name": "Edit", "tool_input": {"file_path": …, "new_string": …}}`).
 - Luật mà vi phạm là không đảo được (bí mật vào commit · ghi đường cấm · push chưa xin) ⇒ phải có chốt máy; chữ một mình
   không đủ.

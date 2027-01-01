@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { findProjectRoot, harnessPathsAt } from "../core/config.js";
 import { hooksDirOf } from "../docs/guard-gen.js";
 import { READ_FIRST_FILE } from "../docs/read-first-src.js";
+import { VITAL, VITAL_MARK } from "../docs/read-first-named.js";
 import { coreForCompaction, coreReinjectCap } from "../docs/rule-core.js";
 import { toLocalPath } from "../util/hostpath.js";
 
@@ -59,8 +60,8 @@ export function coreBack(here: string): string {
   if (again.length) {
     return "[zemory] The core laws of this repo (the laws no machine check holds and the constitution) are too long to be put back here. " +
       "Read each of these files again, whole, with Read before anything else: the read-first latch holds every other call until then " +
-      `(Rule_Gate_59_ReadFirst Do 4).\n${again.map((f) => `- ${f}`).join("\n")}`;
+      `(Rule_Gate_59_ReadFirst Do 4).\n${VITAL}\n${again.map((f) => `- ${f}`).join("\n")}`;
   }
   const core = coreForCompaction(harnessPathsAt(here).agent, coreReinjectCap(root));
-  return core ? `[zemory] The core laws of this repo (laws no machine check holds, word for word):\n${core}` : "";
+  return core ? `[zemory] The core laws of this repo (laws no machine check holds, word for word). ${VITAL_MARK}:\n${core}` : "";
 }

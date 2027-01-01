@@ -33,13 +33,8 @@ import { CONS_REPO_FILE, SHELF } from "./harness-names.js";
 import { consColumn } from "./cons-read.js";
 import { repoRole } from "./region-links.js";
 import { listDir } from "../util/list-dir.js";
-import { GUARD_SRC_1 } from "../modules/guard/guard-src-1.js";
-import { PRECOMMIT_SOURCE } from "./precommit-src.js"; import { GUARD_SRC_2 } from "../modules/guard/guard-src-2.js"; import { GUARD_SRC_13 } from "../modules/guard/guard-src-13.js";
-import { GUARD_SRC_3 } from "../modules/guard/guard-src-3.js";
-import { GUARD_SRC_4 } from "../modules/guard/guard-src-4.js";
-import { GUARD_SRC_5 } from "../modules/guard/guard-src-5.js";
-import { GUARD_SRC_6 } from "../modules/guard/guard-src-6.js";
-import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js"; import { GUARD_SRC_12 } from "../modules/guard/guard-src-12.js"; import { GUARD_SRC_14 } from "../modules/guard/guard-src-14.js"; import { GUARD_SRC_15 } from "../modules/guard/guard-src-15.js";
+import { PRECOMMIT_SOURCE } from "./precommit-src.js";
+import { GUARD_SOURCE } from "../modules/guard/guard-source.js";
 
 /**
  * Where the guard lives. File harness: `<agent>/../hooks`. Folder harness (plan/28 §0d · §0q): the folder of the read-first
@@ -359,11 +354,6 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       "the user has said so explicitly in the session.",
   };
 }
-
-// ── guard.cjs — embedded source (as db.ts embeds SQL). ONLY stdlib, runs anywhere node exists. ──
-// The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
-export const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_15 + GUARD_SRC_2 + GUARD_SRC_13 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
-
 
 /**
  * Generate the blockers into `<harness home>/hooks/` (next to agent-dir — same home as the tool's things).

@@ -77,7 +77,8 @@ function textRun(seg) {
 function filled(s, vars) {
   const os = require("node:os");
   let t = String(s).replace(/\$\(\s*mktemp\b[^)]*\)/g, os.tmpdir() + "/x").replace(/\$\(\s*cygpath(?:\s+-\w+)*\s+([^)]*)\)/g, "$1")
-    .replace(/^\$\(\s*(?:pwd|get-location)\s*\)|^\$\{?PWD\}?(?=[\\/]|$)/i, ".").replace(/^~(?=[\\/]|$)/, os.homedir());
+    .replace(/^\$\(\s*(?:pwd|get-location)\s*\)|^\$\{?PWD\}?(?=[\\/]|$)/i, ".").replace(/^~(?=[\\/]|$)/, os.homedir())
+    .replace(/\$?\(\s*(?:Resolve-Path|Convert-Path|Get-Item)\s+(?:-(?:Literal)?Path\s+)?([^()]+?)\s*\)(?:\.(?:Provider)?Path\b|\.FullName\b)?/gi, "$1"); // a path asked of the disk is that path
   for (let i = 0; i < 4 && /\bJoin-Path\b/i.test(t); i++) t = t.replace(/\(?\s*\bJoin-Path((?:\s+[^\s()]+)+)\s*\)?/i, (_, a) => a.trim().split(/\s+/).filter((x) => !/^-/.test(x)).join("/"));
   return t.replace(/\$\{?(?:(?:env|script|global|local):)?([A-Za-z_]\w*)\}?|%([A-Za-z_]\w*)%/g, (all, a, b) => {
     const n = a || b;

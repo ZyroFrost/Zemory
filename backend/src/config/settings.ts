@@ -193,7 +193,7 @@ export const EMBED_TOOLS_DEFAULT = ["Edit", "Write", "Bash", "PowerShell", "Arti
  *    layer). A disaster-restore copy; much larger. Maps to the "full" payload. */
 export type SyncLevel = "lean" | "full";
 
-const APP: Home = { scope: "app", copy: configPath };
+export const APP: Home = { scope: "app", copy: configPath };
 
 /** What the last `read()` gave, as text: `write()` sends only the keys its caller changed, so two processes setting two keys lose neither. */
 let base = new Map<string, string>();

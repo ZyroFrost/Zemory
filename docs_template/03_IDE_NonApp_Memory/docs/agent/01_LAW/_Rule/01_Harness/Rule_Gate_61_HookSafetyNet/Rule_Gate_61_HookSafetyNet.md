@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 38
-checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
+version: 39
+checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule, Rule_Gate_59_ReadFirst]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v38 #5b5503de81a0
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v39 #83916111ae0c
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -52,7 +52,7 @@ already given, in this session or in another one quoted verbatim (Do 6), or one 
    under another, UP to the session that commands it, in one message naming the exact item; that session answers from the
    requester's words it already holds and asks the requester only for that fact or decision.
 8. Every block names the file of the law it applies instead of printing it: read that file whole with Read before going on.
-   A law read once in the session is not read again.
+   A law read whole since the last context compaction is not read again (`Rule_Gate_59_ReadFirst` Do 6).
 9. A flag is made in a call of its own, and the main command runs only after that call returned; a flag made in the same call (`touch flag && cmd`) or beside it in parallel is refused.
 
 ## Example
@@ -76,14 +76,15 @@ already given, in this session or in another one quoted verbatim (Do 6), or one 
   line; a text that only names the tag (the summary after a compaction, a law) is none (Do 3, 6).
 - Guard (`act-doors.cjs`): a block of the guard, of a rule hook or of the reply door, a one-time reminder and the Stop hook
   name the law's file instead of printing it (Do 8). The guard then holds every call of the session except a Read of that
-  file from its first line to its end, and lets go once it is read; a law or skill read whole once, before or after a block named it, through its own file
-  under `docs/agent`, is not held again. A Read of a copy a host reads by default (`.claude/skills/<name>/SKILL.md`) is no
-  reading of it. No session id ⇒ the pointer alone.
+  file from its first line to its end, and lets go once it is read; a law or skill read whole since the last context compaction, before or
+  after a block named it, through its own file under `docs/agent`, is not held again. A Read of a copy a host reads by default
+  (`.claude/skills/<name>/SKILL.md`) is no reading of it. No session id ⇒ the pointer alone.
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
 - Do 1, 4, 5, 7; judgment: whether an action can be undone, what an approval covers, whether a block asks permission, and whether a word was already given, are read from the requester's words and the work.
 - Do 9; judgment: whether a flag was made in a call of its own, before the command it opens, is read from the order of the session's calls.
 
 ## Links
 - Related: `Rule_Gate_10_DestructiveOps` — actions that cannot be undone
+- Related: `Rule_Gate_59_ReadFirst` — a law named is read before the next change
 - Related: `Rule_Gate_79_HarnessEdit` — the flag for harness edits
 - Related: `Rule_Gate_82_MailGate` — the gate that was got around

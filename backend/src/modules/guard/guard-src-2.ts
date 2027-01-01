@@ -151,7 +151,9 @@ function dropTextOps(s) {
 
 // LAYOUT DOOR (layout-door.cjs, policy.layout): a write target outside the repo is judged against the disk standard
 // before the outside-the-repo flag is looked at, and no flag opens it - 01/12: a session flagged its own way into D:/Tools.
+const AWAY = new Set(); // the places outside the repo this call writes: the read-first latch asks for the structure over each (02-59_read-first.cjs)
 function layoutDeny(target) {
+  AWAY.add(String(target).replace(/^["']|["']$/g, ""));
   if (!POLICY.layout) return;
   let msg = null;
   try { msg = require(path.join(HERE, "layout-door.cjs")).check(String(target).replace(/^["']|["']$/g, ""), POLICY); } catch { msg = null; }

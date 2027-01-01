@@ -367,9 +367,14 @@
             "re": "^.+$",
             "flags": "i",
             "opt": false
-          },
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/ConfigVault_151_ConfigVault",
+        "segs": [
           {
-            "re": "^ · Workspace$",
+            "re": "^Workspace$",
             "flags": "i",
             "opt": false
           },
@@ -812,31 +817,6 @@
       {
         "folder": "_Slot/ConfigVault_151_ConfigVault",
         "segs": [
-          {
-            "re": "^_ConfigVault$",
-            "flags": "i",
-            "opt": false
-          },
-          {
-            "re": "^.+$",
-            "flags": "i",
-            "opt": false
-          },
-          {
-            "re": "^ · Workspace$",
-            "flags": "i",
-            "opt": false
-          },
-          {
-            "re": "^Company$",
-            "flags": "i",
-            "opt": false
-          },
-          {
-            "re": "^.+$",
-            "flags": "i",
-            "opt": false
-          },
           {
             "re": "^_ConfigVault$",
             "flags": "i",

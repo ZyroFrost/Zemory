@@ -223,7 +223,7 @@ import { buildTouchIndex, touchesFor } from "./memory/graph/graph-memory.js";
 import type { WorkspaceGraph } from "./memory/graph/graph-standard.js";
 import { edgeId } from "./memory/graph/graph.js";
 import { autostartStatus, desktopShortcutStatus, reconcileAutostart, reconcileShortcuts, setAutostart, setDesktopShortcut } from "./platform/autostart.js";
-import { schedulerChildRunning, startScheduler, stopScheduler, webLaneKey } from "./jobs/scheduler.js";
+import { schedulerChildRunning, startScheduler, stopScheduler, webLaneKey } from "./jobs/scheduler.js"; import { noteHsDir } from "./docs/hs-place.js";
 import { autoUpdateRepos } from "./jobs/repo-autoupdate.js";
 import { setEmbedLaneProbe, startSyncJob, stopSyncJob, syncJobRunning, syncJobStatus, SYNC_WATCHDOG_EMBED_MS } from "./jobs/syncjob.js";
 import { FastLane } from "./jobs/fastlane.js";
@@ -4807,7 +4807,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   reconcileAutostart(getAutostart());
   // a shortcut still pointing at a moved install's icon/launcher is rewritten; one PowerShell call, kept off the start path
   setTimeout(() => void reconcileShortcuts(), 5_000).unref();
-  startScheduler();
+  startScheduler(); noteHsDir();
   // FAST LANE (plan/24 §12, §13): a cheap poll every 2 s — offer this machine's new messages on the links and land received
   // blocks in a child process through the job slot. Off unless p2p is on and a machine is paired.
   const laneOn = (): boolean => getP2pEnabledSync() && getP2pPeers().length > 0;

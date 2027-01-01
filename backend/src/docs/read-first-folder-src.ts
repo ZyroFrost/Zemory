@@ -73,6 +73,7 @@ function placesOfCommand(root, cmd, cwd, away, vars = new Map()) {
     else if (name === "find") { const does = nameOf(after(/^-(?:exec|ok)(?:dir)?$/)); if (rest.includes("-delete") || /^rm$|^unlink$/.test(does)) drop(plain[0] || "."); else if (ACTS_ON.test(does)) out.add(""); }
     else if (name === "mktemp" && plain.length) add((after(/^-p$/) ? after(/^-p$/) + "/" : "") + plain[plain.length - 1]);
     else if (name === "dd") add((rest.find((x) => /^of=/.test(x)) || "").slice(3), true);
+    else if (/^(?:sed|gsed|perl)$/.test(name) && rest.some((x) => /^-\w*i|^--in-place/.test(x))) plain.slice(1).forEach((p) => add(p, true)); // in place: counts outside the repo, where nobody hands the files in
     else if (name === "mklink" || (name === "ln" && plain.length > 1)) add(name === "ln" ? plain[1] : plain.find((x) => !/^\/[djh]$/i.test(x)));
     else if (name === "git") ofGit(w);
     else if (/^(?:mv|move|move-item|mi|ren|rename|rename-item|rni)$/.test(name)) moved(plain, after(/^-(?:destination|newname)$/i), /^ren|^rni/.test(name));
@@ -87,7 +88,10 @@ function placesOfCommand(root, cmd, cwd, away, vars = new Map()) {
     else if (name === "zip" || name === "compress-archive") add(after(/^-destinationpath$/i) || plain[name === "zip" ? 0 : 1]);
     else if (name === "cargo" && /^(?:new|init)$/.test(plain[0] || "")) add(plain[1]);
     else if (/^(?:python3?|py|uv)$/.test(name) && (after(/^-m$/) === "venv" || (name === "uv" && plain[0] === "venv"))) add(plain[plain.length - 1] === "venv" ? ".venv" : plain[plain.length - 1]);
-    else if (/^\[[\w.]+\]::/.test(w[0])) for (const c of raw.matchAll(/\]::(\w+)\s*\(\s*["']?([^"',)]+)/g)) if (/^delete/i.test(c[1])) drop(c[2]); else if (/^(?:createdirectory|write|append)/i.test(c[1])) add(c[2]);
+    // what a repo's own environment takes in: its packages lie in a folder of the repo
+    else if (/^(?:npm|pnpm|yarn|bun)$/.test(name) && /^(?:i|install|ci|add|rm|remove|uninstall|up|update|upgrade)$/.test(plain[0] || "") && !rest.some((x) => /^(?:-g|--global|--prefix)$/.test(x))) put(placeOf(root, base, "node_modules", away));
+    else if ((name === "uv" && (/^(?:add|sync|remove)$/.test(plain[0] || "") || (plain[0] === "pip" && !rest.includes("--system")))) || (/^(?:pip[\d.]*|python[\d.]*|py)$/.test(name) && IN_VENV.test(cmd) && rest.some((x) => /^(?:install|uninstall)$/.test(x)))) put(placeOf(root, base, ".venv", away));
+    else if (/^\[[\w.]+\]::/.test(w[0])) for (const c of filled(raw, vars).matchAll(/\]::(\w+)\s*\(\s*["']?([^"',)]+)/g)) if (/^delete/i.test(c[1])) drop(c[2]); else if (/^(?:createdirectory|write|append)/i.test(c[1])) add(c[2]);
   }
   return [...out];
 
@@ -148,16 +152,17 @@ function slotsOf(root, indexRel) {
   try { text = fs.readFileSync(path.join(root, indexRel), "utf8"); } catch { return out; }
   for (const l of text.split("\n")) {
     const r = /^\|\s*\[\x60(\w+)\x60\]\(([^)]+)\)\s*\|\s*([^|]*)\|/.exec(l);
-    if (r) for (const p of r[3].matchAll(/\x60([^\x60]+)\x60/g)) out.push({ file: path.posix.join(path.posix.dirname(indexRel), r[2]), parts: p[1].replace(/\/+$/, "").split("/").filter(Boolean) });
+    if (r) for (const p of r[3].matchAll(/\x60([^\x60]+)\x60/g)) out.push({ file: path.posix.join(path.posix.dirname(indexRel), r[2]), parts: p[1].replace(/[\\\/\s]+$/, "").split("/").filter(Boolean) });
   }
   return out;
 }
-// The slot that holds a place: the one with the longest path; "<case>" stands for any one name; none => the slot of the root (".").
-function slotFor(slots, place) {
-  const f = place.toLowerCase().split("/");
-  let best = null;
-  for (const s of slots) if (s.parts.length <= f.length && s.parts.every((p, i) => /^<.*>$/.test(p) || p.toLowerCase() === f[i]) && (!best || s.parts.length > best.parts.length)) best = s;
-  return best || slots.find((s) => s.parts.join("/") === ".") || null;
+// The slots that hold a place: those with the longest path over it, both when two share one; "<case>" stands for any one name, "*" for any part of a name;
+// none => the slot of the root (".").
+function slotsFor(slots, place) {
+  const f = place.toLowerCase().split("/"), word = (p) => new RegExp("^" + p.toLowerCase().split("*").map((x) => x.replace(/[.+?^()|[\]\\{}]/g, "\\$&")).join(".*") + "$");
+  const over = slots.filter((s) => s.parts.length <= f.length && s.parts.every((p, i) => /^<.*>$/.test(p) || p.toLowerCase() === f[i] || (p.includes("*") && word(p).test(f[i]))));
+  const top = Math.max(0, ...over.map((s) => s.parts.length));
+  return top ? over.filter((s) => s.parts.length === top) : slots.filter((s) => s.parts.join("/") === ".");
 }
 // The first folder of every path a repo has or its index names: what a path in code must begin with to be a place of the repo.
 function topsOf(root, slots) {
@@ -166,11 +171,13 @@ function topsOf(root, slots) {
   return t;
 }
 
-// Every place this call touches, null when there is none. targets = the files it writes, text = what it writes into them.
-function placesIn(root, targets, cmd, text, cwd, slots, away) {
-  const out = [], tops = topsOf(root, slots || []), there = (p) => fs.existsSync(path.join(root, p));
+// Every place this call touches, null when there is none. targets = the files it writes, text = what it writes into them, works = it changes something: a file
+// that stands counts then too, but for a document that only gets new words (the ledger, a plan, a report's text), unless that document is a part of the harness.
+const DOCUMENT = /\.(?:md|mdx|txt|rst)$/i, PART_OF_HARNESS = /(?:^|\/)(?:01_LAW|02_STRUCTURE|03_SKILLS)\/|(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i;
+function placesIn(root, targets, cmd, text, cwd, slots, away, works) {
+  const out = [], tops = topsOf(root, slots || []), there = (p) => fs.existsSync(path.join(root, p)), changed = (t) => works && there(t) && (!DOCUMENT.test(t) || PART_OF_HARNESS.test(t));
   // a file that is not there yet is made; the files of a command were read off its code too, where any text with a slash looks like a path
-  for (const t of targets.map((x) => x.replace(/\/+$/, ""))) if (t && !there(t) && (!cmd || (t.includes("/") && tops.has(t.split("/")[0].toLowerCase())))) out.push(t);
+  for (const t of targets.map((x) => x.replace(/\/+$/, ""))) if (t && (changed(t) || (!there(t) && (!cmd || (t.includes("/") && tops.has(t.split("/")[0].toLowerCase())))))) out.push(t);
   if (cmd) {
     const { bare, runs } = bodiesOf(cmd), inner = [];
     for (const c of inlineCode(bare)) { const m = /^(?:\S*[\\/])?(bash|sh|pwsh|powershell)(?:\.exe)?\b[\s\S]*?\s(?:-c|-Command)\s+(["']?)([\s\S]*)\2$/i.exec(c.trim()); if (m) inner.push(m[3]); }
@@ -183,7 +190,7 @@ function placesIn(root, targets, cmd, text, cwd, slots, away) {
   if (code.length) {
     const had = new Set(code.flatMap((t) => placesInCode(plainText(path.join(root, t)), tops))), acts = MAKES.test(text) || DROPS.test(text);
     // new code is asked for a place the repo does not have; code that makes or deletes, for every one that is no slot of its own
-    const own = (p) => { const s = slotFor(slots || [], p); return Boolean(s) && s.parts.length === p.split("/").length; };
+    const own = (p) => { const [s] = slotsFor(slots || [], p); return Boolean(s) && s.parts.length === p.split("/").length; };
     out.push(...placesInCode(text, tops).filter((p) => !had.has(p) && (!there(p) || (acts && !own(p)))));
   }
   // the path of a checkout that stands inside the repo counts from the checkout; the flags of the guard are no part of the structure
@@ -201,16 +208,16 @@ function placesElsewhere(root, cmd, cwd) {
   try { placesIn(root, [], cmd, "", cwd, [], away); } catch { /* nothing read off it */ }
   return away;
 }
-// What the structure door asks for: the index, and the slot of every place it can read. A repo whose index has a slot for checkouts is asked
-// for that one at every "git worktree add", wherever the command puts it.
-function structureDue(index, root, targets, cmd, text, cwd) {
-  const slots = slotsOf(root, index), home = slots.find((x) => x.parts[x.parts.length - 1] === "worktrees");
-  const places = (placesIn(root, targets, cmd, text, cwd, slots) || []).filter((p) => p !== CHECKOUT || home);
+// What the structure door asks for: the index, and the slot of every place it can read, which the agent finds and names itself (read-first-proof-src.ts). A
+// repo whose index has a slot for checkouts is asked for that one at every "git worktree add", wherever the command puts it.
+function structureDue(index, root, targets, cmd, text, cwd, ask) {
+  const slots = slotsOf(root, index).filter((s) => fs.existsSync(path.join(root, s.file))), files = new Map(slots.map((s) => [slotName(s.file), s.file]));
+  const home = slots.filter((x) => x.parts[x.parts.length - 1] === "worktrees"), names = (list) => [...new Set(list.map((s) => slotName(s.file)))];
+  const places = (placesIn(root, targets, cmd, text, cwd, slots, null, ask.works) || []).filter((p) => p !== CHECKOUT || home.length);
   if (!places.length) return [];
-  const due = new Map([[index, ""]]);
-  for (const p of places) {
-    const s = p === CHECKOUT ? home : p ? slotFor(slots, p) : null;
-    if (s && !due.has(s.file) && fs.existsSync(path.join(root, s.file))) due.set(s.file, p === CHECKOUT ? "a checkout" : p);
-  }
-  return [...due].map(([file, place]) => ({ copies: [file], skill: null, why: place ? " - the slot that holds " + place : " - this call makes, moves, deletes or names: " + (places.filter((p) => p && p !== CHECKOUT).slice(0, 3).join(", ") || "a path it does not say") }));
+  const said = places.filter((p) => p && p !== CHECKOUT);
+  const held = said.map((place) => ({ place, slots: names(slotsFor(slots, place)) })).concat(places.includes(CHECKOUT) ? [{ place: "<the folder of this checkout>", slots: names(home) }] : []);
+  const slotsAt = (p) => { const r = placeOf(root, root, p); return r ? names(slotsFor(slots, r.rel)) : []; };
+  return [{ copies: [index], skill: null, why: " - this call makes, moves, changes, deletes or names: " + (said.slice(0, 3).join(", ") || "a path it does not say") }]
+    .concat(asksFor(held.filter((h) => h.slots.length), ask, slotsAt, (s) => files.get(s), { index }));
 }`;

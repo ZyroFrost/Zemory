@@ -108,6 +108,11 @@ function managers(org: string): RuleFinding[] {
   return mine.length > 1 ? [block("manager-count", org, `one workspace manager per organisation; this one has ${mine.length}: ${mine.join(" · ")} (WorkspaceManager_171)`)] : [];
 }
 
+/** The places a slot's header names. One with two ("_ConfigVault/<tool>/ · Workspace/Company/<Org>/_ConfigVault/<tool>/") stands at each of them, and each
+ *  is read on its own; asked from an organisation's folder, the one inside an organisation begins there. */
+export const slotPlaces = (path: string, kind: string): string[] =>
+  [...new Set(path.split(" · ").map((p) => (kind === "company" ? p.trim().replace(/^Workspace\/Company\/[^/]+\//, "") : p.trim())))];
+
 /** The rule checks of one level of the layout. */
 export function layoutRuleFindings(root: string, kind: string): RuleFinding[] {
   if (kind === "company") return [...glossary(root), ...templates(root), ...secrets(root, kind), ...managers(root)];

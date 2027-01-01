@@ -106,9 +106,9 @@ async function memoryGuardHere() {
   process.stdin.setEncoding("utf8");
   for await (const c of process.stdin) raw += c;
   try {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const mod = await import(pathToFileURL(join(here, "..", "..", "dist", "memory", "memory-guard.js")).href);
-    const why = mod.memoryGuard(JSON.parse(raw.replace(BOM, "") || "{}"));
+    const built = (f) => import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "dist", f)).href), call = JSON.parse(raw.replace(BOM, "") || "{}");
+    // the same two questions as the native `zemory hook memory-guard`: the agent's own memory folder, and the structure first where no guard of a repo asks
+    const why = (await built("memory/memory-guard.js")).memoryGuard(call) ?? (await (await built("docs/read-first-machine.js")).machineHold(call));
     if (!why) return;
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }));
     process.stderr.write(why + "\n");

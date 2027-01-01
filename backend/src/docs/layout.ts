@@ -6,7 +6,7 @@
 import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { join, parse } from "node:path";
 import { SHELF } from "./harness-names.js";
-import { softwareFindings } from "./layout-software.js"; import { layoutRuleFindings, unmatchedStudy, type RuleCheck } from "./layout-rules.js";
+import { softwareFindings } from "./layout-software.js"; import { layoutRuleFindings, slotPlaces, unmatchedStudy, type RuleCheck } from "./layout-rules.js";
 import { listParts, listStructures, STORE_DIR, structureSlotNames, type Part } from "./store.js";
 
 export type LayoutKind = "drive" | "workspace" | "company";
@@ -85,7 +85,7 @@ export function layoutSlots(kind: LayoutKind, storeDir = STORE_DIR): LayoutSlot[
     .filter((p): p is Part => Boolean(p) && typeof p?.meta.path === "string");
   const known = new Map<string, string[]>();
   for (const p of parts) if (Array.isArray(p.meta.values)) known.set(lastToken(String(p.meta.path)), p.meta.values);
-  return parts.map((p) => ({ folder: p.folder, path: String(p.meta.path), segments: slotSegments(String(p.meta.path), p.meta, known) }));
+  return parts.flatMap((p) => slotPlaces(String(p.meta.path), kind).map((path) => ({ folder: p.folder, path, segments: slotSegments(path, p.meta, known) })));
 }
 
 const isRepo = (dir: string): boolean => existsSync(join(dir, ".git")) || existsSync(join(dir, "docs", ".harness.json"));

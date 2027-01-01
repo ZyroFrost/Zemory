@@ -1,9 +1,9 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 26
+version: 27
 type: process
-checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
+checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree, Rule_Gate_59_ReadFirst]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
 ---
 
@@ -73,11 +73,14 @@ description: Write a new rule, constitution frame or skill for a harness, place 
    (`Rule_Gate_73_GateEveryRule` Do 7: the guard blocks a new Do step whose gate has no new blocking case).
 4. **Judgment, words** (ask when unclear · not verified · propose a design) ⇒ no tool call to hook: still, the floor of
    `Rule_Gate_73_GateEveryRule` holds — at least a `prompt` (Keys) on the words that announce it, or `read` (require a skill) in `gate.json`.
-   Only a law no word can announce stays `Core`, with a written `"core": "<why>"`.
+   The keywords are held against the person's message alone, never against a call of the agent: a word stands in many calls that
+   do other work. Only a law no word can announce stays `Core`, with a written `"core": "<why>"`.
 5. **Judgment that an action announces** (a limit set on a login · a `.tmdl` edited · a table created · a file written into HS) ⇒
    an action door beside the keywords: `gate.json › prompt.act`, a pattern over the text of the agent's own tool call — the
-   command of Bash or PowerShell, or the path (first line) and the content of a Write or Edit, or a Grep/Glob pattern. The first
-   matching call of a session is stopped once with the path of the part, which the agent reads; the same call retried passes. A law or a skill alike. It
+   command of Bash or PowerShell, or the path (first line) and the content of a Write or Edit, or a Grep/Glob pattern. A call that
+   matches the door of a law and does more than look is held until the law was read whole since the last context compaction
+   (`Rule_Gate_59_ReadFirst` Do 6); the first one that matches the door of a skill is stopped once in a session with its path, and
+   the same call retried passes. The pattern names the act itself, not a word about it: every match costs a reading. It
    needs its own tool-call examples both ways (`{"tool_name": "Edit", "tool_input": {"file_path": …, "new_string": …}}`).
 - A law whose breach cannot be undone (a secret in a commit · a write to a protected path · a push not asked for) ⇒ must have a machine check; text alone
   is not enough.

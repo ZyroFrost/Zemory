@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 23
+version: 24
 kind: judgment
 code: 02_Work
 ---
@@ -62,8 +62,8 @@ for needs a proposal that answers three questions.
 - Keyword reminder: a request that says "only", "don't", "nobody asked" shows this law, and so do the words that set a limit
   (`statement_timeout`, `lock_timeout`, an idle timeout, `CONNECTION LIMIT`, a time limit) and the words for optimising or
   performance; the rest is judgment.
-- Action reminder (`gate.json › prompt.act`): the agent's own tool call that sets such a limit is stopped once per session
-  with this law; the same call retried passes. Caught: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
+- Action door (`gate.json › prompt.act`): the agent's own tool call that sets such a limit is blocked until this law was read whole since
+  the last context compaction (`Rule_Gate_59_ReadFirst` Do 6). Caught: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   followed by `SET statement_timeout` or another time limit, `CONNECTION LIMIT`, a scheduled task's `-ExecutionTimeLimit`,
   in a shell command, a heredoc or a file being written. A `SET` on the agent's own one-off query is not caught (Do 4).
 - Do 1, 2, 5, 6, 7; judgment: what lies outside the request, what width it has, what was asked to be cut and whether the verb was verify, are read from the person's words.

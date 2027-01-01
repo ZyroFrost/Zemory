@@ -6,6 +6,13 @@ import { join, relative } from "node:path";
 const hooks = (): Promise<typeof import("../memory/capture-hook.js")> => import("../memory/capture-hook.js");
 import { readStdin } from "./_shared.js";
 
+/** Blocks the call on both channels: without Git the host drops the exit code, the JSON decision still blocks (plan/28 §0m). */
+function denyCall(why: string): void {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }));
+  process.stderr.write(why + "\n");
+  process.exitCode = 2;
+}
+
 export async function cmdHook(args: string[]): Promise<void> {
   const sub = args[0];
   if (sub === "install") {
@@ -98,14 +105,7 @@ export async function cmdHook(args: string[]): Promise<void> {
     }
     const { judgeSendChannel } = await import("../memory/send-guard.js");
     const why = judgeSendChannel(payload.tool_input?.to);
-    if (why) {
-      // Both channels: without Git the host drops the exit code, the JSON decision still blocks (plan/28 §0m).
-      process.stdout.write(
-        JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }),
-      );
-      process.stderr.write(why + "\n");
-      process.exitCode = 2;
-    }
+    if (why) denyCall(why);
     return;
   }
   if (sub === "permission") {
@@ -144,26 +144,17 @@ export async function cmdHook(args: string[]): Promise<void> {
     return;
   }
   if (sub === "memory-guard") {
-    // PreToolUse on every writing tool (Rule_Gate_94, plan/39 §3): no write into the agent's own memory folder
-    let payload: unknown = {};
+    // PreToolUse on every writing tool of every session: no write into the agent's own memory folder (Rule_Gate_94, plan/39 §3), and the structure first where
+    // no guard of a repo asks for it (Rule_Gate_59 Do 7)
+    let payload: object = {};
     try {
       payload = JSON.parse((await readStdin()).replace(new RegExp("^" + String.fromCharCode(0xfeff)), "") || "{}");
     } catch {
       // unreadable payload => let it through (fail-open)
     }
     const { memoryGuard } = await import("../memory/memory-guard.js");
-    const why = memoryGuard(payload);
-    if (why) {
-      process.stdout.write(
-        JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }),
-      );
-      process.stderr.write(why + "\n");
-      process.exitCode = 2;
-      return;
-    }
-    // layer B of the door reminders (door-remind.ts): the doors the agent's fresh text or this call opens, one line each
-    const said = await (await import("../memory/door-remind.js")).callReminders(payload);
-    if (said) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: said } }));
+    const why = memoryGuard(payload) ?? (await (await import("../docs/read-first-machine.js")).machineHold(payload));
+    if (why) denyCall(why);
     return;
   }
   if (sub === "mail-wake") {

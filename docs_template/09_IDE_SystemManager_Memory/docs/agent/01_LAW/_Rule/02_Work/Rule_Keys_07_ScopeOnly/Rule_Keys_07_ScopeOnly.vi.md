@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Keys_07_ScopeOnly — Làm đúng việc được giao
@@ -53,8 +53,8 @@ xuất kèm câu trả lời cho ba câu hỏi.
 - Nhắc theo từ khoá: lời yêu cầu có "chỉ", "đừng", "ai kêu" thì hiện luật này, và các từ đặt giới hạn cũng vậy
   (`statement_timeout`, `lock_timeout`, giới hạn chờ rỗi, `CONNECTION LIMIT`, giới hạn thời gian), cả các từ nói về tối ưu hay
   hiệu năng; phần còn lại là phán đoán.
-- Nhắc theo hành động (`gate.json › prompt.act`): lời gọi công cụ của chính agent đặt một giới hạn như vậy bị dừng một lần mỗi
-  phiên kèm luật này; gọi lại đúng lệnh đó thì qua. Bị bắt: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
+- Cửa hành động (`gate.json › prompt.act`): lời gọi công cụ của chính agent đặt một giới hạn như vậy bị chặn tới khi luật này được đọc trọn
+  kể từ lần nén ngữ cảnh gần nhất (`Rule_Gate_59_ReadFirst` Do 6). Bị bắt: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   đi kèm `SET statement_timeout` hay một giới hạn thời gian khác, `CONNECTION LIMIT`, `-ExecutionTimeLimit` của task chạy theo
   lịch, trong lệnh shell, heredoc hay file đang ghi. Lệnh `SET` cho một câu truy vấn lẻ của chính agent không bị bắt (Do 4).
 - Do 1, 2, 5, 6, 7; judgment: cái gì nằm ngoài yêu cầu, yêu cầu rộng tới đâu, cái gì được bảo cắt và động từ có phải là xác minh không, đọc từ lời người dùng.

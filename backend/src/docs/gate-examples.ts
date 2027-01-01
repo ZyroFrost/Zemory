@@ -11,7 +11,7 @@ import { listParts, SHELVES, slotGateFailures, STORE_DIR, type Part } from "./st
 import { promptMatches, SHELF } from "./harness-names.js";
 import { READ_FIRST_SOURCE } from "./read-first-src.js";
 import { ACT_DOOR_SOURCE } from "./act-door-src.js";
-import { GUARD_SOURCE } from "./guard-gen.js";
+import { works } from "./read-first-works.js";
 import { quotesOf } from "../modules/rule-hooks/quotes.js";
 
 interface Example {
@@ -24,6 +24,8 @@ interface Example {
   tool_input?: Record<string, unknown>;
   /** a hook that reads the session transcript: its records, one JSON object each (written as the payload's transcript_path) */
   transcript?: unknown[];
+  /** with `"gate": "read-first"`: the files of the laws a reminder named to the session of `transcript`, where `<root>` stands for the folder of the example */
+  named?: string[];
   /** with `transcript`: the letters the person wrote to that session on the Chat page or their phone (person-letter.ts) */
   letters?: Array<{ at: string; body: string }>;
   /** prompt gates: the words of the request */
@@ -37,6 +39,7 @@ interface Example {
 }
 
 interface Gate {
+  gate?: string;
   hook?: string | string[];
   /** the hooks of this law the pre-commit latch asks again about every staged source file (precommit-src.ts) */
   commit?: string | string[];
@@ -50,14 +53,25 @@ interface Gate {
 // The read-first latch's own trigger test, loaded from the generated source: a second copy of that logic here drifted the
 // day the latch learned that a file merely named in a command is not run (2026-10-17). The example's script body is written
 // where the command runs it, in a temp folder, so the latch reads it exactly as it would in a repo.
-type TriggerHit = (tr: unknown, root: string, targets: string[], cmd: string, text?: string) => boolean;
-let latchTriggerHit: TriggerHit | null = null;
-function readTriggerFires(t: { when: string; prefix?: string; re?: string }, ex: Example): boolean {
-  if (!latchTriggerHit) {
-    const mod = { exports: {} as { triggerHit?: TriggerHit } };
+type Latch = {
+  triggerHit?: (tr: unknown, root: string, targets: string[], cmd: string, text?: string) => boolean;
+  readFirst?: (payload: unknown, root: string, policy: unknown) => string | null;
+};
+let loadedLatch: Latch | null = null;
+function latch(): Latch {
+  if (!loadedLatch) {
+    const mod = { exports: {} as Latch };
     new Function("module", "exports", "require", "__dirname", READ_FIRST_SOURCE)(mod, mod.exports, createRequire(import.meta.url), tmpdir());
-    latchTriggerHit = mod.exports.triggerHit ?? (() => false);
+    loadedLatch = mod.exports;
   }
+  return loadedLatch;
+}
+/** The latch on the laws and the structure a change needs (read-first-laws-src.ts, read-first-proof-src.ts), for a law it holds: the lists every session has to
+ *  read are left out. */
+const latchHolds = (root: string, ex: Example, tool_input: unknown, transcript_path: string): boolean => Boolean(latch().readFirst?.(
+  { tool_name: ex.tool_name, tool_input, session_id: "gate-example", transcript_path, cwd: root, named: ex.named ?? [], works: works(String(ex.tool_name ?? ""), ex.tool_input ?? {}) },
+  root, { hooks_dir: "docs/agent/01_LAW/_Rule/Rule_Gate_55_ZemoryHookGuard", read_first: { required: [], triggers: [{ when: "new_dir", read: "docs/agent/02_STRUCTURE/INDEX.md" }] } }));
+function readTriggerFires(t: { when: string; prefix?: string; re?: string }, ex: Example): boolean {
   const root = mkdtempSync(join(tmpdir(), "zemory-door-"));
   try {
     const cmd = ex.command ?? "";
@@ -66,7 +80,7 @@ function readTriggerFires(t: { when: string; prefix?: string; re?: string }, ex:
       if (run) { const p = join(root, run[1]); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, ex.script); }
     }
     for (const [rel, body] of Object.entries(ex.files ?? {})) { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); }
-    return latchTriggerHit(t, root, ex.path ? [ex.path] : [], cmd, ex.adds);
+    return latch().triggerHit?.(t, root, ex.path ? [ex.path] : [], cmd, ex.adds) ?? false;
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -82,21 +96,6 @@ function actFires(re: string, ex: Example): boolean {
     actDoorHit = mod.exports.actHit ?? (() => false);
   }
   return actDoorHit(re, { tool_name: ex.tool_name, tool_input: ex.tool_input ?? {} });
-}
-// What the guard calls work (guard-src-15.ts), for a hook that asks it: the text of the guard, with its last step, which starts it, left out.
-type Works = (tool: string, input: Record<string, unknown>) => boolean;
-let guardWorks: Works | null = null;
-function works(tool: string, input: Record<string, unknown>): boolean {
-  if (!guardWorks) {
-    const dir = mkdtempSync(join(tmpdir(), "_scratch_guard-")), mod = { exports: {} as { works?: Works } };
-    const [before, after] = GUARD_SOURCE.replace(/^#!.*/, "").split("\nmain();\n");
-    try {
-      writeFileSync(join(dir, "policy.json"), JSON.stringify({ hooks_dir: "hooks" })); // the guard reads its policy while it loads
-      new Function("module", "exports", "require", "__dirname", `${before}\nexports.works = worksOf;\n${after}`)(mod, mod.exports, createRequire(import.meta.url), dir);
-    } finally { rmSync(dir, { recursive: true, force: true }); }
-    guardWorks = mod.exports.works ?? (() => false);
-  }
-  return guardWorks(tool, input);
 }
 /** An example shaped as a tool call (tool_name + tool_input), the shape an action door judges. */
 const isCall = (ex: Example): boolean => typeof ex.tool_name === "string" && ex.tool_input !== undefined;
@@ -148,12 +147,13 @@ function blocks(part: Part, gate: Gate, ex: Example): boolean {
       // a rule that took in another carries one hook per check; the call is blocked when any of them blocks
       const input = { ...(ex.tool_input ?? {}) };
       if (typeof input.file_path === "string") input.file_path = join(root, input.file_path);
+      const transcript_path = ex.transcript ? join(root, "transcript.jsonl") : undefined;
+      if (transcript_path) writeFileSync(transcript_path, (ex.transcript ?? []).map((r) => JSON.stringify(r).split("<root>").join(root.replace(/\\/g, "/"))).join("\n") + "\n");
+      if (gate.gate === "read-first" && transcript_path && latchHolds(root, ex, input, transcript_path)) return true;
       return (Array.isArray(gate.hook) ? gate.hook : [gate.hook]).some((h) => {
         const file = join(part.dir, h);
         delete requireHere.cache[requireHere.resolve(file)];
         const mod = requireHere(file) as { check: (p: unknown, r: string, pol: unknown, own: unknown) => unknown };
-        const transcript_path = ex.transcript ? join(root, "transcript.jsonl") : undefined;
-        if (transcript_path) writeFileSync(transcript_path, (ex.transcript ?? []).map((r) => JSON.stringify(r)).join("\n") + "\n");
         return Boolean(mod.check({ tool_name: ex.tool_name, tool_input: input, session_id: "gate-example", transcript_path }, root, ex.policy ?? {}, { lettersOf: () => ex.letters ?? [], works }));
       });
     }

@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -45,6 +45,9 @@ lang: vi
 - Nén context không bắt đọc lại sổ việc hay spec. Lõi và hiến pháp (policy `read_first.core`) trở lại qua hook `SessionStart`, nguyên văn, khi các file đó cộng lại không quá `read_first.core_fit` byte (7.000): Claude Code chuyển tiếp 10.000 ký tự đầu ra của một hook, dài hơn thì lưu ra file và chỉ hiện 2.000 ký tự đầu. Lõi dài hơn ⇒ hook liệt kê các file đó thay cho nội dung, và chốt chỉ tính chúng kể từ lần nén cuối (bản ghi `compact_boundary` của transcript): mọi lời gọi trừ Read bị giữ tới khi đọc lại xong. Skill được tính cùng cách: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại.
 - Chưa đọc xong danh sách bắt buộc thì mọi lời gọi trừ Read bị giữ, cả lệnh chỉ xem (`cat` · `git status` · `zemory memory …` · `peers`), và cả lúc kết thúc lượt: `zemory hook stop` gọi `readFirstAtStop` của chốt và giữ câu trả lời mỗi lượt một lần (lần stop thứ hai, `stop_hook_active`, cho qua). Đọc xong thì lệnh chỉ xem qua; lệnh có tác động có thể vẫn cần file của riêng nó.
 - Quy trình mở phiên (Do 5): `hook_opening.cjs` trong folder của luật đó đọc transcript từ đầu tới lời gọi đầu tiên có làm việc, trước hết 4 MB, chỉ đọc thêm khi còn thiếu bước nào. Thế nào là làm việc thì do phép thử của chính guard (`guard-src-15.ts`): một file ghi ngoài thư mục nháp và thư mục tạm, một lần commit, build, deploy, một job, một subagent, đoạn mã ghi vào một repo, một thay đổi qua `ssh`. Lời gọi bị hook giữ thì chưa tính là đã làm. Đã có một lời gọi làm việc thì phiên đó không bị hỏi lại nữa.
+- Luật của một thay đổi (Do 6) và cấu trúc (Do 7) được tính từ lần nén cuối, như skill. Lời gọi nào có thay đổi thứ gì đó thì do cùng phép thử của guard (`guard-src-15.ts`); cửa hành động riêng của một luật còn bắt cả lệnh làm nhiều hơn là xem, như một câu lệnh gửi qua `ssh`. Luật mà tin nhắn đã nêu nằm ở `<temp>/zemory-law-read/<phiên>.named`, mỗi luật một dòng kèm giờ, do hook prompt ghi; nén xong thì những gì ở đó hết hiệu lực.
+- Dòng `Structure: <chỗ> -> <slot>` được đọc trong transcript của chính phiên và của các subagent: trong một lệnh agent đã chạy (`echo "Structure: …"`) hoặc trong chữ agent tự viết. Đoạn chữ dài hơn chừng 170 byte viết giữa hai lời gọi thì Claude Code chỉ giữ bản tóm tắt của nó, nên dòng này đặt trong một lệnh.
+- Chuẩn ổ đĩa nằm trên HS. Guard của một repo tìm HS và cây dữ liệu của máy bằng khoá `hsDir` (daemon ghi lúc khởi động) và `treeRoot` trong `~/.zemory/config.json`; thiếu một khoá ⇒ ngoài repo không đòi gì. Phiên mở ở nơi không có guard nào đòi thì do `zemory hook memory-guard` của cả máy giữ, hook đó chạy cùng chốt này.
 - Khai thêm file bắt đọc: khoá marker `readFirst`. Host không ghi transcript ⇒ cho qua (fail-open).
 
 ## Phiên và nhắn liên phiên

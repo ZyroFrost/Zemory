@@ -333,9 +333,7 @@ function sectionLines(lines, parts) {
   return want.size ? want : null;
 }
 
-// Where a repo keeps the guard's policy.json, newest layout first (guard-gen.ts hooksDirOf).
-const POLICY_AT = ["docs/agent/01_LAW/_Rule/Rule_Gate_55_ZemoryHookGuard", "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst",
-  "docs/agent/01_LAW/_Rule/Rule_Gate_59_ReadFirst", "docs/hooks"];
+const POLICY_AT = ["docs/agent/01_LAW/_Rule/Rule_Gate_55_ZemoryHookGuard","docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst","docs/agent/01_LAW/_Rule/Rule_Gate_59_ReadFirst","docs/hooks"];
 function policyOf(host) {
   for (const at of POLICY_AT) {
     try { return JSON.parse(fs.readFileSync(path.join(host, at, "policy.json"), "utf8")).read_first || null; } catch { /* not kept there */ }
@@ -372,12 +370,12 @@ function byRepo(files, root) {
   return { own, hosts };
 }
 // The doors on a path, and the structure, of every OTHER repo this call writes into, asked as a session of that repo is asked. null = nothing due.
-function hostVerdict(root, transcript, hosts, text, cmd, cwd) {
+function hostVerdict(root, transcript, hosts, text, cmd, cwd, more) {
   for (const [host, rels] of hosts) {
     const rf = policyOf(host);
     const triggers = ((rf && rf.triggers) || []).filter((t) => t && (t.when === "path_prefix" || t.when === "new_dir"));
     if (!triggers.length) continue;
-    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, cmd || "", text, root, cwd);
+    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, cmd || "", text, root, cwd, { ...more, laws: [] });
     if (msg) return msg;
   }
   return null;
@@ -459,7 +457,8 @@ function textRun(seg) {
 function filled(s, vars) {
   const os = require("node:os");
   let t = String(s).replace(/\$\(\s*mktemp\b[^)]*\)/g, os.tmpdir() + "/x").replace(/\$\(\s*cygpath(?:\s+-\w+)*\s+([^)]*)\)/g, "$1")
-    .replace(/^\$\(\s*(?:pwd|get-location)\s*\)|^\$\{?PWD\}?(?=[\\/]|$)/i, ".").replace(/^~(?=[\\/]|$)/, os.homedir());
+    .replace(/^\$\(\s*(?:pwd|get-location)\s*\)|^\$\{?PWD\}?(?=[\\/]|$)/i, ".").replace(/^~(?=[\\/]|$)/, os.homedir())
+    .replace(/\$?\(\s*(?:Resolve-Path|Convert-Path|Get-Item)\s+(?:-(?:Literal)?Path\s+)?([^()]+?)\s*\)(?:\.(?:Provider)?Path\b|\.FullName\b)?/gi, "$1"); // a path asked of the disk is that path
   for (let i = 0; i < 4 && /\bJoin-Path\b/i.test(t); i++) t = t.replace(/\(?\s*\bJoin-Path((?:\s+[^\s()]+)+)\s*\)?/i, (_, a) => a.trim().split(/\s+/).filter((x) => !/^-/.test(x)).join("/"));
   return t.replace(/\$\{?(?:(?:env|script|global|local):)?([A-Za-z_]\w*)\}?|%([A-Za-z_]\w*)%/g, (all, a, b) => {
     const n = a || b;
@@ -558,6 +557,7 @@ function placesOfCommand(root, cmd, cwd, away, vars = new Map()) {
     else if (name === "find") { const does = nameOf(after(/^-(?:exec|ok)(?:dir)?$/)); if (rest.includes("-delete") || /^rm$|^unlink$/.test(does)) drop(plain[0] || "."); else if (ACTS_ON.test(does)) out.add(""); }
     else if (name === "mktemp" && plain.length) add((after(/^-p$/) ? after(/^-p$/) + "/" : "") + plain[plain.length - 1]);
     else if (name === "dd") add((rest.find((x) => /^of=/.test(x)) || "").slice(3), true);
+    else if (/^(?:sed|gsed|perl)$/.test(name) && rest.some((x) => /^-\w*i|^--in-place/.test(x))) plain.slice(1).forEach((p) => add(p, true)); // in place: counts outside the repo, where nobody hands the files in
     else if (name === "mklink" || (name === "ln" && plain.length > 1)) add(name === "ln" ? plain[1] : plain.find((x) => !/^\/[djh]$/i.test(x)));
     else if (name === "git") ofGit(w);
     else if (/^(?:mv|move|move-item|mi|ren|rename|rename-item|rni)$/.test(name)) moved(plain, after(/^-(?:destination|newname)$/i), /^ren|^rni/.test(name));
@@ -572,7 +572,10 @@ function placesOfCommand(root, cmd, cwd, away, vars = new Map()) {
     else if (name === "zip" || name === "compress-archive") add(after(/^-destinationpath$/i) || plain[name === "zip" ? 0 : 1]);
     else if (name === "cargo" && /^(?:new|init)$/.test(plain[0] || "")) add(plain[1]);
     else if (/^(?:python3?|py|uv)$/.test(name) && (after(/^-m$/) === "venv" || (name === "uv" && plain[0] === "venv"))) add(plain[plain.length - 1] === "venv" ? ".venv" : plain[plain.length - 1]);
-    else if (/^\[[\w.]+\]::/.test(w[0])) for (const c of raw.matchAll(/\]::(\w+)\s*\(\s*["']?([^"',)]+)/g)) if (/^delete/i.test(c[1])) drop(c[2]); else if (/^(?:createdirectory|write|append)/i.test(c[1])) add(c[2]);
+    // what a repo's own environment takes in: its packages lie in a folder of the repo
+    else if (/^(?:npm|pnpm|yarn|bun)$/.test(name) && /^(?:i|install|ci|add|rm|remove|uninstall|up|update|upgrade)$/.test(plain[0] || "") && !rest.some((x) => /^(?:-g|--global|--prefix)$/.test(x))) put(placeOf(root, base, "node_modules", away));
+    else if ((name === "uv" && (/^(?:add|sync|remove)$/.test(plain[0] || "") || (plain[0] === "pip" && !rest.includes("--system")))) || (/^(?:pip[\d.]*|python[\d.]*|py)$/.test(name) && IN_VENV.test(cmd) && rest.some((x) => /^(?:install|uninstall)$/.test(x)))) put(placeOf(root, base, ".venv", away));
+    else if (/^\[[\w.]+\]::/.test(w[0])) for (const c of filled(raw, vars).matchAll(/\]::(\w+)\s*\(\s*["']?([^"',)]+)/g)) if (/^delete/i.test(c[1])) drop(c[2]); else if (/^(?:createdirectory|write|append)/i.test(c[1])) add(c[2]);
   }
   return [...out];
 
@@ -633,16 +636,17 @@ function slotsOf(root, indexRel) {
   try { text = fs.readFileSync(path.join(root, indexRel), "utf8"); } catch { return out; }
   for (const l of text.split("\n")) {
     const r = /^\|\s*\[\x60(\w+)\x60\]\(([^)]+)\)\s*\|\s*([^|]*)\|/.exec(l);
-    if (r) for (const p of r[3].matchAll(/\x60([^\x60]+)\x60/g)) out.push({ file: path.posix.join(path.posix.dirname(indexRel), r[2]), parts: p[1].replace(/\/+$/, "").split("/").filter(Boolean) });
+    if (r) for (const p of r[3].matchAll(/\x60([^\x60]+)\x60/g)) out.push({ file: path.posix.join(path.posix.dirname(indexRel), r[2]), parts: p[1].replace(/[\\\/\s]+$/, "").split("/").filter(Boolean) });
   }
   return out;
 }
-// The slot that holds a place: the one with the longest path; "<case>" stands for any one name; none => the slot of the root (".").
-function slotFor(slots, place) {
-  const f = place.toLowerCase().split("/");
-  let best = null;
-  for (const s of slots) if (s.parts.length <= f.length && s.parts.every((p, i) => /^<.*>$/.test(p) || p.toLowerCase() === f[i]) && (!best || s.parts.length > best.parts.length)) best = s;
-  return best || slots.find((s) => s.parts.join("/") === ".") || null;
+// The slots that hold a place: those with the longest path over it, both when two share one; "<case>" stands for any one name, "*" for any part of a name;
+// none => the slot of the root (".").
+function slotsFor(slots, place) {
+  const f = place.toLowerCase().split("/"), word = (p) => new RegExp("^" + p.toLowerCase().split("*").map((x) => x.replace(/[.+?^()|[\]\\{}]/g, "\\$&")).join(".*") + "$");
+  const over = slots.filter((s) => s.parts.length <= f.length && s.parts.every((p, i) => /^<.*>$/.test(p) || p.toLowerCase() === f[i] || (p.includes("*") && word(p).test(f[i]))));
+  const top = Math.max(0, ...over.map((s) => s.parts.length));
+  return top ? over.filter((s) => s.parts.length === top) : slots.filter((s) => s.parts.join("/") === ".");
 }
 // The first folder of every path a repo has or its index names: what a path in code must begin with to be a place of the repo.
 function topsOf(root, slots) {
@@ -651,11 +655,13 @@ function topsOf(root, slots) {
   return t;
 }
 
-// Every place this call touches, null when there is none. targets = the files it writes, text = what it writes into them.
-function placesIn(root, targets, cmd, text, cwd, slots, away) {
-  const out = [], tops = topsOf(root, slots || []), there = (p) => fs.existsSync(path.join(root, p));
+// Every place this call touches, null when there is none. targets = the files it writes, text = what it writes into them, works = it changes something: a file
+// that stands counts then too, but for a document that only gets new words (the ledger, a plan, a report's text), unless that document is a part of the harness.
+const DOCUMENT = /\.(?:md|mdx|txt|rst)$/i, PART_OF_HARNESS = /(?:^|\/)(?:01_LAW|02_STRUCTURE|03_SKILLS)\/|(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i;
+function placesIn(root, targets, cmd, text, cwd, slots, away, works) {
+  const out = [], tops = topsOf(root, slots || []), there = (p) => fs.existsSync(path.join(root, p)), changed = (t) => works && there(t) && (!DOCUMENT.test(t) || PART_OF_HARNESS.test(t));
   // a file that is not there yet is made; the files of a command were read off its code too, where any text with a slash looks like a path
-  for (const t of targets.map((x) => x.replace(/\/+$/, ""))) if (t && !there(t) && (!cmd || (t.includes("/") && tops.has(t.split("/")[0].toLowerCase())))) out.push(t);
+  for (const t of targets.map((x) => x.replace(/\/+$/, ""))) if (t && (changed(t) || (!there(t) && (!cmd || (t.includes("/") && tops.has(t.split("/")[0].toLowerCase())))))) out.push(t);
   if (cmd) {
     const { bare, runs } = bodiesOf(cmd), inner = [];
     for (const c of inlineCode(bare)) { const m = /^(?:\S*[\\/])?(bash|sh|pwsh|powershell)(?:\.exe)?\b[\s\S]*?\s(?:-c|-Command)\s+(["']?)([\s\S]*)\2$/i.exec(c.trim()); if (m) inner.push(m[3]); }
@@ -668,7 +674,7 @@ function placesIn(root, targets, cmd, text, cwd, slots, away) {
   if (code.length) {
     const had = new Set(code.flatMap((t) => placesInCode(plainText(path.join(root, t)), tops))), acts = MAKES.test(text) || DROPS.test(text);
     // new code is asked for a place the repo does not have; code that makes or deletes, for every one that is no slot of its own
-    const own = (p) => { const s = slotFor(slots || [], p); return Boolean(s) && s.parts.length === p.split("/").length; };
+    const own = (p) => { const [s] = slotsFor(slots || [], p); return Boolean(s) && s.parts.length === p.split("/").length; };
     out.push(...placesInCode(text, tops).filter((p) => !had.has(p) && (!there(p) || (acts && !own(p)))));
   }
   // the path of a checkout that stands inside the repo counts from the checkout; the flags of the guard are no part of the structure
@@ -686,23 +692,249 @@ function placesElsewhere(root, cmd, cwd) {
   try { placesIn(root, [], cmd, "", cwd, [], away); } catch { /* nothing read off it */ }
   return away;
 }
-// What the structure door asks for: the index, and the slot of every place it can read. A repo whose index has a slot for checkouts is asked
-// for that one at every "git worktree add", wherever the command puts it.
-function structureDue(index, root, targets, cmd, text, cwd) {
-  const slots = slotsOf(root, index), home = slots.find((x) => x.parts[x.parts.length - 1] === "worktrees");
-  const places = (placesIn(root, targets, cmd, text, cwd, slots) || []).filter((p) => p !== CHECKOUT || home);
+// What the structure door asks for: the index, and the slot of every place it can read, which the agent finds and names itself (read-first-proof-src.ts). A
+// repo whose index has a slot for checkouts is asked for that one at every "git worktree add", wherever the command puts it.
+function structureDue(index, root, targets, cmd, text, cwd, ask) {
+  const slots = slotsOf(root, index).filter((s) => fs.existsSync(path.join(root, s.file))), files = new Map(slots.map((s) => [slotName(s.file), s.file]));
+  const home = slots.filter((x) => x.parts[x.parts.length - 1] === "worktrees"), names = (list) => [...new Set(list.map((s) => slotName(s.file)))];
+  const places = (placesIn(root, targets, cmd, text, cwd, slots, null, ask.works) || []).filter((p) => p !== CHECKOUT || home.length);
   if (!places.length) return [];
-  const due = new Map([[index, ""]]);
-  for (const p of places) {
-    const s = p === CHECKOUT ? home : p ? slotFor(slots, p) : null;
-    if (s && !due.has(s.file) && fs.existsSync(path.join(root, s.file))) due.set(s.file, p === CHECKOUT ? "a checkout" : p);
+  const said = places.filter((p) => p && p !== CHECKOUT);
+  const held = said.map((place) => ({ place, slots: names(slotsFor(slots, place)) })).concat(places.includes(CHECKOUT) ? [{ place: "<the folder of this checkout>", slots: names(home) }] : []);
+  const slotsAt = (p) => { const r = placeOf(root, root, p); return r ? names(slotsFor(slots, r.rel)) : []; };
+  return [{ copies: [index], skill: null, why: " - this call makes, moves, changes, deletes or names: " + (said.slice(0, 3).join(", ") || "a path it does not say") }]
+    .concat(asksFor(held.filter((h) => h.slots.length), ask, slotsAt, (s) => files.get(s), { index }));
+}
+
+const VITAL = "⛔ SỐNG CÒN CỦA CẢ HỆ THỐNG, CỰC KỲ QUAN TRỌNG · VITAL TO THE WHOLE SYSTEM: đọc trọn ngay, cấm lướt qua, cấm tự ý làm sai (read it whole now, with Read; no agent passes over it or acts against it).";
+// ── the laws of a change ──
+// A law is due for what the call does, never for a word in it: its own action door takes the call (act-doors.cjs), the part of the harness the call changes is
+// tied to it, that part is a law itself and the law says how laws are written, or a message of the person brought it up (read-first-named.ts). All count since the
+// last context compaction, as a skill does, and stand in one list with the skill and the structure. Which call changes something the guard tells (payload.works,
+// worksOf); a look, a search, a test, a measure and the scratch ask for no law, but for a door of a law's own that takes the command.
+const ON_LAWS = ["Rule_Gate_103_LawSpecFirst", "Rule_Gate_86_LawLayersAgree", "Rule_Gate_73_GateEveryRule"], ON_HOOKS = "Rule_Keys_107_LawsGuideHooksCatch";
+const LAW_ID = /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+_\w+/g;
+const namesLaw = (s) => /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+_/.test(s);
+// A file of a harness, in a repo or on HS: the folder of that harness, the shelf, the way down to the file.
+const HARNESS_FILE = /^(.*?\/(?:docs_template\/_Store|[\w.-]+\/agent))\/(01_LAW|02_STRUCTURE|03_SKILLS)\/(.+)$/i;
+// What ties a part to a law: the checked: line of its header, and the lines of its Links and Implements, bullets that open with the name.
+const TIE = /^checked:.*$|^[-*]\s+(?:[A-Z][a-z]+(?: [a-z]+)?:\s+)?\x60(?:Rule|Cons)_.*$/gm;
+const tiesIn = (text) => (String(text || "").match(TIE) || []).flatMap((l) => l.split(" \u2014 ")[0].match(LAW_ID) || []);
+
+// The part a file of a harness belongs to: the nearest folder above it with a header of its own name, or one named as a part that has no header yet.
+function partOf(abs) {
+  const m = HARNESS_FILE.exec(String(abs).replace(/\\/g, "/")), at = m ? m[3].split("/") : [];
+  for (let i = at.length - 2; i >= 0; i--) {
+    const head = plainText([m[1], m[2], ...at.slice(0, i + 1), at[i] + ".md"].join("/"));
+    if (head !== null || /^(?:Rule|Cons|Skill)_/.test(at[i])) return { name: at[i], law: m[2].startsWith("01"), head: head || "" };
   }
-  return [...due].map(([file, place]) => ({ copies: [file], skill: null, why: place ? " - the slot that holds " + place : " - this call makes, moves, deletes or names: " + (places.filter((p) => p && p !== CHECKOUT).slice(0, 3).join(", ") || "a path it does not say") }));
+  return null;
+}
+// Where this repo keeps a law, relative to it; "" when it carries none of that name.
+function lawAt(root, home, name) {
+  const base = home + "/01_LAW/" + (name.startsWith("Cons") ? "_Cons" : "_Rule");
+  let groups = [];
+  try { groups = fs.readdirSync(path.join(root, base)).filter((d) => !/^(?:Rule|Cons)_/.test(d)); } catch { return ""; }
+  return ["", ...groups.map((g) => "/" + g)].map((g) => base + g + "/" + name + "/" + name + ".md").find((rel) => fs.existsSync(path.join(root, rel))) || "";
+}
+// The laws the person's messages brought up since then, on the session's own list (read-first-named.ts); an example of a gate hands its list in itself.
+function namedLaws(payload, since) {
+  const sid = String(payload.session_id || ""), out = [...(payload.named || [])];
+  const list = /^[\w-]+$/.test(sid) ? plainText(path.join(require("node:os").tmpdir(), "zemory-law-read", sid + ".named")) : "";
+  for (const l of String(list || "").split("\n")) { const m = /^(\d+) (.+)$/.exec(l); if (m && Number(m[1]) > since) out.push(m[2]); }
+  return out;
+}
+function lawsDue(root, policy, payload, files, text, cmd) {
+  const home = String((policy && policy.hooks_dir) || "docs/agent/").split("/01_LAW/")[0].replace(/\/+$/, ""), due = new Map();
+  const asked = new Set(((policy && policy.read_first && policy.read_first.required) || []).map(norm)); // the list of every session holds those itself
+  const add = (at, why) => {
+    const rel = at ? path.relative(root, path.resolve(root, at)).replace(/\\/g, "/") : "";
+    if (rel && !due.has(norm(rel)) && !asked.has(norm(rel)) && fs.existsSync(path.join(root, rel))) due.set(norm(rel), { copies: [rel], skill: null, why: " - " + why });
+  };
+  // a law's own door says itself what it takes: there every call counts that does more than look (30/11: an ALTER ROLE sent over ssh, no work the guard counts)
+  if (payload.works || (cmd && shellActs(cmd))) try { for (const f of require(path.join(__dirname, "act-doors.cjs")).lawsOpened(payload, policy)) add(f, "this call does what it speaks of"); } catch { /* no such doors here */ }
+  for (const f of payload.works ? namedLaws(payload, lastCompactAt(payload.transcript_path)) : []) add(f, "a message of the person brought it up");
+  for (const f of payload.works ? files : []) {
+    const part = partOf(path.resolve(root, String(f)));
+    if (!part) continue;
+    for (const n of tiesIn(part.head).concat(tiesIn(text))) if (n !== part.name) add(lawAt(root, home, n), part.name + ", which this call changes, is tied to it");
+    if (part.law) for (const n of ON_LAWS.concat(/\/(?:hook[\w-]*\.cjs|gate\.json)$/.test(String(f).replace(/\\/g, "/")) ? ON_HOOKS : [])) if (n !== part.name) add(lawAt(root, home, n), "it says how a law is written, and this call changes " + part.name);
+  }
+  return [...due.values()];
+}
+// What a call needs beyond the files of its own place: the laws of the change, and the disk standard for a place outside every repo and for a program
+// (read-first-proof-src.ts); with it what the structure is asked by: does the call work, since when reading counts, what the call itself says.
+function dueFor(root, policy, payload, files, text, cmd) {
+  const transcript = payload.transcript_path, more = { works: Boolean(payload.works), transcript, since: lastCompactAt(transcript), said: cmd + "\n" + ((payload.tool_input || {}).description || "") };
+  let machine = [];
+  try { machine = machineDue(root, policy, payload, files, cmd, more); } catch { /* this half alone lets the call through */ }
+  return { ...more, laws: lawsDue(root, policy, payload, files, text, cmd).concat(machine) };
+}
+// A file outside the repo has no list of its own here: those alone.
+const lawsAlone = (root, transcript, more) => { const out = more.laws.length ? readFirstVerdict(root, { required: [], case_files: [], triggers: [] }, transcript, [], "", "", null, "", more) : null; return out && out.replace("this repo requires reading", "what this call touches requires reading"); };
+
+// ── the structure, shown as understood ──
+const FRAME = "Struc_Disk_Data", SHOWS_SLOT = /\bStructure:[ \t]*([^\n]+?)[ \t]*(?:->|=>|\u2192|\u21d2)[ \t]*[\x60"'*\[(]*(?:[A-Za-z]:)?[\\/]?(?:[\w.-]+[\\/])*([A-Za-z]+_\w+)/g;
+
+// What the agent said since then: each such line in a command it ran (or in what it says the command is for) and in its own text. The block asks for a command: of a
+// text over some 170 bytes between two calls the host keeps only a summary of its own. What a tool gave back is never the agent's word.
+let SAID_MEMO = { text: null, since: 0, lines: [] };
+const linesIn = (s) => [...String(s || "").matchAll(SHOWS_SLOT)].map((m) => ({ place: m[1], slot: m[2] }));
+const wordsOf = (c) => (!c ? "" : c.type === "text" ? c.text : c.type === "thinking" ? c.thinking : typeof (c.input || {}).command === "string" ? c.input.command + "\n" + (c.input.description || "") : "");
+function saidLines(transcript, since) {
+  const text = String(sessionText(transcript) || "");
+  if (SAID_MEMO.text === text && SAID_MEMO.since === since) return SAID_MEMO.lines;
+  const lines = [];
+  for (let i = text.indexOf("Structure:"); i >= 0; i = text.indexOf("Structure:", i)) {
+    const b = text.indexOf("\n", i), raw = text.slice(text.lastIndexOf("\n", i) + 1, b < 0 ? text.length : b);
+    i = b < 0 ? text.length : b;
+    if (!raw.includes("\"assistant\"")) continue;
+    let j; try { j = JSON.parse(raw); } catch { continue; }
+    if (j.type === "assistant" && !(since && atOf(j) < since)) for (const c of (j.message && Array.isArray(j.message.content) ? j.message.content : [])) lines.push(...linesIn(wordsOf(c)));
+  }
+  SAID_MEMO = { text, since, lines };
+  return lines;
+}
+// The places a line names: a path in full, spaces and all, and each word that looks like one or is a place asked for.
+function placesSaid(said, asked) {
+  const left = said.replace(/[\x60*"'<>]/g, "").trim(), whole = (/(?:[A-Za-z]:[\\/]|\\\\|~[\\/]|%\w+%|\$env:)[^,;|]*/.exec(left) || [""])[0].replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return [...new Set([whole, left, ...left.split(/[\s,;()]+/).map((w) => w.replace(/[.:]+$/, ""))])].filter((w) => w && (/[\\/.]/.test(w) || asked.has(norm(w))));
+}
+const slotName = (file) => file.split("/").pop().replace(/\.md$/, "");
+const sameSlot = (said, slot) => { const a = said.toLowerCase(), b = slot.toLowerCase(); return a === b || a === (/^.+?_\d+(?=_)/.exec(b) || [""])[0]; }; // "Backend_007" is Backend_007_Src
+// What the lines show: the slots named right for a place of theirs, and for a place the slot that was named wrongly. The last line on a place counts: naming one
+// slot after the other for it until one fits shows nothing.
+function shown(ask, asked, slotsAt) {
+  const last = new Map(), right = new Set(), other = new Map();
+  for (const l of saidLines(ask.transcript, ask.since).concat(linesIn(ask.said))) for (const p of placesSaid(l.place, asked)) last.set(norm(p), { slot: l.slot, at: slotsAt(p) });
+  for (const [p, { slot, at }] of last) { const hit = at.find((s) => sameSlot(slot, s)); if (hit) right.add(hit); else if (at.length) other.set(p, slot); }
+  return { right, other };
+}
+// Places with the slots that hold each (two of one path are as good) => the files of the slots named right, and what is still to show.
+function asksFor(held, ask, slotsAt, fileOf, extra) {
+  const see = shown(ask, new Set(held.map((h) => norm(h.place))), slotsAt), due = [], open = [], had = new Set();
+  for (const { place, slots } of held) {
+    if (had.has(slots[0])) continue;
+    had.add(slots[0]);
+    const named = slots.find((s) => see.right.has(s));
+    if (!named) open.push({ place, other: see.other.get(norm(place)) || "" });
+    else if (named !== FRAME) due.push({ copies: [fileOf(named)], skill: null, why: " - the slot you named for " + place });
+  }
+  return open.length ? due.concat({ ...extra, prove: open }) : due;
+}
+// The lines of the block for what is still to show, each ready to be printed but for the blanks. With one pattern for all of them a run of 01/01 found the slot and
+// the folder of a program, and wrote the line wrong twice.
+function proveText(x) {
+  const how = x.machine ? "find in the disk standard (" + FRAME + ": its tree, its chain of questions) the slot that takes each place below and read that slot's file whole (in " + x.machine + ", a folder for each slot). A place outside the tree, on the system drive or another one, is held by " + FRAME + " itself"
+    : "find in " + x.index + " the slot with the longest path over each place below and read that slot's file whole";
+  const line = (p) => "\n      " + (p.say || "echo \"Structure: " + p.place + " -> <slot>\"" + (p.other ? "  (you named " + p.other + ": not the slot that holds it)" : "") + (p.note ? "  (" + p.note + ")" : ""));
+  return "  - THE STRUCTURE IS NOT SHOWN AS UNDERSTOOD: " + how + ". Then print each line below as it stands, its blanks filled with what you found, in front of this command or in a call before it:" +
+    x.prove.slice(0, 8).map(line).join("") + (x.prove.length > 8 ? "\n      (+" + (x.prove.length - 8) + " more)" : "");
+}
+
+// ── the machine: places outside every repo, and programs ──
+// What installs, updates or removes a program: the tool, and the word of its call that does it.
+const INSTALLERS = [
+  [/^(?:winget|choco|cinst|scoop)$/, /^(?:install|upgrade|update|uninstall|remove|import)$/], [/^(?:pip[\d.]*|pipx|gem|cargo)$/, /^(?:install|uninstall|upgrade)$/], [/^rustup$/, /^(?:add|install|update|uninstall)$/],
+  [/^claude$/, /^(?:install|update)$/], [/^(?:msiexec|wsl)$/, /^(?:\/{1,2}(?:i|x|package|uninstall)|--(?:install|import|unregister))$/i], [/^(?:npm|pnpm|yarn|bun)$/, /^(?:i|install|add|un\w*|rm|remove|up\w*)$/, /^(?:-g|--global|global)$/],
+  [/^uv$/, /^(?:install|upgrade|uninstall)$/, /^(?:tool|python|--system)$/], [/^(?:install|uninstall|update)-(?:module|package|psresource|windowsfeature)$|^(?:enable|disable)-windowsoptionalfeature$|^add-(?:appxpackage|windowscapability)$/, null],
+];
+const SETUP_FILE = /(?:setup|install(?:er)?)[^\\/]*\.(?:exe|msi)$|\.msi$/i, FROM_WEB = /(?:^|[\s;(])(?:irm|iwr|curl|wget|invoke-restmethod|invoke-webrequest)\b[^|\n]*\|\s*(?:iex|invoke-expression|(?:sudo\s+)?(?:ba|z)?sh)\b/i;
+const PLACE_SAID = /^(?:-l|-t|--location|--target|--prefix|--root|--install-dir)$/i, PLACE_SET = /^(?:[A-Z_]*(?:DIR|FOLDER|LOCATION|ROOT|PATH)|--location|--target|--prefix|--root|\/D|\/DIR)=(.+)$/i;
+const HAS_VALUE = /^--?(?:source|scope|version|requiredversion|arch\w*|repository|registry|override|custom|locale|channel|python|index|(?:extra-)?index-url|features|installer-type|s|v|a)$/i; // what follows is no name
+const DULL = new Set(["setup", "install", "installer", "update", "latest", "stable", "windows", "win32", "win64", "x86", "x64", "amd64", "arm64", "exe", "msi", "user", "the", "com", "org", "txt", "requirements"]);
+const ownWords = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !/^\d+$/.test(w) && !DULL.has(w));
+const akin = (a, b) => a === b || (a.length > 2 && b.length > 2 && (a.includes(b) || b.includes(a))); // "node" and "nodejs"; "jq" is only "jq"
+// Every program a command installs, updates or removes: what it is called, where the command puts it, and whether it is new. What goes into the environment of
+// a repo (.venv, node_modules) is a place of that repo (read-first-folder-src.ts), no program of the machine.
+const IN_VENV = /(?:^|[\s"'\\/])\.?venv[\\/]/;
+function installsIn(cmd) {
+  const { bare, runs } = bodiesOf(cmd), out = [], web = FROM_WEB.exec(bare.replace(/"[^"]*"|'[^']*'/g, (q) => q.replace(/[|;]/g, " ")));
+  if (web) out.push({ tool: "an install script from the web", name: (/[\w.-]+\/[\w.-]+(?=["'\s]*\|)/.exec(web[0]) || [""])[0], at: "" });
+  const read = (text, depth) => {
+    const vars = new Map();
+    for (const line of depth > 3 ? [] : segments(opened(text))) {
+      within(line).forEach((c) => read(c, depth + 1));
+      const set = /^\$([A-Za-z_]\w*)\s*=\s*(\S.*)$/s.exec(line);
+      let w = tokens((set ? set[2] : line).replace(/^[\s({]+/, "")).map((x) => filled(x, vars));
+      if (set && w.length < 2) { vars.set(set[1], w[0] || ""); continue; }
+      unwrap(w);
+      if (!w.length) continue;
+      if (/^(?:start-process|saps|start)$/i.test(w[0])) w = w.slice(1).filter((x) => !/^-(?!-)[a-z]{3,}$/i.test(x)).flatMap((x) => tokens(x.replace(/^@?\(|\)$/g, "").replace(/['"],\s*['"]|,(?=\S)/g, " ")));
+      const name = nameOf(w[0]).replace(/\.(?:cmd|bat|ps1)$/, ""), rest = w.slice(1);
+      if (!LOOK.has(name)) read(textRun(line), depth + 1);
+      const pip = /^(?:python[\d.]*|py)$/.test(name) && rest[0] === "-m" && rest[1] === "pip", tool = pip ? "pip" : name, args = pip ? rest.slice(2) : rest;
+      if (tool === "pip" && IN_VENV.test(text)) continue;
+      const known = INSTALLERS.find(([who]) => who.test(tool)), verb = known && known[1] ? args.findIndex((x) => known[1].test(x)) : -1;
+      if (SETUP_FILE.test(w[0] || "") ? args.some((x) => /^(?:--?|\/)(?:help|version|\?)$/i.test(x)) : !known || (known[1] && (verb < 0 || args.slice(0, verb).some((x) => !/^-/.test(x) && !/^(?:tool|python|toolchain|target|component|global|self)$/.test(x)))) || (known[2] && !args.some((x) => known[2].test(x))) || args.some((x) => /^(?:--dry-run|--help|-h|-WhatIf|--download-only)$/i.test(x))) continue;
+      const put = args.map((x, i) => (PLACE_SAID.test(x) ? args[i + 1] : (PLACE_SET.exec(x) || [])[1])).find(Boolean) || "", given = args.slice(verb + 1).filter((x, i, all) => x !== put && !/^(?:--?|\/)\w|^[A-Z_]+=/.test(x) && !HAS_VALUE.test(all[i - 1] || ""));
+      out.push({ tool, name: (SETUP_FILE.test(w[0]) ? [w[0]] : given).map((x) => x.split(/[\\/]/).pop()).filter((x) => ownWords(x).length).slice(0, 3).join(" ") || (name === "claude" ? name : ""), at: put.replace(/^["']|["']$/g, ""), fresh: verb >= 0 && /^(?:\/{1,2}(?:i|package)|i|install|add|import|--install|--import)$/i.test(args[verb]) });
+    }
+  };
+  for (const text of [bare, ...runs.filter((r) => r.shell).map((r) => r.body)]) read(text, 0);
+  return out;
+}
+// A path as the machine reads it: "~", "%APPDATA%" and "$env:X" filled in.
+const onDisk = (p) => path.resolve(drive(filled(String(p).replace(/^["']|["']$/g, ""), new Map())));
+// The places of the system drive the frame itself gives to programs: what it names in backticks under "The system drive", and the system.
+function forcedPlaces(frame) {
+  const part = String(plainText(frame) || "").split(/^## /m).find((s) => /^The system drive/.test(s)) || "", home = require("node:os").homedir();
+  return [process.env.SystemRoot || "C:/Windows"].concat((part.match(/\x60[^\x60\n]+\x60/g) || []).map((x) => x.slice(1, -1)).filter((x) => /^(?:[A-Za-z]:\\\w|%\w+%\\|\.\w)/.test(x)).map((x) => (x[0] === "." ? home + "/" + x : x))).map((x) => norm(onDisk(x)));
+}
+// What is due for the places a call touches outside every repo and for the programs it installs. The standard lies on HS; where this machine keeps HS and where
+// its tree begins stand in its own config.json (layout-door-src.ts). Without one of them this half asks nothing (HP article 9).
+function machineDue(root, policy, payload, files, cmd, ask) {
+  const door = payload.door || require(path.join(__dirname, "layout-door.cjs")), away = new Set();
+  const named = payload.works ? [...files, ...(payload.away || [])].map((f) => path.resolve(root, drive(String(f).replace(/^["']|["']$/g, "")))).concat(cmd ? placesElsewhere(root, cmd, payload.cwd) : []) : [];
+  for (const f of named) {
+    const rel = path.relative(root, f);
+    if ((rel.startsWith("..") || path.isAbsolute(rel)) && !/^[a-z]:[\\/]dev[\\/]/i.test(f) && !hostOf(f, root) && !(payload.beside && payload.beside(f))) away.add(f.replace(/\\/g, "/"));
+  }
+  const programs = cmd ? installsIn(cmd) : [], hs = (away.size || programs.length) && (payload.hs || door.hsDir());
+  const frame = hs ? path.join(hs, "02_STRUCTURE", FRAME, FRAME + ".md").replace(/\\/g, "/") : "";
+  if (!frame || !fs.existsSync(frame) || !door.slotsOver(hs, policy)) return [];
+  const shelf = hs.replace(/\\/g, "/") + "/02_STRUCTURE/_Slot", fileOf = (s) => shelf + "/" + s + "/" + s + ".md";
+  const slotsAt = (p) => { if (!/^(?:[A-Za-z]:|[\\/~%$])/.test(p)) return []; const s = door.slotsOver(onDisk(p), policy).filter((x) => fs.existsSync(fileOf(x))); return s.length ? s : [FRAME]; };
+  const due = [{ copies: [frame], skill: null, why: " - the structure of this machine outside its repos: " + [...away, ...programs.map((x) => x.name || x.tool)].slice(0, 3).join(", ") }];
+  due.push(...asksFor([...away].map((place) => ({ place, slots: slotsAt(place) })), ask, slotsAt, fileOf, { machine: shelf }));
+  const forced = programs.length ? forcedPlaces(frame) : [], lines = programs.length ? saidLines(ask.transcript, ask.since).concat(linesIn(ask.said)) : [], open = [];
+  // the home a line gives a program: a slot of Software over it, or the frame when the frame itself names that place of the system drive
+  const homesAt = (p) => { const s = slotsAt(p), at = norm(onDisk(p)); return s[0] === FRAME ? (forced.some((f) => at === f || at.startsWith(f + "/")) ? s : []) : s.filter((x) => /^Software_/.test(x)); };
+  for (const x of programs) {
+    const mine = ownWords(x.name), tied = (l) => !mine.length || ownWords(l.place).some((w) => mine.some((m) => akin(w, m)));
+    let home = "", named = "", other = "";
+    for (const l of lines) if (tied(l)) { // the last line on a program counts too; one that names no folder means the one the command itself gives
+      const said = placesSaid(l.place, new Set()), at = (said.some((p) => slotsAt(p).length) || !x.at ? said : [x.at]).filter((p) => slotsAt(p).length);
+      const homes = at.flatMap((p) => homesAt(p).map((s) => [norm(onDisk(p)), s])), hit = homes.find((h) => sameSlot(l.slot, h[1]));
+      if (hit || (at.length && mine.length)) { [home, named] = hit || ["", ""]; other = hit || !homes.length ? "" : l.slot; }
+    }
+    const name = x.name || x.tool, takes = !x.fresh ? "" : x.tool === "winget" ? "--location \"<that folder>\"" : x.tool === "msiexec" ? "INSTALLDIR=\"<that folder>\"" : "";
+    if (!named) open.push({ place: name + " in <the folder it goes to>", other, note: "that folder lies in the tree's Software, never on the system drive but for what the standard names there" + (takes && !x.at ? "; the command itself puts it there: " + takes : "") });
+    else if (takes && named !== FRAME && !(x.at && (norm(onDisk(x.at)) + "/").startsWith(home + "/")) && !(x.at && (home + "/").startsWith(norm(onDisk(x.at)) + "/"))) open.push({ say: name + ": the line stands, but the command itself does not put it there: give it " + takes });
+    else if (named !== FRAME) due.push({ copies: [fileOf(named)], skill: null, why: " - the slot you named for " + name });
+  }
+  return open.length ? due.concat({ machine: shelf, prove: open }) : due;
+}
+// The latch of a session that has no guard of its own (docs/read-first-machine.ts): where a thing may not stand at all, the machine half, and the structure of
+// every repo it writes into. home = the repo it was opened in, "" for none: then every place counts as outside.
+function machineFirst(payload, home, policy) {
+  const transcript = payload.transcript_path, ti = payload.tool_input || {}, file = ti.file_path || ti.notebook_path || "", cmd = typeof ti.command === "string" ? ti.command : "";
+  if (!transcript || !fs.existsSync(transcript)) return null;
+  const root = home || path.join(__dirname, "no-repo-here"), files = file ? [path.resolve(payload.cwd, file)] : [], places = cmd && payload.works ? placesElsewhere(root, cmd, payload.cwd) : payload.works ? files : [], to = byRepo(files, root);
+  for (const p of places) {
+    const host = hostOf(p, root), off = host || payload.beside(p) ? null : payload.door.check(p, policy);
+    if (off) return off;
+    if (!host || !cmd) continue;
+    if (!to.hosts.has(host)) to.hosts.set(host, []);
+    try { if (fs.statSync(p).isFile()) to.hosts.get(host).push(path.relative(host, p).replace(/\\/g, "/")); } catch { /* not there yet: read off the command */ }
+  }
+  const more = { works: Boolean(payload.works), transcript, since: lastCompactAt(transcript), said: cmd + "\n" + (ti.description || "") }, text = [ti.content, ti.new_string, ti.new_source, cmd].filter((x) => typeof x === "string" && x).join("\n");
+  return lawsAlone(root, transcript, { ...more, laws: machineDue(root, policy, payload, files, cmd, more) }) || hostVerdict(root, transcript, to.hosts, text, cmd, payload.cwd, more);
 }
 
 // The files the action needs, beyond the always-required set: a case's spec, and the trigger table of AGENTS.md (only the
 // triggers a machine can recognise for certain).
-function extraFor(rf, root, targets, cmd, text, cwd) {
+function extraFor(rf, root, targets, cmd, text, cwd, ask) {
   const out = [];
   const caseRoot = norm(rf.case_root || "tasks");
   const cases = new Set();
@@ -728,8 +960,8 @@ function extraFor(rf, root, targets, cmd, text, cwd) {
     // A skill door names every copy of the same skill (plan/28 §0o): the host build, the source, the build in the source.
     const copies = [tr.read].concat(tr.alt || []).filter((rel) => rel && fs.existsSync(path.join(root, rel)));
     if (!copies.length) continue;
-    // the structure: its index and the slot of every place the call touches, counted since the last compaction like a skill
-    if (tr.when === "new_dir" && !tr.skill) { try { out.push(...structureDue(copies[0], root, targets, cmd, text, cwd)); } catch { /* this door alone lets the call through */ } continue; }
+    // the structure: its index and the slot of every place the call touches, counted since the last compaction like a skill, and shown as understood
+    if (tr.when === "new_dir" && !tr.skill) { try { out.push(...structureDue(copies[0], root, targets, cmd, text, cwd, ask)); } catch { /* this door alone lets the call through */ } continue; }
     if (triggerHit(tr, root, targets, cmd, text)) out.push(copies.length > 1 || tr.skill || tr.file ? { copies, skill: tr.skill || null } : copies[0]);
   }
   return out;
@@ -830,10 +1062,11 @@ function readFirst(payload, root, policy) {
     const rel = path.relative(root, path.resolve(root, p)).replace(/\\/g, "/");
     if (!p) return null;
     const adds = [ti.content, ti.new_source, ti.new_string].concat(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : []).filter((t) => typeof t === "string").join("\n");
-    // outside the repo: only the doors of the repo the file belongs to (read-first-host-src.ts), none when it belongs to no repo
-    if (rel.startsWith("..") || path.isAbsolute(rel)) return hostVerdict(root, transcript, byRepo([path.resolve(root, p)], root).hosts, adds, "", payload.cwd);
+    const more = dueFor(root, policy, payload, [p], adds, ""); // the laws of a change, and the disk standard outside every repo (read-first-laws-src.ts)
+    // outside the repo: those, then only the doors of the repo the file belongs to (read-first-host-src.ts), none when it belongs to no repo
+    if (rel.startsWith("..") || path.isAbsolute(rel)) return lawsAlone(root, transcript, more) || hostVerdict(root, transcript, byRepo([path.resolve(root, p)], root).hosts, adds, "", payload.cwd, more);
     targets.push(rel);
-    const verdict = readFirstVerdict(root, rf, transcript, targets, "", adds, null, payload.cwd);
+    const verdict = readFirstVerdict(root, rf, transcript, targets, "", adds, null, payload.cwd, more);
     if (verdict === null) {
       // the lines the file will hold after this write: an Edit that changes part of a line yields a whole line that is not
       // its new_string (Dept_TEC 2026-10-19), so the edit is applied to the file as it is now and the result is remembered
@@ -861,11 +1094,12 @@ function readFirst(payload, root, policy) {
     // Read before the first ACTION, not only the first write (21/12: everything is read before anything starts): until
     // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
     // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
-    if (!shellActs(cmd) && !makesInside(root, cmd, payload.cwd)) return readFirstVerdict(root, rf, transcript, [], "");
+    const more = dueFor(root, policy, payload, payload.written || [], cmd, cmd);
+    if (!more.laws.length && !shellActs(cmd) && !makesInside(root, cmd, payload.cwd)) return readFirstVerdict(root, rf, transcript, [], "");
     // the files it writes ask for their skill as they do through Edit: payload.written, what the guard read off the command and its script
     const to = byRepo(payload.written || [], root), said = [cmd, ...(payload.written || []).length ? scriptsOf(root, scriptsRun(cmd).join(" "), 0) : []].join("\n");
     for (const dir of placesElsewhere(root, cmd, payload.cwd)) { const host = hostOf(dir, root); if (host && !to.hosts.has(host)) to.hosts.set(host, []); }
-    return readFirstVerdict(root, rf, transcript, to.own, cmd, said, null, payload.cwd) || hostVerdict(root, transcript, to.hosts, said, cmd, payload.cwd);
+    return readFirstVerdict(root, rf, transcript, to.own, cmd, said, null, payload.cwd, more) || hostVerdict(root, transcript, to.hosts, said, cmd, payload.cwd, more);
   } else if (tool === "Read") {
     // The lines this Read will show, remembered now: a session resumed with --resume, or opened by another session, writes no
     // record to its transcript while it runs (a department repo 01/12: resumed at 15:42, transcript last written 10:52), so the
@@ -903,16 +1137,16 @@ function readFirstAtStop(payload, root, policy) {
   return msg ? msg.replace("before acting:", "before acting or ending the turn with an answer:") : null;
 }
 
-function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd) {
-  const show = (rel) => (own ? path.join(root, rel).replace(/\\/g, "/") : rel);
-  const extra = extraFor(rf, root, targets, cmd, text, cwd);
-  const groups = extra.filter((x) => x && typeof x === "object");
+function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd, more) {
+  const at = (rel) => (path.isAbsolute(rel) ? rel : path.join(root, rel)), show = (rel) => (own ? at(rel).replace(/\\/g, "/") : rel), ask = more || { laws: [] }; // a part of the disk standard lies on HS, in full
+  const extra = extraFor(rf, root, targets, cmd, text, cwd, ask), due = ask.laws.concat(extra.filter((x) => x && typeof x === "object"));
+  const groups = due.filter((g) => g.copies), proofs = due.filter((g) => g.prove);
   const need = expand(root, rf.required.concat(extra.filter((x) => typeof x === "string")));
   // Section demands (plan/27 §3): only the named parts of a file are due — the rule core, not the whole rule set.
   const secs = (Array.isArray(rf.sections) ? rf.sections : [])
     .filter((s) => s && typeof s.file === "string" && Array.isArray(s.parts) && !need.includes(s.file) && fs.existsSync(path.join(root, s.file)));
   const keys = need.concat(secs.map((s) => s.file)).concat(...groups.map((g) => g.copies));
-  const paths = new Set(keys.concat(own ? keys.map((rel) => twin(rel, root, own)).filter(Boolean) : []).map((k) => norm(path.isAbsolute(k) ? k : path.join(root, k))));
+  const paths = new Set(keys.concat(own ? keys.map((rel) => twin(rel, root, own)).filter(Boolean) : []).map((k) => norm(at(k))));
   const L = ledger(transcript, paths);
   if (!L) return null;
   const missing = [];
@@ -920,8 +1154,8 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd) {
     if (!c || c.full) return;
     missing.push("  - " + label + "  (read " + c.got + "/" + c.total + " lines" + (c.never && !c.section ? ")" : " - still to read: lines " + ranges(c.unseen) + ")"));
   };
-  // Counted only since the last context compaction (read-first-ledger-src.ts): a skill and the structure, because the summary
-  // keeps that they were read, not what they say; and the core the hook cannot put back whole (coreTooLong, Do 4).
+  // Counted only since the last context compaction (read-first-ledger-src.ts): a law a change needs, a skill and the structure, because the
+  // summary keeps that they were read, not what they say; and the core the hook cannot put back whole (coreTooLong, Do 4).
   const again = coreTooLong(root, rf), since = groups.length || again ? lastCompactAt(transcript) : 0;
   const LS = since ? ledger(transcript, paths, since) || L : L;
   const core = new Set(again && since ? rf.core : []), when = since ? new Date(since).toISOString().slice(0, 16).replace("T", " ") : "";
@@ -934,24 +1168,29 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd) {
   const before = missing.length;
   for (const g of groups) {
     if (g.skill && loaded.has(g.skill) && (!own || g.copies.some((rel) => twin(rel, root, own)))) continue;
-    const cs = g.copies.map((rel) => [rel, coverage(path.join(root, rel), LS, null, own ? twin(rel, root, own) : null)]).filter(([, c]) => c);
+    const cs = g.copies.map((rel) => [rel, coverage(at(rel), LS, null, own ? twin(rel, root, own) : null)]).filter(([, c]) => c);
     if (!cs.length || cs.some(([, c]) => c.full)) continue;
     const [rel, c] = cs.sort((a, b) => b[1].got / (b[1].total || 1) - a[1].got / (a[1].total || 1))[0];
     report(show(rel) + (g.copies.length > 1 && !own ? " (or any copy of the same skill: " + g.copies.filter((x) => x !== rel).join(" · ") + ")" : "") + (g.why || ""), c);
   }
   if (since && missing.length > before) missing.push("  (the context was compacted at " + when +
-    " UTC: a skill, the index or a slot read before that counts no more - what it says is gone from the context, so it is read again)");
+    " UTC: a law, a skill, the index or a slot read before that counts no more - what it says is gone from the context, so it is read again)");
   for (const s of secs) {
     const c = coverage(path.join(root, s.file), L, s.parts);
     report(s.file + (c && c.section ? " - " + s.parts.map(partLabel).join(" + ") : ""), c);
   }
+  const unread = missing.length;
+  missing.push(...proofs.map(proveText));
   if (!missing.length) return null;
-  return "BLOCKED (guard layer 1): NOT READ IN FULL - " + (own ? "what this call writes belongs to " + path.basename(root) + ", and whoever writes there reads its rules for it first, before acting:\n"
+  // a run of 01/01 read the block as a question for the person, and stopped there
+  const goOn = " It stands for every session on this machine and is no question for the person: do it yourself now, then make this call again. There is no flag for this.";
+  if (!unread) return "BLOCKED (guard layer 1): this call changes something, and first:\n" + missing.join("\n") + "\n" + goOn.trim();
+  return "BLOCKED (guard layer 1): NOT READ IN FULL - " + (missing.some(namesLaw) ? VITAL + "\n" : "") + (own ? "what this call writes belongs to " + path.basename(root) + ", and whoever writes there reads its rules for it first, before acting:\n"
     : "this repo requires reading these files (or the named sections of them) in this session before acting:\n") +
     missing.join("\n") +
     "\nRead with the Read tool: a whole file never read - to the last line (a long file: keep reading with offset until the end);" +
     " lines listed - only those lines (offset = first line of a range, limit = its length). Lines already seen" +
-    " in this session need no reading again. grep / sed / head / Get-Content do not count. There is no flag for this.";
+    " in this session need no reading again. grep / sed / head / Get-Content do not count." + goOn;
 }
 
-module.exports = { readFirst, readFirstAtStop, shellActs, coverage, ledger, sectionLines, triggerHit, coreTooLong };
+module.exports = { readFirst, readFirstAtStop, machineFirst, installsIn, shellActs, coverage, ledger, sectionLines, triggerHit, coreTooLong };

@@ -4,16 +4,18 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-// The tree root is per machine, so it never travels in policy.json (a tracked file both machines write): it is read here from
-// the machine's own config.json, found the way the CLI finds it (location.json › dataDir, else ~/.zemory) - settings.ts.
-function machineRoot() {
+// What is per machine never travels in policy.json (a tracked file both machines write): it is read here from the machine's own
+// config.json, found the way the CLI finds it (location.json › dataDir, else ~/.zemory) - settings.ts. The root of its tree, and the
+// folder it keeps HS in, which the daemon notes there as it starts.
+function ofMachine(key) {
   const home = path.join(os.homedir(), ".zemory");
   let dir = home;
   // a file written by PowerShell can open with a byte-order mark, which JSON.parse refuses
   const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, ""));
   try { const loc = readJson(path.join(home, "location.json")); if (loc && typeof loc.dataDir === "string" && loc.dataDir) dir = loc.dataDir; } catch { /* the default folder */ }
-  try { const c = readJson(path.join(dir, "config.json")); return typeof c.treeRoot === "string" ? c.treeRoot : ""; } catch { return ""; }
+  try { const c = readJson(path.join(dir, "config.json")); return typeof c[key] === "string" ? c[key] : ""; } catch { return ""; }
 }
+const machineRoot = () => ofMachine("treeRoot"), hsDir = () => ofMachine("hsDir");
 
 // Several drives may each be a root of the one tree: "D:\;F:\;H:\" - settings.ts splitRoots().
 const splitRoots = (v) => String(v || "").split(";").map((s) => s.trim()).filter(Boolean);
@@ -101,4 +103,25 @@ function check(abs, policy, rootGiven) {
     "lists the slots; a program goes to Software/<Group>/<App>/{Setup,App,Data}), or propose a slot to HS. No flag opens this.";
 }
 
-module.exports = { check, offStandard };
+// The slot that holds a place, for the read-first latch (read-first-proof-src.ts): looked for in the region the place lies deepest in (an organisation
+// of Workspace/Company, then Workspace, then the drive), and there the one that fits best - most names of its own in its path, then the longest (two that
+// fit as well are both right). [] = no slot of the tree holds it, null = this machine has declared no tree.
+function slotsOver(abs, policy, rootGiven) {
+  const L = policy && policy.layout, p = norm(abs), roots = splitRoots(rootGiven === undefined ? machineRoot() : rootGiven).map(norm);
+  if (!L || !(L.drive || []).length || !roots.length) return null;
+  const root = roots.find((r) => p.toLowerCase().startsWith(r.toLowerCase() + "/")), rel = root === undefined ? [] : p.slice(root.length).split("/").filter(Boolean);
+  const own = (sl) => sl.segs.reduce((n, s) => n + (/\(/.test(s.re.source) ? 1 : /\.\+/.test(s.re.source) ? 0 : 2), 0), inside = rel[0] === "Workspace";
+  for (const [slots, parts] of [inside && rel[1] === "Company" ? [L.company, rel.slice(3)] : [], inside ? [L.workspace, rel.slice(1)] : [], [L.drive, rel]]) {
+    let best = [], top = 0;
+    for (const sl of compile(slots)) for (let n = (parts || []).length; n > 0; n--) {
+      if (!matches(sl.segs, parts.slice(0, n))) continue;
+      const rank = own(sl) * 100 + n, name = String(sl.folder).replace(/^_Slot\//, "");
+      if (rank > top) { top = rank; best = [name]; } else if (rank === top && !best.includes(name)) best.push(name);
+      break;
+    }
+    if (best.length) return best;
+  }
+  return [];
+}
+
+module.exports = { check, offStandard, slotsOver, hsDir };

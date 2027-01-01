@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Keys_06_HandoffInline — Văn bản gửi một lần thì in trong câu trả lời, không lưu thành file
@@ -24,7 +24,7 @@ lời. Repo chỉ giữ thứ nó chạy hoặc thứ định nghĩa việc nó 
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu soạn tin, memo hay prompt cho người khác thì hiện luật này.
-- Nhắc theo hành động (`gate.json › prompt.act`): file agent ghi mà tên nói bàn giao, memo, message-for, note-for hay prompt-for bị chặn một lần mỗi phiên với luật này (Do 2).
+- Cửa hành động (`gate.json › prompt.act`): file agent ghi mà tên nói bàn giao, memo, message-for, note-for hay prompt-for bị chặn tới khi luật này được đọc trọn kể từ lần nén ngữ cảnh gần nhất (Do 2; `Rule_Gate_59_ReadFirst` Do 6).
 - Do 1, 3, 4; judgment: văn bản có đủ trong câu trả lời không, có quá dài cho khung chat không, hay là thứ repo phải giữ, đọc từ văn bản và việc đã làm.
 - Do 4; no duty: câu này định nghĩa thứ repo giữ.
 

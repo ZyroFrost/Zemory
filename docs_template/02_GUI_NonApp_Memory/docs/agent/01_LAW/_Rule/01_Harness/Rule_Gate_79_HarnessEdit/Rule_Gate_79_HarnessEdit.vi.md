@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Sửa HS phải được người dùng cho phép; luật mà vi phạm không đảo được thì phải có chốt máy
@@ -82,7 +82,7 @@ repo không bao giờ sửa bản chép.
   hoặc có kèm mã của nó. Không cờ, không câu trích nào mở được các chốt này; `zemory gates off` thì được, cho ngày chính cổng bị hỏng,
   và chỉ chạy khi người dùng đã gõ `tắt cổng` trong phiên đó. Phần đã có ở remote thì đã được đọc ở nơi nó được làm ra. Người chấm có
   thể sai: lượt nào cũng nằm trong app kèm lý do, và gỡ ra được.
-- Bản nộp (Do 7): cửa hành động của luật này chặn một lần lệnh `zemory gates submit` đầu tiên của phiên, kèm luật này để đọc. App từ
+- Bản nộp (Do 7): cửa hành động của luật này giữ lệnh `zemory gates submit` tới khi luật này được đọc trọn kể từ lần nén ngữ cảnh gần nhất. App từ
   chối câu trích không ai gõ và nêu tên nó, trả về không đọc một việc có nhánh hay bài kiểm bị đổi sau khi nộp, tự tra trong Global
   Memory những gì người dùng đã gõ về từng phần bị đổi rồi đưa cho người chấm, và không tính lượt cho lần trả do nhánh chính gây ra.
   Một việc có mang đúng một quyết định không, và các lời nộp kèm có quyết từng phần không, người chấm đọc từ thay đổi và các lời đó.
