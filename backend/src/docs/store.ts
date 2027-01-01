@@ -16,7 +16,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { merge3 } from "./standard.js";
+import { gitTexts } from "../util/git-texts.js"; import { merge3 } from "./standard.js";
 import { archiveDirOf } from "../core/config.js"; import { ADAPT_HEAD, atHome, filesAtHome } from "./adapt.js";
 import { relinkFrom } from "./relink.js"; import { slotRuleFailures } from "./slot-forbid.js";
 import { CONS_CHAPTERS, CONS_REPO_FILE, isConsRepoFile, HOST_KIND, PART_FILE, PART_FIXED_FILES, PART_FOLDERS, PART_WORD, RULE_CODES, LEDGER, LEDGER_NAMES, LEGACY_LEDGER, LEGACY_SETS, LEGACY_SHELF, SHELF, TOOL_FORCED_NAMES, citationKey, enforcementOf, keyOf, legacyKey, parsePartName, parseSetName, promptMatches, slotArea } from "./harness-names.js";
@@ -1286,16 +1286,10 @@ const baseCache = new Map<string, Map<string, string> | null>();
 interface PartGit { git: (args: string[]) => string; texts: (sha: string, names: string[]) => string[]; prefix: string }
 function partGit(dir: string): PartGit | null {
   const git = (args: string[]): string => execFileSync("git", args, { cwd: dir, encoding: "utf8", windowsHide: true, maxBuffer: 64 << 20 });
-  // Many files in one call, by `cat-file`: `git show <sha>:<path>` first looks for a file of that name beside it, and fails where the checkout stands deep.
-  const texts = (sha: string, names: string[]): string[] => {
-    let rest = execFileSync("git", ["cat-file", "--batch"], { cwd: dir, input: names.map((f) => `${sha}:${f}\n`).join(""), windowsHide: true, maxBuffer: 256 << 20 });
-    return names.map((f) => {
-      const from = rest.indexOf(10) + 1, end = from + Number(rest.toString("utf8", 0, from - 1).split(" ")[2]), text = rest.toString("utf8", from, end);
-      if (!(end >= from)) throw new Error(`${f} is not in ${sha}`);
-      rest = rest.subarray(end + 1);
-      return text;
-    });
-  };
+  const texts = (sha: string, names: string[]): string[] => gitTexts(dir, names.map((f) => `${sha}:${f}`)).map((t, i) => {
+    if (t === null) throw new Error(`${names[i]} is not in ${sha}`);
+    return t;
+  });
   try { return { git, texts, prefix: git(["rev-parse", "--show-prefix"]).trim() }; } catch { return null; }
 }
 /** Every file under the folder at one commit, by its full name. */

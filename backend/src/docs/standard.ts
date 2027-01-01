@@ -14,7 +14,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { templateDir } from "./adopt.js";
 import { harnessPathsAt } from "../core/config.js";
 import { projectProfile, selfRepoRoot } from "../projects.js";
-import { samePlace } from "../util/hostpath.js";
+import { gitTexts } from "../util/git-texts.js"; import { samePlace } from "../util/hostpath.js";
 
 /**
  * Files the revision mechanism carries — only text that is genuinely SHARED across projects.
@@ -135,21 +135,16 @@ export function historyOfRel(rel: string): Rev[] {
   return out;
 }
 
+/** The text of one version, null when it is not there. The first one asked of a history reads that whole history, by one git process. */
 export function revText(rev: Rev): string | null {
-  const key = `${rev.sha}:${rev.path}`;
-  if (textCache.has(key)) return textCache.get(key) ?? null;
-  let t: string | null = null;
-  const self = selfRepoRoot();
-  if (self) {
-    try {
-      // stderr is not the reader's business: a path absent at that commit is an expected miss, not an error to print
-      t = execFileSync("git", ["show", key], { windowsHide: true, cwd: self, encoding: "utf8", maxBuffer: 8 << 20, stdio: ["ignore", "pipe", "ignore"] });
-    } catch {
-      t = null;
-    }
+  const name = (r: Rev): string => `${r.sha}:${r.path}`;
+  if (!textCache.has(name(rev))) {
+    const all = [...histCache.values()].find((h) => h.includes(rev)) ?? [rev], self = selfRepoRoot();
+    let got: (string | null)[] = [];
+    try { if (self) got = gitTexts(self, all.map(name)); } catch { /* no git ⇒ nothing is known, no guessing */ }
+    all.forEach((r, i) => textCache.set(name(r), got[i] ?? null));
   }
-  textCache.set(key, t);
-  return t;
+  return textCache.get(name(rev)) ?? null;
 }
 
 /** Length of the longest common subsequence — the two-row version, only for MEASURING distance, not for splitting hunks. */
