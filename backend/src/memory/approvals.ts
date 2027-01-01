@@ -6,7 +6,9 @@
 // Held in the daemon's memory on purpose: a question lives two minutes; one that outlives a restart has nobody waiting.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { NO_WAY_BACK } from "../docs/held-word.js";
 import { sessionDir, repoKey } from "./mail.js";
 import { listPhones } from "./phone.js";
 import { redact } from "./redact.js";
@@ -112,30 +114,38 @@ export function answerApproval(id: string, allow: boolean, note?: string): boole
   return true;
 }
 
-/** A question to the person, not a permission: nobody else answers it. */
-const THEIRS = /^(AskUserQuestion|ExitPlanMode)$/;
-/** The person set this session to ask for no permission (bypassPermissions), yet the host still shows its dialog for some calls, and the session
- *  stands on it until somebody clicks: two nights of four and eight hours. Their setting is the answer; the repo's guards ran before this.
- *  A folder whose own settings name calls that must ask (the Basic set does, for sending commits out) keeps its dialog: it was put there on purpose. */
-export const bypassed = (payload: Record<string, unknown>): boolean =>
-  payload.permission_mode === "bypassPermissions" && !THEIRS.test(String(payload.tool_name ?? "?")) && !asksByRule(String(payload.cwd ?? ""));
+/** Said to the agent when the command the host stopped at holds a delete. */
+const DELETE_ALONE = "Nobody was asked: this session asks for no permission, and Claude Code could not check this command, which holds a delete. " +
+  "Send the delete in a call of its own with each path written out in full, and the rest in another call. A whole drive, a home folder or the working " +
+  "folder is the person's own to delete: name the command to them and go on with other work.";
 
+/** What the hook answers by itself in a session the person set to ask for no permission (bypassPermissions); "" = the dialog decides. The host still
+ *  asks there about a shell command it could not check, and the session stood on that dialog until somebody clicked: two nights of four and eight hours.
+ *  Their setting is the answer, and the repo's guards ran before this. A delete gets no yes unread: it is refused with what to do instead, so the session
+ *  goes on. Any other tool (a question to the person, a file sent to a connector) and a folder whose settings name calls that must ask keep their dialog. */
+export function unasked(payload: Record<string, unknown>): string {
+  const cmd = (payload.tool_input as { command?: unknown } | undefined)?.command;
+  if (payload.permission_mode !== "bypassPermissions" || !/^(Bash|PowerShell)$/.test(String(payload.tool_name)) || typeof cmd !== "string") return "";
+  if (asksByRule(String(payload.cwd ?? ""))) return "";
+  return printed(NO_WAY_BACK[0][0].test(cmd) ? { behavior: "deny", message: DELETE_ALONE, interrupt: false } : { behavior: "allow" });
+}
+
+/** The person's settings, or those of a folder above the work, name calls that must ask (the Basic set does, for sending commits out): put there on purpose. */
 function asksByRule(cwd: string): boolean {
-  for (let dir = cwd; dir; dir = dirname(dir)) {
-    for (const n of ["settings.json", "settings.local.json"]) {
-      try {
-        if ((JSON.parse(readFileSync(join(dir, ".claude", n), "utf8")) as { permissions?: { ask?: unknown[] } }).permissions?.ask?.length) return true;
-      } catch { /* none here, or unreadable */ }
-    }
-    if (dirname(dir) === dir) break;
-  }
-  return false;
+  const dirs = [homedir()];
+  for (let d = cwd; d && d !== dirname(d); d = dirname(d)) dirs.push(d);
+  return dirs.some((d) => ["settings.json", "settings.local.json"].some((n) => {
+    try {
+      const s = JSON.parse(readFileSync(join(d, ".claude", n), "utf8").replace(/^\uFEFF/, "")) as { permissions?: { ask?: unknown[] } };
+      return !!s.permissions?.ask?.length;
+    } catch { return false; } // none here, or unreadable
+  }));
 }
 
 /** What the PermissionRequest hook prints for a decision (code.claude.com/docs/en/hooks, PermissionRequest). */
 export function permissionOutput(d: Decision): string {
-  const decision = d.allow
+  return printed(d.allow
     ? { behavior: "allow" }
-    : { behavior: "deny", message: d.note ? `Denied by the user in Zemory: ${d.note}` : "Denied by the user in Zemory.", interrupt: false };
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision } });
+    : { behavior: "deny", message: d.note ? `Denied by the user in Zemory: ${d.note}` : "Denied by the user in Zemory.", interrupt: false });
 }
+const printed = (decision: Record<string, unknown>): string => JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision } });
