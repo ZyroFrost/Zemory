@@ -21,6 +21,7 @@ const WINDOW = String.raw`
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
+const cp = require("node:child_process");
 
 const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n") : "");
 // a line the person typed, or a message of theirs that came in mid-turn (an attachment record); never another session's message

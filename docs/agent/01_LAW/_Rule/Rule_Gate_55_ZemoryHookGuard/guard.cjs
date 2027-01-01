@@ -417,8 +417,8 @@ function printedBy(cmd) {
     const m = /^\s*(?:echo|printf|write-(?:output|host))\s+(?:'([^']*)'|"((?:[^"\\`]|[\\`][\s\S])*)")\s*$/i.exec(cmd);
     return m ? (m[1] ?? m[2].replace(/[\\`](["$\\`])/g, "$1")).normalize("NFC").trim() : "";
 }
-function talkOf(file, tail, left = false) {
-    const out = [], keyed = [], own = [], text = fs.readFileSync(file, "utf8"), letters = lettersOf(text, file, left);
+function talkOf(file, tail, left = false, text = fs.readFileSync(file, "utf8")) {
+    const out = [], keyed = [], own = [], letters = lettersOf(text, file, left);
     let said = [], since = [];
     const hear = (words, letter) => {
         const pasted = [];
@@ -687,10 +687,84 @@ function decidedPart(part, talk) {
         return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => (YES_ALL.test(c) || SAID_YES.test(c)) && !REFUSES.test(c) && !ASKS.test(c)));
     });
 }
+const HOST_TEXT = /^(<command-|<local-command|<system-reminder>|<task-notification>|\[SYSTEM NOTIFICATION|Base directory for this skill|This session is being continued|Caveat:|Another Claude session sent a message|<cross-session-message)/;
+const NOT_TYPED = /^(✉ |Stop hook feedback:|\[(Image: |Request interrupted|Cross-session |Your previous response|Usage limit|Earlier usage-limit|\d+ prior \/loop)|# \/[\w:-]+ — |# (Workflow authoring reference|Update Config Skill)|\((Re-invocation|Reload) of \/|<!-- |## Context Usage|Continue from where you left off\.\s*$|Your claude\.ai usage limit|Your response above was |Skill \/[\w:-]+ (was|is) )/;
+const FAR_SESSIONS = "SELECT id, title, ended_at AS at FROM sessions WHERE source = 'claude-code' AND title GLOB '*_Claude_[0-9]*' AND ended_at >= ?2\n  AND (title IN (SELECT value FROM json_each(?1)) OR id IN (SELECT value FROM json_each(?1))) ORDER BY ended_at DESC";
+const FAR_ROWS = "SELECT role, content, timestamp AS at, id FROM messages m WHERE session_id = ?1 AND ((role = 'user' AND tool_name IS NULL AND (content NOT LIKE '[tool_result]%'\n      OR content LIKE '[tool_result] The user doesn''t want to %the user said:%'\n      OR ((content LIKE '[tool_result] Your questions have been answered: %' OR content LIKE '[tool_result] The user answered: %')\n        AND 'AskUserQuestion' = (SELECT tool_name FROM messages WHERE session_id = ?1 AND id < m.id ORDER BY id DESC LIMIT 1))))\n    OR (role = 'assistant' AND (tool_name IS NULL OR tool_name = 'AskUserQuestion' OR content LIKE '%-Line %')))\n  UNION ALL SELECT role, substr(content, instr(content, char(10, 10)) + 2), timestamp, id FROM messages WHERE session_id = 'mail:to:' || ?1 AND role = 'user' AND tool_name IS NULL\n    AND (substr(content, 1, instr(content, ' → ') - 1) LIKE '✉ %/user' OR content LIKE '✉ phone-%')\n  ORDER BY 3, 4";
+const FAR_READ = "\nconst { existsSync, readdirSync, readFileSync } = require(\"node:fs\"), { join } = require(\"node:path\"), { DatabaseSync } = require(\"node:sqlite\");\nconst q = JSON.parse(readFileSync(0, \"utf8\")), db = new DatabaseSync(q.db, { readOnly: true }), dirs = existsSync(q.local) ? readdirSync(q.local) : [];\nlet far = 0;\nconst known = db.prepare(q.sessions).all(JSON.stringify(q.names), q.since).map((s) => ({ ...s, file: dirs.map((d) => join(q.local, d, s.id + \".jsonl\")).find((f) => existsSync(f)) || \"\" }));\nprocess.stdout.write(JSON.stringify(known.filter((s) => s.file || far++ < q.most).map((s) => (s.file ? s : { ...s, rows: db.prepare(q.rows).all(s.id) }))));\n";
+const KNOWN = {};
+const putIn = (text) => [HOST_TEXT, NOT_TYPED, OPENED].some((re) => re.test(text.trim()));
+const farSessions = (names) => knownSessions(names).filter((s) => !s.file);
+function memoryFile() {
+    const set = (process.env.GLOBAL_MEMORY_DB || "").trim(), home = path.join(os.homedir(), ".zemory");
+    let at = {};
+    try {
+        at = JSON.parse(fs.readFileSync(path.join(home, "location.json"), "utf8"));
+    }
+    catch { /* no pointer: the home folder */ }
+    const files = set ? [set] : [at.memoryRoot, at.dataDir, home].filter((d) => typeof d === "string" && d.trim()).map((d) => path.join(d.trim(), "global_memory.db"));
+    return files.find((f) => fs.existsSync(f)) || "";
+}
+function farText(rows) {
+    let box = null;
+    return rows.map((r) => {
+        const text = String(r.content), result = text.startsWith("[tool_result] ") ? text.slice(14) : "";
+        const line = (type, content, more = {}) => JSON.stringify({ type, message: { role: type, content }, timestamp: r.at || "", ...more });
+        if (r.role === "assistant")
+            return line("assistant", text.split("\n").map((l) => {
+                const m = /^\[tool_use:([^\]]+)\] (\{.*\})$/.exec(l), call = { type: "tool_use", id: "row" + r.id, name: m ? m[1] : "" };
+                try {
+                    if (m) {
+                        call.input = JSON.parse(m[2]);
+                        if (call.name === "AskUserQuestion")
+                            box = call;
+                        return call;
+                    }
+                }
+                catch { /* a call cut short: a line like any other */ }
+                return { type: "text", text: l };
+            }));
+        if (!result)
+            return putIn(text) ? "" : line("user", text.replace(/\[image:[^\]]*\]/g, " "));
+        const no = /^The user doesn't want to [\s\S]*?the user said:\s*([\s\S]*)/.exec(result);
+        if (no) {
+            const back = clausesOf(no[1]).filter((c) => REFUSES.test(c) || STOPS.test(c)).join("\n");
+            return back && line("user", back);
+        } // it takes back, it gives nothing: a tool can print the same
+        const asked = box, questions = (asked && asked.input.questions) || [], at = questions.map((q) => ({ q: q.question, i: result.indexOf('"' + q.question + '"="') })).filter((x) => x.i >= 0);
+        const answers = Object.fromEntries(at.map(({ q, i }) => {
+            const next = Math.min(...at.map((x) => x.i).filter((n) => n > i)), rest = result.slice(i + q.length + 4, next), more = rest.search(/" (?:selected preview:\n|user notes: )/);
+            return [q, rest.slice(0, more >= 0 ? more : next < Infinity ? -3 : Math.max(0, rest.lastIndexOf('". ')))];
+        }));
+        return asked && at.length ? line("user", [{ type: "tool_result", tool_use_id: asked.id }], { toolUseResult: { questions, answers } }) : "";
+    }).filter(Boolean).join("\n");
+}
+function knownSessions(names) {
+    const now = Date.now(), db = memoryFile(), keyOf = (n) => db + "\n" + n;
+    for (const k of Object.keys(KNOWN))
+        if (now - KNOWN[k].at > 60e3)
+            delete KNOWN[k];
+    const all = [...new Set(names)], ask = db ? all.filter((n) => !KNOWN[keyOf(n)]) : [];
+    if (ask.length) {
+        const local = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects"), since = new Date(now - 60 * 864e5).toISOString();
+        const input = JSON.stringify({ db, local, names: ask, since, sessions: FAR_SESSIONS, rows: FAR_ROWS, most: 24 });
+        let read = [];
+        try {
+            read = JSON.parse(cp.spawnSync(process.execPath, ["--experimental-sqlite", "--no-warnings", "-e", FAR_READ], { input, encoding: "utf8", windowsHide: true, timeout: 5000, maxBuffer: 1 << 28 }).stdout);
+        }
+        catch { /* none */ }
+        const found = read.map((s) => ({ id: s.id, title: s.title, at: s.at, file: s.file, text: s.file ? "" : farText(s.rows) }));
+        for (const n of ask)
+            KNOWN[keyOf(n)] = { at: now, found: found.filter((s) => s.title === n || s.id === n) };
+    }
+    return [...new Set(all.flatMap((n) => (KNOWN[keyOf(n)] || { found: [] }).found))];
+}
 const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
 const flatOf = (t) => t.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 const bareOf = (t) => flatOf(t).replace(/[\s\p{P}]+$/u, "");
-const wholeTalk = (f) => talkOf(f, undefined, true).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) }));
+const wholeTalk = (f, text) => talkOf(f, undefined, true, text).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) }));
+const farTalk = (s) => wholeTalk(s.id + ".jsonl", s.text);
+const talksAt = (title, here) => [...transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).map((f) => wholeTalk(f)), ...farSessions([title]).map(farTalk)];
 function handoverOf(read) {
     const lines = read.split("\n").map((l) => l.replace(/^\s*\d+[\t→]/, "")), at = lines.findIndex((l) => /^#{1,4} .*▶/.test(l));
     if (at < 0)
@@ -760,8 +834,8 @@ function transcriptsOf(title) {
             return [];
         }
     });
-    const found = titled(own);
-    return found.length ? found : titled(dirs.filter((d) => !own.includes(d)));
+    const found = titled(own), known = found.length ? [] : knownSessions([title]);
+    return found.length ? found : known.length ? known.map((s) => s.file).filter(Boolean) : titled(dirs.filter((d) => !own.includes(d)));
 }
 function holdsQuote(quotes) {
     const cut = quotes.map((q) => flatOf(q).split(/\s*(?:…|\.{3})\s*/).filter(Boolean)).filter((p) => p.length);
@@ -777,7 +851,7 @@ function holdsQuote(quotes) {
 }
 function typedAt(title, quotes, here = "") {
     const holds = holdsQuote(quotes);
-    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap(wholeTalk).filter((t) => holds(t.typed));
+    return talksAt(title, here).flat().filter((t) => holds(t.typed));
 }
 function relayedTalk(file) {
     const asked = new Map();
@@ -788,6 +862,7 @@ function relayedTalk(file) {
                 set.add(q);
             asked.set(t, set);
         }
+    farSessions([...asked].filter(([, q]) => q.size).map(([t]) => t)); // one read for all of them, each is then taken from it
     const here = path.basename(file, ".jsonl"), sent = shownLetters(fs.readFileSync(file, "utf8")).filter((l) => l.to.session && l.to.session !== here);
     return [...[...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : [])),
         ...sent.flatMap((l) => { const f = transcriptOf(l.to.session); return f ? wholeTalk(f).filter((t) => t.letter === l.id) : [{ said: [], typed: l.body.replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, " ").trim(), letter: l.id }]; })];
@@ -813,11 +888,8 @@ function quotedIn(file, talk, shown, wants) {
             relays = relays || relaysOf(file);
             const held = relays.filter((r) => quotes.some((q) => flatOf(r).includes(flatOf(q)))), where = [line, ...held].flatMap((t) => t.match(SESSION_NAME) || []);
             for (const n of [...new Set(where)].slice(0, 6))
-                for (const f of transcriptsOf(n))
-                    if (path.basename(f) !== path.basename(file)) {
-                        const all = talkOf(f, undefined, true);
-                        pick(all, all.length, held.length > 0);
-                    }
+                for (const all of talksAt(n, file))
+                    pick(all, all.length, held.length > 0);
         }
     return out;
 }
@@ -865,7 +937,7 @@ function undecided(paths, transcript) {
     return left.map((p) => p.name);
 }
 const LAW_GATE = {"since":"fe20fc5c1dff96197853f1ec0fd323d5ea479eee"};
-const LAW_SCOPE = /^(?:docs_template\/_Store\/01_LAW\/|docs\/agent\/01_LAW\/_Cons\/(?:[^/]+\/)*Cons\.md$|backend\/src\/modules\/(?:guard|review|rule-hooks)\/|backend\/src\/docs\/(?:act-door-src|claimed-word|close-point|gate-examples|guard-gen|harness-(?:names|words)|held-word|hook-wiring|layout-door-src|person-(?:letter|word)|precommit-src|read-first-[\w-]+|relayed-word|reply-[\w-]+|rule-(?:core|hooks-src)|session-(?:close-src|closed|kill-src|latch-src)|sql-gate-src|turn-[\w-]+|vi-name-judge)\.ts$)/i;
+const LAW_SCOPE = /^(?:docs_template\/_Store\/01_LAW\/|docs\/agent\/01_LAW\/_Cons\/(?:[^/]+\/)*Cons\.md$|backend\/src\/modules\/(?:guard|review|rule-hooks)\/|backend\/src\/docs\/(?:act-door-src|claimed-word|close-point|gate-examples|guard-gen|harness-(?:names|words)|held-word|hook-wiring|layout-door-src|person-(?:letter|word)|precommit-src|read-first-[\w-]+|relayed-word|reply-[\w-]+|rule-(?:core|hooks-src)|session-(?:close-src|closed|kill-src|latch-src)|sql-gate-src|talk-far|turn-[\w-]+|vi-name-judge)\.ts$|backend\/src\/memory\/(?:typed-lines|store\/far-words)\.ts$)/i;
 const LAW_ROOTS = ["docs_template/_Store/01_LAW", "docs/agent/01_LAW/_Cons", "backend/src"];
 const GATE_WHY = " - a law changes in a work of its own, never here (Do 6). `zemory gates open <work>` gives its folder: make the change there and commit it, then `zemory gates submit <work> --what \"<one line>\"`. The app checks it, a reviewer reads it against what the person typed, and it is merged and sent to every repo by itself; the answer comes by letter. Changed here already => carry the diff over into that folder and put this file back. There is no flag for this.";
 const UNREAD_WHY = " - the main branch holds words of these that no review let in, and once pushed they count as read on every machine. `zemory gates open <work>` gives a folder: hand it in as it is to have them read now, or put them back there first with `git checkout <commit> -- <path>`, from the commit named here. There is no flag for this.";

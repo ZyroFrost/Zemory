@@ -1,7 +1,7 @@
 // Rule_Gate_79_HarnessEdit Do 1 with Rule_Gate_61_HookSafetyNet Do 6: the person's words typed in another session count here when they reach
 // this one quoted verbatim with the name of that session - in a letter, a message, or the newest handover block of this repo's own ledger,
-// left by the session before - and that session's own transcript, the source Global Memory is built from, holds them as a line the person typed.
-// Such a line is judged where it was typed: it answers what the agent had said before it THERE, never what the quoting text puts beside it
+// left by the session before - and that session's own transcript, the source Global Memory is built from, holds them as a line the person typed;
+// for a session that ran on another machine of theirs, Global Memory itself (talk-far.ts). Such a line is judged where it was typed: it answers what the agent had said before it THERE, never what the quoting text puts beside it
 // (24/12: an "ok" typed for another table opened law 27 when a letter about law 27 quoted it). A paraphrase, a quote no transcript holds
 // and the agent's own words count for nothing. What they wrote on the Chat page or their phone to a session that had closed, and this one took from the mailbox,
 // is judged the same way, with no quote needed (person-letter.ts). guard.cjs and precommit-guard.cjs hold these functions after person-word.ts.
@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { shownLetters } from "./person-letter.js";
+import { farSessions, farWordSource, knownSessions, type KnownSession } from "./talk-far.js";
 import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_BACK, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, SAID_YES, YES, YES_IN, clausesOf, decidedPart, isAbout, marksOf, namer, partOf, scriptOf, spokenOf, subjectAsked, takesBack, talkOf, toThem, transcriptOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
 
 /** A session title as zemory gives it: <Repo>_<Brand>_<d-m-yyyy>, with the day's counter. */
@@ -51,7 +52,8 @@ export function quotesOf(text: string): string[] {
   return [...text.matchAll(/«([^»\n]{2,})»|“([^”\n]{2,})”|"([^"\n]{2,})"/g)].map((m) => (m[1] || m[2] || m[3]).trim());
 }
 
-/** The transcripts that carry this title. The folder of a repo's transcripts ends with the repo's name; a title no such folder holds is looked for in all. */
+/** The transcripts that carry this title. The folder of a repo's transcripts ends with the repo's name; for a title no such folder holds Global Memory says where its sessions lie, and one
+ *  it does not know either is looked for in all of them, a second and more on a machine with years of work. */
 export function transcriptsOf(title: string): string[] {
   const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects"), mark = '"customTitle":"' + title + '"', repo = title.split("_")[0].toLowerCase();
   if (!fs.existsSync(base)) return [];
@@ -68,8 +70,8 @@ export function transcriptsOf(title: string): string[] {
   const titled = (among: string[]): string[] => among.flatMap((d) => {
     try { return fs.readdirSync(path.join(base, d)).filter((n) => n.endsWith(".jsonl")).map((n) => path.join(base, d, n)).filter(carries); } catch { return []; }
   });
-  const found = titled(own);
-  return found.length ? found : titled(dirs.filter((d) => !own.includes(d)));
+  const found = titled(own), known = found.length ? [] : knownSessions([title]);
+  return found.length ? found : known.length ? known.map((s) => s.file).filter(Boolean) : titled(dirs.filter((d) => !own.includes(d)));
 }
 
 /** Does a line the person typed hold one of these quotes? A quote cut with "…" stands when its pieces come in order in one line; one under
@@ -87,15 +89,19 @@ export function holdsQuote(quotes: string[]): (typed: string) => boolean {
  *  `here` is the transcript asking: what was typed in it is read already. */
 export function typedAt(title: string, quotes: string[], here = ""): Talk[] {
   const holds = holdsQuote(quotes);
-  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap(wholeTalk).filter((t) => holds(t.typed));
+  return talksAt(title, here).flat().filter((t) => holds(t.typed));
 }
+/** The talk of each session of this title but the one asking: from its transcript, or, for one that ran on another machine, from Global Memory (talk-far.ts). */
+export const talksAt = (title: string, here: string): Talk[][] => [...transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).map((f) => wholeTalk(f)), ...farSessions([title]).map(farTalk)];
+export const farTalk = (s: KnownSession): Talk[] => wholeTalk(s.id + ".jsonl", s.text);
 /** What the person said in another session, in the terminal or by letter, each line with what they said after it. */
-export const wholeTalk = (f: string): Talk[] => talkOf(f, undefined, true).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) }));
+export const wholeTalk = (f: string, text?: string): Talk[] => talkOf(f, undefined, true, text).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) }));
 
 /** The person's lines relayed into this transcript that their own session holds, each as it stood there. */
 export function relayedTalk(file: string): Talk[] {
   const asked = new Map<string, Set<string>>();
   for (const r of relaysOf(file)) for (const t of r.match(SESSION_NAME) || []) { const set = asked.get(t) || new Set<string>(); for (const q of quotesOf(r)) set.add(q); asked.set(t, set); }
+  farSessions([...asked].filter(([, q]) => q.size).map(([t]) => t)); // one read for all of them, each is then taken from it
   const here = path.basename(file, ".jsonl"), sent = shownLetters(fs.readFileSync(file, "utf8")).filter((l) => l.to.session && l.to.session !== here);
   return [...[...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : [])),
     ...sent.flatMap((l) => { const f = transcriptOf(l.to.session!); return f ? wholeTalk(f).filter((t) => t.letter === l.id) : [{ said: [], typed: l.body.replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, " ").trim(), letter: l.id }]; })];
@@ -118,7 +124,7 @@ export function quotedIn(file: string, talk: Talk[], shown: Array<{ s: string; a
     if (talk.slice(0, at).some((t) => holds(t.typed))) { pick(talk, at); continue; }
     relays = relays || relaysOf(file);
     const held = relays.filter((r) => quotes.some((q) => flatOf(r).includes(flatOf(q)))), where = [line, ...held].flatMap((t) => t.match(SESSION_NAME) || []);
-    for (const n of [...new Set(where)].slice(0, 6)) for (const f of transcriptsOf(n)) if (path.basename(f) !== path.basename(file)) { const all = talkOf(f, undefined, true); pick(all, all.length, held.length > 0); }
+    for (const n of [...new Set(where)].slice(0, 6)) for (const all of talksAt(n, file)) pick(all, all.length, held.length > 0);
   }
   return out;
 }
@@ -170,5 +176,5 @@ export function undecided(paths: string[], transcript: string): string[] {
   return left.map((p) => p.name);
 }
 
-/** All of the above as plain script, after the source of person-word.ts. */
-export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf, wholeTalk }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, quotedIn, standsOn, undecided]);
+/** All of the above as plain script, with that of talk-far.ts, after the source of person-word.ts. */
+export const relayedWordSource = (): string => farWordSource() + scriptOf({ SESSION_NAME }, { flatOf, bareOf, wholeTalk, farTalk, talksAt }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, quotedIn, standsOn, undecided]);

@@ -10,8 +10,8 @@ import { TALK_SAID, TYPED } from "./store/talk.js";
 /** Text the person typed, as the host records it: not a wrapper the host or a hook put in the user's place. */
 export const HOST_TEXT = /^(<command-|<local-command|<system-reminder>|<task-notification>|\[SYSTEM NOTIFICATION|Base directory for this skill|This session is being continued|Caveat:|Another Claude session sent a message|<cross-session-message)/;
 /** The rest of what a person never typed: a hook's word, a letter kept in the memory, more of the host's notices. The page has the same list as one
- *  (frontend/scripts/room-text.js); typed-lines.test.mjs holds the two together. */
-const NOT_TYPED = /^(✉ |Stop hook feedback:|\[(Image: |Request interrupted|Cross-session |Your previous response|Usage limit|Earlier usage-limit|\d+ prior \/loop)|# \/[\w:-]+ — |# (Workflow authoring reference|Update Config Skill)|\((Re-invocation|Reload) of \/|<!-- |## Context Usage|Continue from where you left off\.\s*$|Your claude\.ai usage limit|Your response above was |Skill \/[\w:-]+ (was|is) )/;
+ *  (frontend/scripts/room-text.js); typed-lines.test.mjs holds the two together. The guards go by both lists too (docs/talk-far.ts). */
+export const NOT_TYPED = /^(✉ |Stop hook feedback:|\[(Image: |Request interrupted|Cross-session |Your previous response|Usage limit|Earlier usage-limit|\d+ prior \/loop)|# \/[\w:-]+ — |# (Workflow authoring reference|Update Config Skill)|\((Re-invocation|Reload) of \/|<!-- |## Context Usage|Continue from where you left off\.\s*$|Your claude\.ai usage limit|Your response above was |Skill \/[\w:-]+ (was|is) )/;
 
 /** The word index keeps a letter without its mark ("ơ" as "o"), but one with two marks ("ờ") and "đ" as they are: what a plain letter may stand for in it. */
 const TWICE: Record<string, string> = { a: "ằắẳẵặầấẩẫậ", e: "ềếểễệ", o: "ồốổỗộờớởỡợ", u: "ừứửữự" };

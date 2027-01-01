@@ -72,9 +72,9 @@ export const toThem = (texts: string[]): string[] => texts.filter((t) => !t.star
 
 /** Every message of the person in the session. Text they pasted is not their word: it counts as something put before them. Nor is an opening no
  *  person typed, or a line the agent typed into its own box (type_line.ps1 of skill session-open). What they wrote to this session on the Chat page or their
- *  phone stands at the time they wrote it (person-letter.ts). `left` = another session, read whole: also a letter it never showed, and no line of a run no person sat at (the host's `entrypoint` begins `sdk-`: a program wrote its prompt). `tail` takes what the agent said, or showed (NOTE), after the last. */
-export function talkOf(file: string, tail?: string[], left = false): Talk[] {
-  const out: Talk[] = [], keyed: string[] = [], own: string[] = [], text = fs.readFileSync(file, "utf8"), letters = lettersOf(text, file, left);
+ *  phone stands at the time they wrote it (person-letter.ts). `left` = another session, read whole: also a letter it never showed, and no line of a run no person sat at (the host's `entrypoint` begins `sdk-`: a program wrote its prompt). `tail` takes what the agent said, or showed (NOTE), after the last. `text` = the talk itself, of a session with no file here (talk-far.ts). */
+export function talkOf(file: string, tail?: string[], left = false, text = fs.readFileSync(file, "utf8")): Talk[] {
+  const out: Talk[] = [], keyed: string[] = [], own: string[] = [], letters = lettersOf(text, file, left);
   let said: string[] = [], since: string[] = [];
   const hear = (words: string, letter?: string): void => {
     const pasted: string[] = [];
