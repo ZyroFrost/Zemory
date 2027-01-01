@@ -11,6 +11,7 @@ import { SESSION_LATCH_SOURCE } from "../../docs/session-latch-src.js";
 import { folderName, listPeers, listStoredSessions, titleForSession, type StoredSession } from "../../memory/send-guard.js";
 import { titleNamesRepo } from "../../memory/title-repo.js";
 import { launchedName, probeClaude, type ClaudeProbe } from "../../platform/claude-probe.js";
+import { cliProgram } from "../../platform/cli-program.js";
 import { listKnownProjects } from "../../projects.js";
 import { openWindow } from "../agents/runner.js";
 import { runOf, type Run } from "./kept.js";
@@ -109,7 +110,7 @@ export const cleanEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(env).filter(([k]) => !/^(NO_COLOR|FORCE_COLOR|TERM|COLORTERM|CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_PROJECT_DIR|CLAUDE_CODE_(?!GIT_BASH_PATH$).*)$/i.test(k)));
 
 export const terminalArgs = (l: Launch, run: Run = {}): string[] =>
-  ["-w", "new", "new-tab", "--title", l.name, "-d", l.root, "claude", ...(l.resume ? ["--resume", l.resume] : []),
+  ["-w", "new", "new-tab", "--title", l.name, "-d", l.root, cliProgram("claude") || "claude", ...(l.resume ? ["--resume", l.resume] : []),
     ...(run.model ? ["--model", run.model] : []), ...(run.effort ? ["--effort", run.effort] : []), "--permission-mode", "bypassPermissions", "--name", l.name, l.say];
 
 async function askDaemon(l: Launch): Promise<Said | null> {

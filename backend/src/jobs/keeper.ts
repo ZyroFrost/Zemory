@@ -28,6 +28,7 @@ import { tellPerson } from "../modules/agents/notify.js";
 import { freeMb } from "../modules/agents/queue.js";
 import { beatPath, startHidden } from "../modules/agents/runner.js";
 import { listTemplates } from "../modules/agents/templates.js";
+import { cliProgram } from "../platform/cli-program.js";
 import { listKnownProjects } from "../projects.js";
 import { writeJsonAtomic } from "../util/fs-atomic.js";
 import { ask, atWork } from "./keeper-ask.js";
@@ -255,7 +256,7 @@ function runAgent(root: string, prompt: string): Ran {
   const t = listTemplates().find((x) => x.name === KEEPER);
   if (!t) return { stdout: `no template ${KEEPER} on HS`, status: 1 };
   const session = openRun(root);
-  const r = spawnSync("claude", ["-p", "--session-id", session, "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
+  const r = spawnSync(cliProgram("claude") || "claude", ["-p", "--session-id", session, "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
     "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ZEMORY_AGENT_LEAF: "1", ZEMORY_KEEPER: "1" } });
   closeRun(session);
   return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };

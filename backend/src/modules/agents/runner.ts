@@ -12,6 +12,7 @@ import { delimiter, dirname, join } from "node:path";
 import { selfRepoRoot } from "../../projects.js";
 import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
 import { projectDir } from "../../commands/next.js";
+import { cliProgram } from "../../platform/cli-program.js";
 import { isNode, nodeExe } from "../../util/runtime.js";
 import { unclosedBefore } from "../../docs/session-closed.js";
 import { tellPerson } from "./notify.js";
@@ -147,7 +148,7 @@ export function execRun(id: string, run$: (r: Run) => { stdout: string; status: 
 
 /** One `claude -p` in the receiving repo; the brief goes in on stdin, so no shell ever reads it. */
 function runClaude(run: Run): { stdout: string; status: number | null } {
-  const r = spawnSync("claude", claudeArgs(run), {
+  const r = spawnSync(cliProgram("claude") || "claude", claudeArgs(run), {
     cwd: run.toRoot, input: runPrompt(run), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: runEnv(run),
   });
   return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };

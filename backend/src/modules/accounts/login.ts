@@ -13,6 +13,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { cliProgram } from "../../platform/cli-program.js";
 import { profileDir } from "./logins.js";
 import { captureCurrent, saveClaudeLogin, vaultDir, type AccountEntry } from "./store.js";
 import { forgetUsageState } from "./usage.js";
@@ -41,9 +42,9 @@ export function readLogin(dir: string): { cred: Loose; account: Loose } | null {
 
 /** Is the agent's CLI on this machine? */
 const hasCli = (cmd: string): boolean => spawnSync("where", [cmd], { windowsHide: true }).status === 0;
-/** How to start a CLI: its .exe when `where` finds one; else through cmd.exe, since spawn finds no npm `.cmd` shim (PC 20/12: `spawn claude ENOENT`). */
+/** How to start a CLI: its own program when it has one; else through cmd.exe, which knows the `.cmd` of a Node script. */
 const cliCall = (cmd: string, args: string[]): [string, string[]] => {
-  const exe = String(spawnSync("where", [cmd], { windowsHide: true }).stdout ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => /\.exe$/i.test(l));
+  const exe = cliProgram(cmd);
   return exe ? [exe, args] : ["cmd.exe", ["/d", "/c", cmd, ...args]];
 };
 

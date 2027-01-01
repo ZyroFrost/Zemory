@@ -8,11 +8,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { request } from "node:http";
 import { homedir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getChatLive } from "../../config/settings.js";
 import { daemonLog } from "../../logging/daemon-log.js";
 import { currentMemoryDir } from "../../memory/db.js";
+import { cliProgram } from "../../platform/cli-program.js";
 
 export type Answer = Record<string, unknown>;
 interface Link { port: number; key: string }
@@ -38,10 +39,6 @@ function program(): string | null {
   return join(dir, name);
 }
 
-/** The Claude Code of this machine as a program (a `.cmd` cannot hold a console of its own). */
-const claudeExe = (): string =>
-  [...(process.env.PATH ?? "").split(delimiter), join(homedir(), ".local", "bin")].map((d) => join(d, "claude.exe")).find((f) => existsSync(f)) ?? "";
-
 /** `ended` = this very program is gone; another may have taken its place by then. */
 async function start(ended: () => void): Promise<Link | null> {
   const exe = process.platform === "win32" ? program() : null;
@@ -52,7 +49,7 @@ async function start(ended: () => void): Promise<Link | null> {
     child.once("error", () => end("")).once("exit", () => end(""));
     child.stdout.once("data", (d) => end(String(d)));
     child.stdin.on("error", () => undefined).write(JSON.stringify({
-      key, port: Number(process.env.ZEMORY_CHAT_PORT) || PORT, db: join(home(), "chat.db"), home: process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), claude: claudeExe(),
+      key, port: Number(process.env.ZEMORY_CHAT_PORT) || PORT, db: join(home(), "chat.db"), home: process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), claude: cliProgram("claude"),
     }) + "\n");
   });
   let hello: Answer = {};
