@@ -273,6 +273,8 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
     fill_write: folder
       ? [relp(hp.todo), relp(hp.changes), `${agentRel}/${SHELF.constitution}/*/${CONS_REPO_FILE}`, `${agentRel}/${SHELF.skills}/Skill_Own_*`]
       : [relp(hp.todo), relp(hp.changes)],
+    // what the harness keeper's own run may Edit without a flag (Rule_Gate_79 Do 1): the plans, and the articles of the repo's own constitution
+    keeper_edit: { plan: relp(hp.plan), ...(folder ? { cons: `${agentRel}/${SHELF.constitution}` } : {}) },
     protected_write_reason: "a path declared `protected` in .harness.json — it belongs to the repo, the harness agent may not write into it",
     harness_write_reason:
       "the harness docs (Rule_Gate_79_HarnessEdit) — creating, editing, deleting or moving anything in them needs the user's approval in this session; the agent never creates a rule, article, slot, skill or layer on its own",

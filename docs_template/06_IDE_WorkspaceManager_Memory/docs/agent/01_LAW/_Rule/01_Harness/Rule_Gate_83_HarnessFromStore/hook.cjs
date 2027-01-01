@@ -409,6 +409,8 @@ function check(payload, root, policy) {
       // a part stamped 'from:' came from HS: it is a copy whatever its number; the repo may not stamp one either
       const before = e.exists ? fs.readFileSync(abs, "utf8") : "";
       if (!FROM.test(before) && !FROM.test(afterText(payload, abs, e.exists))) {
+        // the harness keeper's own run settles a measured mark in the article's text, never in its hook (Rule_Gate_79 Do 1)
+        if (payload.tool_name === "Edit" && e.exists && /\.md$/i.test(e.rel) && keeperRun(root, String(payload.session_id || ""))) return null;
         return { flag: "docs_write", subject: e.rel, msg: blocked(root, policy, "02-83", e.rel + " is an article of this repo's own " +
           "constitution: the repo writes it, after the user approves the article in this session.") };
       }

@@ -174,9 +174,13 @@ function writeReason(prefix) {
 
 ${KEEPER_RUN_SRC}
 // The harness keeper's own run, as the app wrote it down: the person
-// gave it the plans to keep in order, so an Edit of a plan that is there passes. A new plan, a Write over one, a shell write: as for anyone.
+// gave it the plans and the repo's own constitution to keep in order, so an Edit of a plan or of the text of an article from 101 that is there
+// passes. A new file, a Write over one, a shell write, the hook of an article: as for anyone. The folders are the repo's own (guard-gen.ts keeper_edit).
+const OWN_ARTICLE = /\\/Cons_(?:Gate|Keys|Core)_(?!100)[1-9]\\d\\d_[A-Za-z0-9]+\\/[^\\/]+\\.md$/;
 function keeperEdit(rel, tool) {
-  return tool === "Edit" && keeperRun(ROOT, SID) && underProtected(rel, "docs/plan") && fs.existsSync(path.resolve(ROOT, rel));
+  const at = POLICY.keeper_edit || { plan: "docs/plan" };
+  const his = underProtected(rel, at.plan) || (Boolean(at.cons) && underProtected(rel, at.cons) && OWN_ARTICLE.test(rel));
+  return tool === "Edit" && his && keeperRun(ROOT, SID) && fs.existsSync(path.resolve(ROOT, rel));
 }
 
 function checkWrite(rel, tool) {
