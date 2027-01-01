@@ -2,6 +2,7 @@
 // (append-mode jsonl). Each line is one record; user/assistant carry messages.
 
 import { basename, join } from "node:path";
+import { typedBy, wordsOf } from "../../docs/person-word.js";
 import { imageAttachment, imageLabel, isDir, safeReaddir, toTranscript } from "./_shared.js";
 import type { Adapter, ParsedAttachment, ParsedLine, TranscriptFile } from "./types.js";
 
@@ -68,7 +69,7 @@ export const claudeAdapter: Adapter = {
         if (!text) return { kind: "skip" };
         return {
           kind: "message",
-          msg: { uuid: o.uuid ?? null, role: "user", content: text, toolName: null, timestamp: o.timestamp ?? a.timestamp ?? null, ...(attachments.length ? { attachments } : {}) },
+          msg: { uuid: o.uuid ?? null, role: byProgram(o) ? "host" : "user", content: text, toolName: null, timestamp: o.timestamp ?? a.timestamp ?? null, ...(attachments.length ? { attachments } : {}) },
         };
       }
       const body = a?.type === "file" ? a?.content?.file?.content : undefined;
@@ -117,7 +118,7 @@ export const claudeAdapter: Adapter = {
         kind: "message",
         msg: {
           uuid: o.uuid ?? null,
-          role: m.role ?? o.type,
+          role: sideOf(o, text),
           content: text,
           toolName: firstTool(m.content),
           timestamp: o.timestamp ?? null,
@@ -129,6 +130,19 @@ export const claudeAdapter: Adapter = {
     return { kind: "skip" };
   },
 };
+
+/** A record of a run no person sat at, or of a subagent: a program or an agent wrote what stands on the person's side there. */
+const byProgram = (o: any): boolean => o.isSidechain === true || /^sdk-/.test(String(o.entrypoint ?? ""));
+/** On whose side a record stands. The host writes texts of its own in the person's place too: a skill, a hook's word, a summary, a letter typed in, the prompt a
+ *  program starts a run with. Kept as `user` they could not be told from the person's lines on the machine the memory travels to, which has no transcript to ask.
+ *  They are `host`, by the same test the guards read a transcript with. What a tool printed stays `user`, with its mark at the head; a picture sent without a word
+ *  is the person's. */
+function sideOf(o: any, text: string): string {
+  const role = o.message?.role ?? o.type;
+  if (role !== "user" || text.startsWith("[tool_result]")) return role;
+  const typed = wordsOf(o.message?.content).trim() ? typedBy(o) !== "" : !o.isMeta;
+  return typed && !byProgram(o) ? role : "host";
+}
 
 // The binary storage threshold + the image block reader are now SHARED in `_shared.ts` (`MAX_BLOB_BYTES`,
 // `imageAttachment`, `imageLabel`): before, only this file knew how to read images, so the other 4 adapters

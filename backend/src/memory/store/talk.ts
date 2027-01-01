@@ -4,12 +4,16 @@
 /** What is said of a session above its talk. */
 export const TALK_HEAD = "SELECT source, project_root, title, host FROM sessions WHERE id = ?";
 
+/** A text the host wrote in the person's place (`host`, adapters/claude.ts) stands on their side of a talk, as the rows from before that name do: the page tells
+ *  by its words what it is (frontend/scripts/room-text.js), and shows a letter among them under the name of who wrote it. */
+const SIDE = "CASE role WHEN 'host' THEN 'user' ELSE role END AS role";
+
 /** A talk from its first message on, up to a cap. */
-export const TALK_WHOLE = "SELECT id, uuid, role, content, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC LIMIT ?";
+export const TALK_WHOLE = `SELECT id, uuid, ${SIDE}, content, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC LIMIT ?`;
 
 /** `@before` messages ahead of the message `@from` and `@after` from it on, oldest first. The ids are picked in the index of the session: only the words of
  *  the part are read, not those of the thousands around it. */
-export const TALK_PART = `SELECT id, uuid, role, content, timestamp FROM messages WHERE id IN (
+export const TALK_PART = `SELECT id, uuid, ${SIDE}, content, timestamp FROM messages WHERE id IN (
     SELECT id FROM (SELECT id FROM messages WHERE session_id = @session AND id < @from ORDER BY id DESC LIMIT @before)
     UNION ALL SELECT id FROM (SELECT id FROM messages WHERE session_id = @session AND id >= @from ORDER BY id ASC LIMIT @after)
   ) ORDER BY id ASC`;

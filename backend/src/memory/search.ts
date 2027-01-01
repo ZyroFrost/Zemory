@@ -66,7 +66,7 @@ export interface SearchOptions {
   source?: string;
   /** Filter: only this origin bucket ('local' agent transcripts | 'web' chat). */
   origin?: string;
-  /** Filter: only this message role — 'user' (a real person typed it) · 'assistant' · 'tool'. */
+  /** Filter: only this message role — 'user' (a real person typed it) · 'assistant' · 'tool' · 'host' (what the host wrote in the person's place). */
   role?: string;
   /** Filter: only messages at/after this epoch-ms timestamp. */
   sinceMs?: number;
