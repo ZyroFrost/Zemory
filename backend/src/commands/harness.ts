@@ -101,11 +101,11 @@ function runKit(root: string, opts: { kitRef?: string; apply: boolean; label: st
   else if (ks.guard) console.log(`  guard: ${ks.guard.added.length ? ks.guard.added.join(" · ") : "already in place"}`); if (opts.apply) for (const l of syncAgentInstances(root)) console.log(`  ${l}`);
   if (ks.slotLines.length) console.log(`  ✔ lines the slots require: ${ks.slotLines.join(" · ")}`);
   if (ks.stignore && ks.stignore.state === "written") console.log(`  ✔ .stignore: allow list rewritten from vm_deploy.json — carries ${ks.stignore.entries.join(" · ") || "nothing"} (change it on the other end too)`);
+  if (ks.stignore?.state === "dropped") console.log("  ✔ .stignore taken back: this repo goes to another machine by zemory's channel or its git remote, never by Syncthing");
   if (ks.todo && ks.todo.state !== "none") {
     const where = ks.todo.file ? relative(root, ks.todo.file).replace(/\\/g, "/") : "";
-    if (ks.todo.items || ks.todo.advisory) {
+    if (ks.todo.items || ks.todo.advisory)
       console.log(`  ⚠ ${ks.todo.items} finding(s) to fix · ${ks.todo.advisory} to look at — ${ks.todo.state === "unchanged" ? "already listed" : "listed"} in ${where} for this repo's session`);
-    }
     else if (ks.todo.state === "removed") console.log(`  ✔ on the standard: the off-standard block left ${where}`);
   }
   if (conflicts) {

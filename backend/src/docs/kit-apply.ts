@@ -25,7 +25,6 @@ import {
   kitStructure,
   kitParts,
   mainPath,
-  gateOf,
   hostSkillOf,
   planAssembly,
   plugSkills,
@@ -51,7 +50,7 @@ import { SHELF } from "./harness-names.js"; import { gateExampleFindings } from 
 import { unwireHooks } from "./hook-wiring.js";
 import { writeIndexes } from "./harness-index.js"; import { pointRows } from "./entry-rows.js";
 import { addMissingSections } from "./cons-read.js";
-import { fixSlotLines } from "./kit-sync.js";
+import { fixSlotLines } from "./kit-sync.js"; import { idleSeeds } from "./stignore-gen.js";
 import { BASIC_DROP, basicHostCurrent, writeBasicHost } from "./basic-guard.js";
 
 export interface KitApplyResult {
@@ -128,7 +127,7 @@ export function applyKit(
   // The constitution frames (plan/28 §0q) are common rules like the others: their rule text follows the store, a new frame
   // is added, and the Cons.md a repo wrote — its constitution — is never touched (applyAssembly writes it only when absent).
   const parts = kitParts(kit, storeDir);
-  const ownAdded = opts.apply ? seedFiles(kit, parts, root, opts.projectName ?? basename(root), storeDir, target.agentDir, home) : [];
+  const ownAdded = opts.apply ? seedFiles(kit, parts, root, opts.projectName ?? basename(root), storeDir, target.agentDir, home, opts.kit ? [] : idleSeeds(root)) : [];
   const steps = planAssembly(parts, target);
   const bases = installBases(target, parts);
   const written = opts.apply ? applyAssembly(steps) : [];

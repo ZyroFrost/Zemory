@@ -759,7 +759,7 @@ export function kitStructure(kit: Pick<Kit, "structure">, storeDir = STORE_DIR):
  * Each slot's `seed/<repo path>` lands at that path when nothing is there yet; never overwritten — from then on the file is
  * the repo's. Placeholders are filled from what was assembled: the project, the tool's address, the structure
  * (`<STRUC_*>` from its STRUCTURE.md header, `<STRUC_KITS>` from the kits built on it) and the skills (`<SKILL_TRIGGERS>`,
- * one row per skill whose gate.json carries a `trigger`).
+ * one row per skill whose gate.json carries a `trigger`). `leave`: starter files this one repo has no use for, never laid there.
  */
 /**
  * A seed may have a variant for one tier: `AGENTS.Basic.md` beside `AGENTS.md` is what a Basic set writes at `AGENTS.md`
@@ -781,13 +781,13 @@ function seedSource(src: string, rel: string, tier: Kit["tier"]): string {
   return existsSync(variant) ? variant : join(src, rel);
 }
 
-export function seedFiles(kit: Kit, parts: Part[], repoRoot: string, projectName: string, storeDir = STORE_DIR, agentDir?: string, home?: string): string[] {
+export function seedFiles(kit: Kit, parts: Part[], repoRoot: string, projectName: string, storeDir = STORE_DIR, agentDir?: string, home?: string, leave: readonly string[] = []): string[] {
   const fill = seedFill(kit, parts, projectName, storeDir, home);
   const added: string[] = [];
   for (const slot of parts.filter((p) => p.shelf === SHELF.structure && !isStructureFolder(p.folder))) {
     const src = join(slot.dir, SEED_DIR);
     if (!existsSync(src)) continue;
-    for (const rel of seedList(src).filter((r) => !TIER_VARIANT.test(r))) {
+    for (const rel of seedList(src).filter((r) => !TIER_VARIANT.test(r) && !leave.includes(r))) {
       const to = atHome(rel, home), dst = join(repoRoot, to);
       if (existsSync(dst)) continue;
       mkdirSync(dirname(dst), { recursive: true });

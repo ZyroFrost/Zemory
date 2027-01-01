@@ -16,8 +16,8 @@ import { generateGuards, guardDrift } from "./guard-gen.js";
 import { applyKit, rebuildStaleSets, repoKit, setsBehind, uncommittedHs, wipNote, wipOfKit, type KitApplyResult } from "./kit-apply.js";
 import { normalizeOwnConstitution, pruneMarkerProtected, repointLinks } from "./kit-migrate.js";
 import { regionRepos, repoRole } from "./region-links.js";
-import { rewriteInPlace, STIGNORE_ALLOW_START, writeStignoreAllow, type StignoreAllowResult } from "./stignore-gen.js";
-import { findKit, SLOT_LAYER, STORE_DIR } from "./store.js";
+import { dropIdleStignore, rewriteInPlace, STIGNORE_ALLOW_START, writeStignoreAllow, type StignoreAllowResult } from "./stignore-gen.js";
+import { findKit, kitParts, seedTextOf, SLOT_LAYER, STORE_DIR } from "./store.js";
 
 /**
  * How far a kit repo is behind HS, measured as `zemory sync --check` measures it (a dry assembly + a stale guard): the one
@@ -141,11 +141,13 @@ function syncRepo(root: string, opts: { kitRef?: string; apply: boolean }, sets:
   let stignore: StignoreAllowResult | null = null;
   let slotLines: string[] = [];
   if (opts.apply) {
+    // asked before a line is completed below: the file an earlier pass laid here is told by its text
+    const idle = dropIdleStignore(root, seedTextOf(".stignore", assembly.kit, kitParts(assembly.kit), basename(root)));
     // the lines a slot requires in a line-list file (.stignore · .gitattributes · .gitignore) are added, the old ones it
     // forbids are dropped — first, so the allow block below is written under a complete hand-written part
     slotLines = fixSlotLines(root, true);
     // what travels to the VM follows the manifests every pass (slot Root_141_Stignore) — before conform measures it
-    stignore = writeStignoreAllow(root, true);
+    stignore = idle ? { state: "dropped", entries: [] } : writeStignoreAllow(root, true);
     // pointers into the old harness follow it every pass (idempotent): links, paths written as text, old skill host names
     repointed = repointLinks(root, true);
     dropped = pruneMarkerProtected(root, true);

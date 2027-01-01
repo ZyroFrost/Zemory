@@ -10,11 +10,41 @@
 // (data · exports · .vault · *.local.* · docs/.harness-state) still win inside an allowed folder, and the closing `*` drops
 // the rest. A repo with no .stignore is not synced and gets nothing.
 
-import { closeSync, existsSync, ftruncateSync, openSync, readdirSync, readFileSync, writeSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { closeSync, existsSync, ftruncateSync, openSync, readdirSync, readFileSync, rmSync, writeSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 
 export const STIGNORE_ALLOW_START = "// zemory:stignore-allow:start";
 export const STIGNORE_ALLOW_END = "// zemory:stignore-allow:end";
+
+/**
+ * May Syncthing carry this repo? One of the owner's own (`Workspace/Personal/`) goes to another machine by its git remote or by zemory's
+ * channel, with no setting in the repo (slot Workspace_143, Sync): nothing reads a .stignore there. A folder holding Syncthing's own marker is
+ * one it carries, wherever it stands. The innermost `Workspace` counts: a repo may lie inside another one's temp folder.
+ */
+export const maySyncthing = (root: string): boolean =>
+  /^.*[\\/]Workspace[\\/]([^\\/]+)[\\/]/i.exec(resolve(root))?.[1].toLowerCase() !== "personal" || existsSync(join(root, ".stfolder"));
+
+/** The starter files of a set this repo has no use for (`seedFiles` › `leave`). A set folder itself keeps them all, wherever the clone stands. */
+export const idleSeeds = (root: string): string[] => (maySyncthing(root) ? [] : [".stignore"]);
+
+/** The text outside the machine-made block, with `\n` line ends. */
+function handPart(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const s = lines.findIndex((l) => l.startsWith(STIGNORE_ALLOW_START));
+  const e = s >= 0 ? lines.findIndex((l, i) => i > s && l.startsWith(STIGNORE_ALLOW_END)) : -1;
+  return (s >= 0 && e > s ? [...lines.slice(0, s), ...lines.slice(e + 1)] : lines).join("\n").replace(/\s+$/, "");
+}
+
+/**
+ * Take back the .stignore HS laid into a repo Syncthing never carries: every pass used to lay it again, so the owner's delete was undone within
+ * the hour on each machine (01/01). `seed` = the starter text of the repo's set. A file with one line of anyone's own in it stays.
+ */
+export function dropIdleStignore(root: string, seed: string | null): boolean {
+  const p = join(root, ".stignore");
+  if (seed === null || maySyncthing(root) || !existsSync(p) || handPart(readFileSync(p, "utf8")) !== handPart(seed)) return false;
+  rmSync(p);
+  return true;
+}
 
 const MANIFEST_HOMES = ["tasks", "pipelines"];
 // every key vm_deploy.ps1 resolves to a repo path; `schedule[].launcher` is read separately (its siblings are names and times)
@@ -159,7 +189,8 @@ export function stignoreAllowBlock(entries: string[], denies: string[] = [".env"
 }
 
 export interface StignoreAllowResult {
-  state: "none" | "unchanged" | "written";
+  /** dropped = the repo is none of Syncthing's: the file HS once laid there was taken back (`dropIdleStignore`) */
+  state: "none" | "unchanged" | "written" | "dropped";
   entries: string[];
 }
 
@@ -186,11 +217,7 @@ export function writeStignoreAllow(root: string, apply: boolean): StignoreAllowR
   const entries = stignoreAllowEntries(root, named);
   const text = readFileSync(p, "utf8");
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
-  const lines = text.split(/\r?\n/);
-  const s = lines.findIndex((l) => l.startsWith(STIGNORE_ALLOW_START));
-  const e = s >= 0 ? lines.findIndex((l, i) => i > s && l.startsWith(STIGNORE_ALLOW_END)) : -1;
-  const head = (s >= 0 && e > s ? [...lines.slice(0, s), ...lines.slice(e + 1)] : lines).join("\n").replace(/\s+$/, "");
-  const next = `${head}\n\n${stignoreAllowBlock(entries, stignoreSecretDenies(root, named))}\n`.replace(/\n/g, eol);
+  const next = `${handPart(text)}\n\n${stignoreAllowBlock(entries, stignoreSecretDenies(root, named))}\n`.replace(/\n/g, eol);
   if (next === text) return { state: "unchanged", entries };
   if (apply) rewriteInPlace(p, next);
   return { state: "written", entries };
