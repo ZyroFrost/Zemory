@@ -112,6 +112,10 @@ export async function cmdHook(args: string[]): Promise<void> {
     // PermissionRequest (plan/41 §6e): ask the paired phone through the local daemon and replay its decision. Any failure
     // (daemon down, no phone, no answer) prints nothing, and Claude Code shows its own dialog - never a silent allow.
     const raw = (await readStdin()).replace(new RegExp("^" + String.fromCharCode(0xfeff)), "");
+    const { bypassed, permissionOutput } = await import("../memory/approvals.js");
+    let asked: Record<string, unknown> = {};
+    try { asked = (JSON.parse(raw) ?? {}) as Record<string, unknown>; } catch { /* unreadable: the dialog decides */ }
+    if (bypassed(asked)) return void process.stdout.write(permissionOutput({ allow: true })); // needs no daemon
     const { uiPort } = await import("../core/config.js");
     const http = await import("node:http");
     const out = await new Promise<string>((resolve) => {

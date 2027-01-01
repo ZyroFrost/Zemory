@@ -110,6 +110,13 @@ export function answerApproval(id: string, allow: boolean, note?: string): boole
   return true;
 }
 
+/** A question to the person, not a permission: nobody else answers it. */
+const THEIRS = /^(AskUserQuestion|ExitPlanMode)$/;
+/** The person set this session to ask for no permission (bypassPermissions), yet the host still shows its dialog for some calls, and the session
+ *  stands on it until somebody clicks: two nights of four and eight hours. Their setting is the answer; the repo's guards ran before this. */
+export const bypassed = (payload: Record<string, unknown>): boolean =>
+  payload.permission_mode === "bypassPermissions" && !THEIRS.test(String(payload.tool_name ?? "?"));
+
 /** What the PermissionRequest hook prints for a decision (code.claude.com/docs/en/hooks, PermissionRequest). */
 export function permissionOutput(d: Decision): string {
   const decision = d.allow

@@ -1,8 +1,9 @@
 // plan/44 §5b step 2 - what a script settles by itself in a repo no session works in, so that no agent opens for it: a dead path with one new
-// place · a copy of an HS part edited in the repo · what a VM task left on the work PC · whatever a sync settles. Nothing is deleted: what leaves
+// place · a copy of an HS part edited in the repo · what a VM task left on the work PC · a skill another maker wrote that lies in the host's copies ·
+// whatever a sync settles. Nothing is deleted: what leaves
 // the repo is moved into the keeper's own folder in the machine's data (Cons_Gate_11_WriteBoundary), and the log and a letter to the person say where.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getAutoRepoUpdate } from "../config/settings.js";
 import { harnessPathsAt, loadContext } from "../core/config.js";
@@ -10,6 +11,7 @@ import { vmTaskLeftovers } from "../docs/case-checks.js";
 import { repoKit } from "../docs/kit-apply.js";
 import { editedHarnessCopies } from "../docs/law-sync.js";
 import { applyFix, pathsFixProposals } from "../docs/paths.js";
+import { skillSources } from "../docs/skill-sources.js";
 import type { Mark } from "./keeper-marks.js";
 import { cliEntry, passOf } from "./repo-autoupdate.js";
 
@@ -71,6 +73,19 @@ export function parkTaskData(root: string, name: string, now: number, aside: str
   });
 }
 
+/** A skill another maker wrote carries a licence of its own: a file beside it, or a line in its header. */
+function vendored(skill: string): boolean {
+  if (readdirSync(skill).some((n) => /^licen[cs]e(\.\w+)?$/i.test(n))) return true;
+  try { return /^---\n[^]*?^license:\s*\S[^]*?^---/m.test(readFileSync(join(skill, "SKILL.md"), "utf8").replace(/\r\n/g, "\n")); } catch { return false; }
+}
+
+/** The skills of other makers met only in the host's copies go to their slot, `external/skills/` (External_078_Skills), whole and unedited: no law lets an
+ *  agent write in `.claude`, so their mark came back at every run. Returns the names moved. */
+export function shelveVendored(root: string): string[] {
+  const hp = harnessPathsAt(root), here = existsSync(hp.skills) ? readdirSync(hp.skills).filter((n) => existsSync(join(hp.skills, n, "SKILL.md"))) : [];
+  return skillSources(hp.agent, here, "").noSource.filter((n) => vendored(join(hp.skills, n)) && moveTo(join(hp.skills, n), join(root, "external", "skills", n)));
+}
+
 function syncPass(root: string): void {
   const until = Date.now() + PASS_MS;
   for (const args of passOf(Boolean(repoKit(root)))) spawnSync(process.execPath, [cliEntry(), ...args], { cwd: root, stdio: "ignore", windowsHide: true, timeout: Math.max(1000, until - Date.now()) });
@@ -82,6 +97,8 @@ export function settle(root: string, name: string, marks: Mark[], o: { now: numb
   const paths = marks.some((m) => m.kind === "path") ? repairByScript(root) : 0;
   if (paths) did.push({ line: `${paths} path(s) repaired` });
   if (marks.some(scriptOnly)) did.push(...parkTaskData(root, name, o.now, o.aside));
+  const shelved = has(/^\[skill-no-source\]/) ? shelveVendored(root) : [];
+  if (shelved.length) did.push({ line: `skill(s) of another maker moved from .claude/skills to external/skills: ${shelved.join(" · ")}` });
   if (!getAutoRepoUpdate()) return did; // the person switched the syncs of repos off
   const edits = has(/^\[harness-edited-here\]/) ? setAsideEdits(root, o.aside) : [];
   if (edits.length) did.push({ line: `edited here, moved to ${o.aside}: ${edits.join(" · ")}`, person: `Con canh trả ${edits.length} phần harness bị sửa tay ở ${name} về đúng bản trong HS. Bản sửa tay còn nguyên ở ${o.aside}.` });
