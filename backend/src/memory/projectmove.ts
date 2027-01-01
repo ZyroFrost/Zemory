@@ -20,7 +20,7 @@
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
-import { dirname, join, posix, resolve, win32 } from "node:path";
+import { basename, dirname, join, posix, resolve, win32 } from "node:path";
 import { encodeProjectDir } from "./adapters/claudemem.js";
 import { currentMemoryDb, currentMemoryDir, openMemory } from "./db.js";
 import { renameProject } from "../projects.js";
@@ -163,12 +163,12 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
   const report: MoveReport = { from, to, applied: false, blockers: [], steps: [] };
 
   // ── preconditions ────────────────────────────────────────────────────────────────────────────────────────────────
-  const toThere = existsSync(toLocal);
+  // the same path in other letters (01/01: `zemory` on one machine, `Zemory` on the other): to Windows one folder, renamed where it stands; done = the disk spells it so
+  const recase = WIN_ABS.test(from) && from !== to && low(from) === low(to), toThere = recase ? safeList(dirname(toLocal)).includes(basename(toLocal)) : existsSync(toLocal);
   // the old path a link to the new one: the folder is moved already, the link stays (it is not ours to delete)
-  const linked = toThere && linksTo(fromLocal, toLocal);
-  const fromThere = existsSync(fromLocal) && !linked;
-  if (low(from) === low(to)) report.blockers.push("source and target are the same folder");
-  if (under(to, from)) report.blockers.push("target is inside the source");
+  const linked = !recase && toThere && linksTo(fromLocal, toLocal), fromThere = existsSync(fromLocal) && !linked && !(recase && toThere);
+  if (low(from) === low(to) && !recase) report.blockers.push("source and target are the same folder");
+  if (under(to, from) && !recase) report.blockers.push("target is inside the source");
   if (!fromThere && !toThere) report.blockers.push(`neither ${from} nor ${to} exists`);
   if (fromThere && toThere) report.blockers.push(`target already exists: ${to}`);
   // Another drive (or a WSL distro): a rename cannot cross it, so the folder is copied and the copy verified; the source
@@ -211,10 +211,10 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
 
   // ── 2. Claude Code's session folder ──────────────────────────────────────────────────────────────────────────────
   // merge: the files still to move (a second run finds only the emptied folders, so 0)
-  const slugN = merge ? tally(oldSlug).files : slugFrom ? 1 : 0;
-  const slugNote = !slugFrom ? "none for this folder" : merge ? `${oldEnc} → ${newEnc} (merged into the existing folder, entry by entry; the emptied ${oldEnc} is kept)` : `${oldEnc} → ${newEnc}`;
+  const slugN = merge ? tally(oldSlug).files : slugFrom && oldEnc !== newEnc ? 1 : 0;
+  const slugNote = !slugFrom ? "none for this folder" : merge ? `${oldEnc} → ${newEnc} (merged into the existing folder, entry by entry; the emptied ${oldEnc} is kept)` : oldEnc === newEnc ? `${oldEnc} (serves the new path too)` : `${oldEnc} → ${newEnc}`;
   report.steps.push({ what: "claude session folder", n: slugN, note: slugNote });
-  if (apply && slugFrom) {
+  if (apply && slugN) {
     if (merge) mergeInto(oldSlug, newSlug);
     else renameSync(oldSlug, newSlug);
   }
@@ -225,11 +225,11 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
     const eq = "lower(replace(%c, '/', '\\'))";
     // every key the folder is stored under: its host path, and for a WSL repo the Linux path its sessions recorded
     const roots = [from, ...(fromAlias ? [fromAlias] : [])];
-    const keys = roots.map(low);
-    const isRoot = (c: string): string => `${eq.replace("%c", c)} IN (${keys.map(() => "?").join(", ")})`;
+    const keys = [...roots.map(low), to]; // a row that holds the new path already has nothing to change
+    const isRoot = (c: string): string => `(${eq.replace("%c", c)} IN (${roots.map(() => "?").join(", ")}) AND ${c} <> ?)`;
     const isUnder = (c: string): string => `(${eq.replace("%c", c)} = ? OR substr(${eq.replace("%c", c)}, 1, ?) = ?)`;
     const L = low(from);
-    const underArgs = [L, L.length + 1, L + "\\"];
+    const underArgs = [L, L.length + 1, L + "\\", ...(recase ? [to.length, to] : [])], notYet = recase ? "AND substr(src_path, 1, ?) <> ?" : "";
     const count = (sql: string, ...a: unknown[]): number => (db.prepare(sql).get(...a) as { n: number }).n;
 
     const sessions = count(`SELECT COUNT(*) AS n FROM sessions WHERE ${isRoot("project_root")} AND host = ?`, ...keys, host);
@@ -237,12 +237,12 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
     const changes = count(`SELECT COUNT(*) AS n FROM changelog WHERE ${isRoot("project_root")}`, ...keys);
     const artifacts = count(`SELECT COUNT(*) AS n FROM artifact WHERE ${isRoot("project_root")}`, ...keys);
     const fitness = count(`SELECT COUNT(*) AS n FROM graph_fitness WHERE ${isRoot("project")}`, ...keys);
-    const attach = count(`SELECT COUNT(*) AS n FROM attachment WHERE ${isUnder("src_path")}`, ...underArgs);
+    const attach = count(`SELECT COUNT(*) AS n FROM attachment WHERE ${isUnder("src_path")} ${notYet}`, ...underArgs);
     // ingest keys are written the way the host names the file (util/hostpath), not as the container opens it
     const oldSlugKey = toHostPath(oldSlug);
     const newSlugKey = toHostPath(newSlug);
     const S = low(oldSlugKey);
-    const states = count(`SELECT COUNT(*) AS n FROM ingest_state WHERE ${isUnder("file_path")}`, S, S.length + 1, S + "\\");
+    const states = oldEnc === newEnc ? 0 : count(`SELECT COUNT(*) AS n FROM ingest_state WHERE ${isUnder("file_path")}`, S, S.length + 1, S + "\\");
     const notePrefix = `claude-memory-${host}-${oldEnc}-`;
     // notes of the old folder that have no alias for the new one yet (a second run finds none). A note moved before is known
     // to the old folder only by an ALIAS (its id still names the folder of an earlier move): the alias leads to the session.
@@ -259,7 +259,7 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
       const k = stem.toLowerCase();
       if (seen.has(k)) return false;
       seen.add(k);
-      return newPrefix === notePrefix || !db.prepare(Q.sessionAliasOfAnyCase).get(newPrefix + stem);
+      return newPrefix !== notePrefix && !db.prepare(Q.sessionAliasOfAnyCase).get(newPrefix + stem);
     });
 
     report.steps.push(
@@ -281,7 +281,7 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
         db.prepare(`UPDATE changelog SET project_root = ? WHERE ${isRoot("project_root")}`).run(to, ...keys);
         db.prepare(`UPDATE artifact SET project_root = ? WHERE ${isRoot("project_root")}`).run(to, ...keys);
         db.prepare(`UPDATE graph_fitness SET project = ? WHERE ${isRoot("project")}`).run(to, ...keys);
-        for (const r of db.prepare(`SELECT id, src_path FROM attachment WHERE ${isUnder("src_path")}`).all(...underArgs) as { id: number; src_path: string }[]) {
+        for (const r of db.prepare(`SELECT id, src_path FROM attachment WHERE ${isUnder("src_path")} ${notYet}`).all(...underArgs) as { id: number; src_path: string }[]) {
           db.prepare("UPDATE attachment SET src_path = ? WHERE id = ?").run(swapPrefix(r.src_path, from, to), r.id);
         }
         const st = db.prepare(`SELECT file_path FROM ingest_state WHERE ${isUnder("file_path")}`).all(S, S.length + 1, S + "\\") as { file_path: string }[];
@@ -313,7 +313,7 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
     const raw = readFileSync(statePath, "utf8");
     const j = JSON.parse(raw) as { projects?: Record<string, unknown> };
     const k = from.toLowerCase();
-    if (j.projects && j.projects[k] !== undefined) {
+    if (j.projects && j.projects[k] !== undefined && !recase) { // its keys are in small letters: the same one
       stateN = 1;
       if (apply) {
         j.projects[to.toLowerCase()] = j.projects[k];
@@ -356,11 +356,11 @@ export function renameClaudeProjectKey(file: string, from: string, to: string, a
   const next: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(j.projects)) {
     if (low(k) === low(from)) {
-      n++;
       const slash = k.includes("/") && !k.includes("\\");
       const drive = k.slice(0, 1);
       let nk = to.replace(/\\/g, slash ? "/" : "\\");
       if (/^[a-z]:/i.test(nk) && /^[a-z]$/i.test(drive)) nk = drive + nk.slice(1); // keep the drive letter's case
+      if (nk !== k) n++;
       next[nk] = v;
     } else next[k] = v;
   }

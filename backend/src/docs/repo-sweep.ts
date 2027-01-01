@@ -15,6 +15,8 @@ import { validate } from "./validate.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { getTreeRoots, splitRoots } from "../config/settings.js";
 import { checkLayout } from "./layout.js";
+import { otherMachineGates } from "./machine-gates.js";
+import { measurePlaces, placeDrift, toolsOnSystemDrive, type Place, type PlaceDrift } from "./machine-places.js";
 
 export interface SweepCheck {
   /** Count of red findings (conform blocking · validate errors · todo findings). */
@@ -52,6 +54,9 @@ export interface SweepState {
   /** Absent = no tree root declared on this machine (`zemory conform --layout --set-root`), or the check threw (`layoutFailed`). */
   layout?: SweepLayout;
   layoutFailed?: string;
+  /** Where this machine's things stand, and those a paired machine reaches by another path (machine-places.ts). */
+  places?: Place[];
+  drift?: PlaceDrift[];
 }
 
 /**
@@ -132,8 +137,9 @@ export function sweepRepos(file = repoSweepFile()): { repos: number; red: number
   }
   const state: SweepState = { version: 1, at: new Date().toISOString(), rows };
   try {
-    const layout = sweepLayout();
-    if (layout) state.layout = layout;
+    const layout = sweepLayout(), places = (state.places = measurePlaces()), tools = toolsOnSystemDrive(places);
+    state.drift = placeDrift(places, otherMachineGates());
+    if (layout) state.layout = { ...layout, count: layout.count + tools.length, items: [...layout.items, ...tools] };
   } catch (e) {
     state.layoutFailed = (e as Error).message; // reported as not checked, never read as clean
   }

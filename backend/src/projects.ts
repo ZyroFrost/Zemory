@@ -277,9 +277,9 @@ export function forgetProject(root: string): boolean {
  * answers whether the entry exists. An entry already present for the target is kept and the old one dropped.
  */
 export function renameProject(from: string, to: string, apply = true): boolean {
-  const list = read(), hit = list.find((e) => key(e.root) === key(from));
+  const list = read(), hit = list.find((e) => key(e.root) === key(from) && e.root !== to); // the same path in other letters is a move too
   if (!hit || !apply) return !!hit;
-  const target = list.find((e) => key(e.root) === key(to));
+  const target = list.find((e) => e !== hit && key(e.root) === key(to));
   if (target) {
     target.pinned = target.pinned || hit.pinned;
     write(list.filter((e) => e !== hit));

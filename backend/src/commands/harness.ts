@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readSync, readdirSync } from "node:fs";
 import { basename, dirname, relative, resolve, join } from "node:path";
 import { analyzeMigration } from "../docs/migrate.js";
-import { checkLayout, isCloudRoot, LAYOUT_STRUCTURE, layoutKindOf, sameRoot, type LayoutKind } from "../docs/layout.js";
+import { checkLayout, isCloudRoot, LAYOUT_STRUCTURE, layoutKindOf, sameRoot, type LayoutKind } from "../docs/layout.js"; import { conformMachines } from "./conform-machines.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { currentMemoryDir, currentMemoryDb } from "../memory/db.js";
 import { currentProjectRoot, findProjectRoot, harnessPathsAt, isConnected, ledgerFile, loadContext, readMarker } from "../core/config.js";
@@ -1024,8 +1024,7 @@ export function cmdConform(args: string[]): void {
  * `zemory conform --layout [<root>] [--as drive|workspace|company] [--json]` - a data drive, its Workspace/ or one
  * organisation's folder against the HS layout structures (plan/32). The root is named the way the host names it; in the
  * Docker install it is read through the read-only data-root mount. With no root, the machine's declared tree root
- * (`treeRoot`, Struc_Disk_Data §Tree root) is checked; `--set-root <path>` declares it (`--set-root ""` clears it).
- */
+ * (`treeRoot`, Struc_Disk_Data §Tree root) is checked; `--set-root <path>` declares it (`--set-root ""` clears it). */
 function conformLayout(args: string[]): void {
   const setIdx = args.indexOf("--set-root");
   if (setIdx >= 0) {
@@ -1049,13 +1048,14 @@ function conformLayout(args: string[]): void {
   const asIdx = args.indexOf("--as");
   const as = asIdx >= 0 ? args[asIdx + 1] : "";
   if (!explicit && !treeRoots.length) {
-    console.log("usage: zemory conform --layout [<root>] [--as drive|workspace|company] [--json]");
+    console.log("usage: zemory conform --layout [<root>] [--as drive|workspace|company] [--json]   (no root: the whole machine, and against the person's other machines; --places lists them)");
     console.log("       zemory conform --layout --set-root <path> [<path> …]   (declare this machine's tree root(s) once)");
     process.exitCode = 1;
     return;
   }
   // no root on the command line: every declared root, each a whole tree (Struc_Disk_Data §One logical tree)
   for (const given of explicit ? [explicit] : treeRoots) conformLayoutRoot(given, treeRoots, as, args);
+  if (!explicit && !args.includes("--json")) conformMachines(args);
 }
 
 function conformLayoutRoot(given: string, treeRoots: string[], as: string, args: string[]): void {

@@ -32,7 +32,7 @@ import { kitBehind } from "../docs/kit-sync.js";
 import { repoKit } from "../docs/kit-apply.js";
 import { isFolderHarness, isRetired, listParts, promptGates, STORE_DIR, type PromptGate } from "../docs/store.js";
 import { modelVerdicts } from "../training/prompt-gates/04_export.js";
-import { stopDecision } from "../docs/turn-evidence.js";
+import { stopDecision } from "../docs/turn-evidence.js"; import { driftLine, type PlaceDrift } from "../docs/machine-places.js";
 import { unclosedBefore, unclosedNotice } from "../docs/session-closed.js";
 import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs/auto-commit.js";
 import { promptMatches, SHELF } from "../docs/harness-names.js";
@@ -448,7 +448,7 @@ export { readContextState, type ContextState } from "./context-stop.js";
  * for 13 days. Reads the sweep's state file only (no conform here: a hook must stay fast); "" when there is nothing to say.
  */
 export function standardNotice(cwd: string, file = join(currentMemoryDir(), "repo-sweep.json")): string {
-  let s: { layout?: { root: string; count: number; items: Array<{ path: string; check: string }> }; layoutFailed?: string; rows?: Array<{ root: string; conform?: { count: number; first?: string } }> };
+  let s: { layout?: { root: string; count: number; items: Array<{ path: string; check: string }> }; layoutFailed?: string; drift?: PlaceDrift[]; rows?: Array<{ root: string; conform?: { count: number; first?: string } }> };
   try {
     s = JSON.parse(readFileSync(file, "utf8"));
   } catch {
@@ -461,8 +461,8 @@ export function standardNotice(cwd: string, file = join(currentMemoryDir(), "rep
     out.push(`[zemory] Off the disk standard on this machine (${L.root}): ${L.count} - ${shown} - move each where the standard puts its kind (\`zemory conform --layout\`).`);
   }
   if (s.layoutFailed) out.push(`[zemory] The disk-standard check did not run in the last sweep: ${String(s.layoutFailed).slice(0, 160)}`);
-  const norm = (p: string): string => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-  const here = findProjectRoot(toLocalPath(cwd));
+  if (s.drift?.length) out.push(`[zemory] One thing, another place than on the person's other machine: ${s.drift.length} - ${s.drift.slice(0, 3).map(driftLine).join(" · ")} - one path on all of them (Struc_Disk_Data; \`zemory conform --layout\`).`);
+  const norm = (p: string): string => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase(), here = findProjectRoot(toLocalPath(cwd));
   if (here) {
     const row = (s.rows ?? []).find((r) => norm(r.root) === norm(toHostPath(here)));
     if (row?.conform?.count) out.push(`[zemory] This repo is off its structure: ${row.conform.count} conform blocking finding(s)${row.conform.first ? ` - ${row.conform.first.slice(0, 140)}` : ""} (\`zemory conform\`).`);

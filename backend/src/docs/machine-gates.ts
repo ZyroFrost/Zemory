@@ -9,6 +9,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 import { selfRepoRoot } from "../projects.js";
 import { writeJsonAtomic } from "../util/fs-atomic.js";
+import { sweptPlaces, type Place } from "./machine-places.js";
 import type { RepoGateRow } from "./repo-sweep.js";
 
 export const MACHINE_GATES_VERSION = 1;
@@ -19,17 +20,19 @@ export interface MachineGates {
   /** when that machine measured (ISO) */
   at: string;
   repos: RepoGateRow[];
+  /** where that machine has its repos, programs, tools and memory (machine-places.ts); absent from a build before 5.20.9 */
+  places?: Place[];
 }
 
 export function machineGatesDir(root: string | null = selfRepoRoot()): string | null {
   return root ? join(root, "docs", ".harness-state", "repo-gates") : null;
 }
 
-/** Write this machine's rows for the other machine to read. Fail-open: a reminder surface never dies on a write. */
-export function publishRepoGates(rows: RepoGateRow[], dir = machineGatesDir(), host = hostname()): boolean {
+/** Write this machine's rows, and where its things stand, for the other machine to read. Fail-open: a reminder surface never dies on a write. */
+export function publishRepoGates(rows: RepoGateRow[], dir = machineGatesDir(), host = hostname(), places = sweptPlaces()): boolean {
   if (!dir) return false;
   try {
-    const v: MachineGates = { version: MACHINE_GATES_VERSION, host, at: new Date().toISOString(), repos: rows };
+    const v: MachineGates = { version: MACHINE_GATES_VERSION, host, at: new Date().toISOString(), repos: rows, places };
     writeJsonAtomic(join(dir, `${host}.json`), v);
     return true;
   } catch {
