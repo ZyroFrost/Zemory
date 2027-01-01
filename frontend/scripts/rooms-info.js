@@ -1,6 +1,6 @@
 // The bottom row inside the box of the Chat page (plan/45 §4a), as the extension of VS Code has it (read off its own code): what the one session on
 // screen runs with. Model, effort and permission mode are set by a
-// click, for this session only, at any time: while it works the machine keeps the pick and sets it when the turn ends. The ring opens what fills the context. The choices come with the facts, so a list opens at once whatever the session does.
+// click, for this session only, at any time: the first two go in while it works too, the mode is kept and set when the turn ends. The ring opens what fills the context. The choices come with the facts, so a list opens at once whatever the session does.
 var zInfo = (function () {
   'use strict';
   var EVERY = 15000, QUOTA = 60000, NEAR = 95, // the ring shows the figures at any time: only a quota about to run out is said
@@ -14,8 +14,8 @@ var zInfo = (function () {
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function note(k) { var s = t(k); return s === k ? '' : s; }
   function modeName(m) { var k = 'ri.m_' + m.replace(/ /g, '_'), s = t(k); return s === k ? m : s; }
-  /** What was set here holds until an answer newer than it says what the session really ran with. */
-  function now(what) { var s = set[sid + what]; return s && !(Date.parse(facts.at) > s.at) ? s.name : facts[what] || ''; }
+  /** What was set here holds until an answer asked for after it says what the session really ran with: one set at work is followed by answers that still run with the one before. */
+  function now(what) { var s = set[sid + what]; return s && !(((facts.asked || {})[what] || Date.parse(facts.at)) > s.at) ? s.name : facts[what] || ''; }
 
   function read() {
     var s = sid;
@@ -65,7 +65,7 @@ var zInfo = (function () {
     return !l.length ? '' : '<label class="ri-eff"><span>' + esc(t('ri.effort')) + ' <small>' + esc(cur) + '</small></span><input type="range" min="0" max="' + (l.length - 1) + '" step="1" value="' + Math.max(0, l.indexOf(cur)) + '" aria-valuetext="' + esc(cur) + '" data-ri-eff></label>';
   }
   function pop(what, head, key, body) {
-    return '<span class="zpop ri-pop ri-pick" role="dialog" aria-label="' + esc(head) + '"><span class="ri-h"><b>' + esc(head) + '</b><span class="muted">' + esc(key) + '</span></span>' + (view.state !== 'idle' ? '<span class="muted ri-tip">' + esc(t(view.asleep ? 'ri.sleepTip' : 'ri.laterTip')) + '</span>' : '') + '<span class="ri-list" role="listbox" aria-label="' + esc(head) + '">' + body + '</span>' + effort() + '</span>';
+    return '<span class="zpop ri-pop ri-pick" role="dialog" aria-label="' + esc(head) + '"><span class="ri-h"><b>' + esc(head) + '</b><span class="muted">' + esc(key) + '</span></span>' + (view.state !== 'idle' ? '<span class="muted ri-tip">' + esc(t(view.asleep ? 'ri.sleepTip' : what === 'mode' ? 'ri.laterTip' : 'ri.nowTip')) + '</span>' : '') + '<span class="ri-list" role="listbox" aria-label="' + esc(head) + '">' + body + '</span>' + effort() + '</span>';
   }
   function pill(what, text, extra, tip, more) {
     return '<button class="ri-b ' + what + (more || '') + '" data-ri="' + what + '" aria-haspopup="listbox" aria-expanded="' + (open === what) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + text + (extra ? '<span class="ri-next">→ ' + extra + '</span>' : '') + '</button>';

@@ -42,7 +42,7 @@ fn answer(q: &Value, last: &mut HashMap<u32, u64>) -> Result<Value, String> {
             let mut keys = vec![];
             if let Some(t) = q["text"].as_str() { keys.extend(t.encode_utf16().flat_map(|c| win::key(c, 0))); }
             if let Some(vk) = q["vk"].as_u64() { keys.extend(win::key(q["ch"].as_u64().unwrap_or(0) as u16, vk as u16)); }
-            if q["boxed"] == json!(true) && !console.screen().is_ok_and(|(rows, cur)| screen::read(&pane(rows, cur))["box"] == true) { return Err(ASKS.into()); }
+            if let Some(wanted) = q["boxed"].as_bool() && !console.screen().is_ok_and(|(rows, cur)| screen::read(&pane(rows, cur))["box"] == wanted) { return Err(ASKS.into()); }
             let asks = || console.screen().is_ok_and(|(rows, cur)| !screen::read(&pane(rows, cur))["ask"].is_null());
             console.press(&keys, || !(asks() && { std::thread::sleep(Duration::from_millis(60)); asks() })).map_err(|e| e.unwrap_or(ASKS.into()))?;
             Ok(json!({}))
@@ -104,4 +104,6 @@ impl Eye {
     /// Enter for the words in the box; Err(ASKS) when there is no box any more: a question that came up this moment is not answered by it.
     pub fn enter(&self, pid: u32) -> Result<(), String> { self.ask(json!({ "op": "keys", "pid": pid, "vk": 13, "ch": 13, "boxed": true })).map(|_| ()) }
     pub fn key(&self, pid: u32, vk: u16, ch: u16) -> Result<(), String> { self.ask(json!({ "op": "keys", "pid": pid, "vk": vk, "ch": ch })).map(|_| ()) }
+    /// A key for what stands in place of the box; Err when the box is back: in the box of a session at work Esc ends the turn, and a letter stays in it.
+    pub fn over(&self, pid: u32, vk: u16, ch: u16) -> Result<(), String> { self.ask(json!({ "op": "keys", "pid": pid, "vk": vk, "ch": ch, "boxed": false })).map(|_| ()) }
 }

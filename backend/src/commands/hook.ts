@@ -154,7 +154,10 @@ export async function cmdHook(args: string[]): Promise<void> {
     }
     const { memoryGuard } = await import("../memory/memory-guard.js");
     const why = memoryGuard(payload) ?? (await (await import("../docs/read-first-machine.js")).machineHold(payload));
-    if (why) denyCall(why);
+    if (why) return denyCall(why);
+    // an effort changed while the turn runs reaches that turn (plan/45 §4a)
+    const said = await (await import("../modules/chat/effort-note.js")).effortNote(payload);
+    if (said) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: said } }));
     return;
   }
   if (sub === "mail-wake") {

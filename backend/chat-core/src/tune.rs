@@ -1,7 +1,9 @@
 //! What a session runs with - its model, how hard it thinks, what it may do unasked - read off Claude Code's own tables and set there, for this
 //! session only: Enter in those tables (and `/model <name>` too) would make the choice the default of the whole machine. Nothing is pressed
 //! blind: every step is seen on the screen before the next one, and a table that is not as known is left with Esc.
-use crate::{live::Live, screen::arrow, talk::{ENTER, ESC, Talk, no}};
+//! The tables of `/model` and `/effort` open over a running turn too, which goes on behind them (measured 02/01): its next call is made with the new
+//! model, its next line with the new effort. A question of the session that comes up meanwhile waits until the table is gone.
+use crate::{eye::ASKS, live::Live, screen::arrow, talk::{ENTER, ESC, Talk, no}};
 use serde_json::{Value, json};
 use std::{thread::sleep, time::{Duration, Instant}};
 
@@ -9,6 +11,10 @@ const BACK_TAB: &str = "\u{1b}[Z"; // shift+tab, as a terminal sends it
 /// How long a screen may take to show what a key did. A machine at its limit takes seconds, and one given up on is a pick that is lost; a quick one is
 /// never waited for.
 const DRAWN: u64 = 6000;
+/// The Claude Code whose tables were seen to open while it works. An older one may keep the word until its turn is over.
+const AT_WORK: [u32; 3] = [2, 1, 358];
+const MODEL: &str = "/model";
+const EFFORT: &str = "/effort";
 const FOLDED: &str = "▸"; // the heading "▸   More models", ▾ once unfolded
 const MORE: [&str; 2] = ["↑", "↓"]; // "↓ 5 more": a low window shows a part of the table
 #[derive(Clone, Debug, PartialEq)]
@@ -64,10 +70,20 @@ fn step(list: &[Row], here: usize, to: &str, seen: &mut Vec<String>) -> Step {
     if goal.is_some_and(|g| g < here) { Step::Back } else { Step::On }
 }
 
-/// Did the session write that it set something else? "⎿  Set model to Opus 4.6 for this session only" is its newest word on it.
-fn set_other(rows: &[String], to: &str) -> bool {
-    rows.iter().rev().filter_map(|r| r.trim().strip_prefix('⎿')).map(str::trim).find(|r| r.starts_with("Set ")).is_some_and(|r| !format!("{r} ").contains(&format!(" {to} ")))
+/// Did the session write that it set something else? "⎿  Set model to Opus 4.6 for this session only" is its newest word on it. At work it says so for a
+/// moment right over the box, with no sign before it; the one with the sign is an older one then.
+fn set_other(rows: &[String], to: &str, works: bool) -> bool {
+    let plain = |t: &&str| t.starts_with("Set model to ") || t.starts_with("Set effort level to ");
+    let signed = |t: &str| t.strip_prefix('⎿').is_some_and(|t| t.trim_start().starts_with("Set "));
+    rows.iter().rev().map(|r| r.trim()).find(|t| if works { plain(t) } else { signed(t) }).is_some_and(|t| !format!("{t} ").contains(&format!(" {to} ")))
 }
+/// Does a Claude Code of this version open its tables while it works?
+fn at_work(version: &str) -> bool {
+    let n: Vec<u32> = version.split('.').map_while(|x| x.parse().ok()).collect();
+    n.len() == 3 && n[..] >= AT_WORK[..]
+}
+/// Is what stands in the box a word of ours, left there when a question came up before its Enter? It is no word of the person, and goes at the next try.
+pub(crate) fn left(v: &Value) -> bool { v["draft"] == MODEL || v["draft"] == EFFORT }
 
 /// While it lives, the page is not shown the tables our own hand opened.
 struct Quiet<'a>(&'a Talk, u32);
@@ -89,10 +105,11 @@ impl Talk {
             sleep(Duration::from_millis(40));
         }
     }
-    fn away(&self, pid: u32) {
+    /// Leaves the table with Esc. In a session at work Esc ends the turn: there it is pressed on a table that is seen and on nothing else.
+    fn away(&self, pid: u32, read: Read, works: bool) {
         for _ in 0..3 {
-            if self.eye.look(pid).is_ok_and(|v| v["box"] == true) { return; }
-            self.key(pid, ESC);
+            let (v, rows) = self.rows(pid);
+            if v["box"] == true || (works && read(&rows).is_none()) || self.eye.over(pid, ESC.0, ESC.1).is_err() { return; }
             if self.until(pid, DRAWN, |v| v["box"] == true).is_some() { return; } // a second Esc in the box would open something else
         }
     }
@@ -104,16 +121,17 @@ impl Talk {
         let Some(_hand) = self.hand(l.pid) else { return no("busy") };
         let Ok(v) = self.eye.look(l.pid) else { return no("screen") };
         if !v["ask"].is_null() || !v["raw"].is_null() { return no("asking"); }
-        if v["busy"] == true { return no("working"); }
+        let works = v["busy"] == true;
+        if works && (what == "mode" || !at_work(&l.version)) { return no("working"); }
         if v["box"] != true { return no("screen"); }
-        if v["draft"] != "" { return no("draft"); }
+        if v["draft"] != "" && !(left(&v) && self.clear(l.pid)) { return no("draft"); }
         if !self.same(&l) { return no("closed"); }
-        self.tuning.lock().unwrap_or_else(|e| e.into_inner()).insert(l.pid);
+        self.tuning.lock().unwrap_or_else(|e| e.into_inner()).insert(l.pid, works);
         let _quiet = Quiet(self, l.pid);
         let set = || match what {
             "mode" => self.mode(&l, v["mode"].as_str().unwrap_or(""), to),
-            "model" => self.choose(&l, "/model", models, to, (38, 40)),
-            "effort" => self.choose(&l, "/effort", efforts, to, (37, 39)),
+            "model" => self.choose(l.pid, MODEL, models, to, (38, 40), works),
+            "effort" => self.choose(l.pid, EFFORT, efforts, to, (37, 39), works),
             _ => no("what"),
         };
         let (from, r) = (Instant::now(), set());
@@ -134,15 +152,17 @@ impl Talk {
         }
         no("none")
     }
-    fn choose(&self, l: &Live, line: &str, read: Read, to: &str, (back, on): (u16, u16)) -> Value {
-        let pid = l.pid;
-        if self.eye.text(pid, line).is_err() || self.until(pid, DRAWN, |v| v["draft"] == line).is_none() { self.clear(pid); return no("lost"); }
-        self.key(pid, ENTER);
-        let Some(mut list) = self.table(pid, DRAWN, read, |_| true) else { self.away(pid); self.clear(pid); return no("table") };
+    fn choose(&self, pid: u32, line: &str, read: Read, to: &str, (back, on): (u16, u16), works: bool) -> Value {
+        let typed = self.eye.text(pid, line);
+        if typed.as_ref().is_err_and(|e| e == ASKS) { return no("asking"); } // a question came up this moment: Enter would answer it
+        let there = typed.is_ok().then(|| self.until(pid, DRAWN, |v| v["draft"] == line || !v["ask"].is_null())).flatten();
+        let Some(v) = there else { self.clear(pid); return no("lost") };
+        if v["draft"] != line || self.eye.enter(pid).is_err_and(|e| e == ASKS) { return no("asking"); }
+        let Some(mut list) = self.table(pid, DRAWN, read, |_| true) else { self.away(pid, read, works); self.clear(pid); return no(if works { "working" } else { "table" }) };
         let (mut seen, mut sure) = (vec![], false);
         while let Some(here) = list.iter().position(|r| r.on) {
             let key = match step(&list, here, to, &mut seen) {
-                Step::Nowhere if sure => { self.away(pid); return no("none"); }
+                Step::Nowhere if sure => { self.away(pid, read, works); return no("none"); }
                 Step::Nowhere => { // a table still being drawn lacks rows: looked at once more, and walked again
                     sleep(Duration::from_millis(400));
                     let Some(t) = self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on)) else { break };
@@ -153,24 +173,24 @@ impl Talk {
                 Step::Take => {
                     // the mark is drawn a moment before the table goes by it: a key at once has set the row it came from (29/12, 1 of 11)
                     sleep(Duration::from_millis(200));
-                    if self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on && r.name == list[here].name)).is_none() || self.eye.text(pid, "s").is_err() { break; }
+                    if self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on && r.name == list[here].name)).is_none() || self.eye.over(pid, 0, u16::from(b's')).is_err() { break; }
                     // it may ask once more (another model reads a long talk anew): that question is the person's, and the page shows it
                     let left = |v: &Value| v["box"] == true || (!v["ask"].is_null() && self.table(pid, 0, read, |_| true).is_none());
                     if self.until(pid, DRAWN, left).is_none() { break; }
                     let asks = self.until(pid, 700, |v| v["box"] == true).is_none(); // a table being wiped looks like a question for a moment
-                    if !asks && set_other(&self.rows(pid).1, to) { return no("other"); }
+                    if !asks && set_other(&self.rows(pid).1, to, works) { return no("other"); }
                     return json!({ "ok": true, "now": to, "asks": asks });
                 }
                 Step::Unfold => ENTER, // on the heading it unfolds the list and sets nothing
                 Step::Back => (back, 0),
                 Step::On => (on, 0),
             };
-            self.key(pid, key);
             let was = list[here].name.clone();
+            if self.eye.over(pid, key.0, key.1).is_err() { break; }
             let Some(t) = self.table(pid, DRAWN, read, |t| t.iter().any(|r| r.on && r.name != was)) else { break };
             list = t;
         }
-        self.away(pid);
+        self.away(pid, read, works);
         no("changed")
     }
 }
@@ -228,7 +248,18 @@ mod tests {
         }
         let short = models(&rows("  Select model\n  ❯ 1. Default (recommended)  Opus 5.6 · For complex work\n    2. Opus                   Opus 5.6 · For complex work\n    3. Haiku ✔                Haiku 5.5 · For quick answers")).unwrap();
         let wrote = |m: &str| rows(&format!("❯ /model\n  ⎿  Set model to Opus 4.6 for this session only\n❯ /model\n  ⎿  Set model to {m} for this session only\n\n❯ "));
-        assert_eq!((set_other(&wrote("Sonnet 5.6"), "Haiku 4.5"), set_other(&wrote("Opus 5.6"), "Opus 5"), set_other(&wrote("Opus 5"), "Opus 5"), set_other(&rows("❯ "), "Opus 5")), (true, true, false, false));
+        let other = |r: &[String], to: &str| set_other(r, to, false);
+        assert_eq!((other(&wrote("Sonnet 5.6"), "Haiku 4.5"), other(&wrote("Opus 5.6"), "Opus 5"), other(&wrote("Opus 5"), "Opus 5"), other(&rows("❯ "), "Opus 5")), (true, true, false, false));
         assert_eq!((step(&short, 0, "Opus 5.6", &mut vec![]), step(&short, 1, "Opus 5.6", &mut vec![]), step(&short, 0, "Opus 5.5", &mut vec![])), (Step::On, Step::Take, Step::Nowhere));
+    }
+    /// 01/01: an effort picked while the session worked waited for the end of a turn of hours.
+    #[test]
+    fn at_work_the_tables_open_too_and_the_newest_word_stands_over_the_box() {
+        assert_eq!(["2.1.357", "2.0.999", "2.1", "", "2.1.358", "2.1.400", "2.2.0", "3.0.1"].map(at_work), [false, false, false, false, true, true, true, true]);
+        let screen = |news: &str| rows(&format!("❯ /model\n  ⎿  Set model to Opus 4.6 for this session only\n● PowerShell(npm test)\n\n{news:>110}\n────\n❯ \n────"));
+        let (level, model) = (screen("Set effort level to medium (this session only): balanced"), screen("Set model to Sonnet 5.6 for this session only"));
+        assert_eq!([set_other(&level, "medium", true), set_other(&level, "high", true), set_other(&model, "Sonnet 5.6", true), set_other(&model, "Sonnet 5", true)], [false, true, false, true]);
+        assert!(!set_other(&screen(""), "Sonnet 5.6", true), "nothing said: what was set before is no news");
+        assert_eq!(["/model", "/effort", "/models", "", "see /effort"].map(|d| left(&json!({ "draft": d }))), [true, true, false, false, false]);
     }
 }
