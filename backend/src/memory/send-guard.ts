@@ -16,13 +16,12 @@
 //   ~/.claude/projects/<dir>/<sid>.jsonl — the LAST `custom-title` line is the title. No jsonl = never used ("Untitled").
 // jsonl files reach hundreds of MB, so titles are cached per file (size+mtime) and read incrementally from the last offset.
 //
-// Choice per repo (cwd): only live sessions WITH a dated title count; the newest DATE IN THE TITLE wins (the user's
-// words: "newest date"), a tie goes to the most recent activity (jsonl mtime).
+// Choice per repo (cwd): last-typed.ts.
 
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path"; import { titleNamesRepo, titleRepo } from "./title-repo.js";
-import { currentMemoryDir } from "./db.js"; import { prevOf } from "./session-chain.js"; import { titleFromClear } from "./cleared-title.js";
+import { currentMemoryDir } from "./db.js"; import { prevOf } from "./session-chain.js"; import { titleFromClear } from "./cleared-title.js"; import { choosePeers } from "./last-typed.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { launchedName, launchedRepo, pipeAddress, probeClaude, type ClaudeProbe } from "../platform/claude-probe.js";
 
@@ -46,7 +45,7 @@ export interface PeerSession {
   /** local calendar day the session really started (first `timestamp` of its jsonl, as UTC midnight ms), or null; a
    *  session the host moved to a new id (`continued-in`) started on its origin's day */
   startDay: number | null;
-  lastActive: number;
+  lastActive: number; lastTyped?: number; // when the person last typed into it (ms, 0 = never): set where the repo has several live sessions
   /** the session a message for this repo should go to */
   chosen: boolean;
   /** the first id of the `continued-in` chain this session is on; its own id when never moved */
@@ -632,17 +631,7 @@ export function listPeers(isAlive: (pid: number) => boolean = alive): PeerSessio
   } catch {
     // a cache that cannot be written only costs speed
   }
-  const byRepo = new Map<string, PeerSession[]>();
-  for (const p of out) {
-    const k = p.cwd.toLowerCase().replace(/[\\/]+$/, "");
-    byRepo.set(k, [...(byRepo.get(k) ?? []), p]);
-  }
-  for (const group of byRepo.values()) {
-    const dated = group.filter((p) => p.titleDate !== null);
-    dated.sort((a, b) => b.titleDate! - a.titleDate! || b.lastActive - a.lastActive);
-    if (dated[0]) dated[0].chosen = true;
-  }
-  return out.sort((a, b) => a.repo.localeCompare(b.repo) || Number(b.chosen) - Number(a.chosen));
+  return choosePeers(out, (p) => (p.projectDir ? join(home, "projects", p.projectDir, `${p.sessionId}.jsonl`) : ""));
 }
 
 /**

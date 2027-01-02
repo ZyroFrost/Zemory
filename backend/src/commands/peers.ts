@@ -194,7 +194,7 @@ export function cmdPeers(args: string[]): void {
     const why = named.get(p);
     const title = p.title
       ? p.title + (p.problem ? `   ⚠ ${p.problem}` : "") + (why ? `   ⚠ ${why}` : "")
-      : "(no title — unused, do not message)";
+      : p.chosen ? "(no title yet)" : "(no title — unused, do not message)";
     console.log(`  ${p.chosen ? "★" : " "} ${p.repo.padEnd(w)}  ${p.name.padEnd(a)}  ${p.status.padEnd(4)}  ${title}`);
   }
   console.log("  Answering a letter? zemory msg send --reply <id>.");
