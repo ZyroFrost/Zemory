@@ -13,18 +13,12 @@ function zCompanyLife() {
     m.out = m.carry = false; m.path = m.then = m.busy = m.line = m.warp = null;
     if (m.on) m.mail = 0;
   }
-  /** Who works here and how they are: [{ id, name, st, q, far }], far = the machine of someone who works on another one. The ground is
-   *  laid again only when the people or their rooms change; then everyone starts from the seat. True when it was. */
-  me.set = function (people, tree, steward, words) {
-    var here = people.filter(function (x) { return !x.far; }), hosts = people.map(function (x) { return x.far; }).filter(function (h, i, l) { return h && l.indexOf(h) === i; });
-    function id(x) { return x.id; }
-    var rooms = plans.teams(tree, here.map(id), steward, words), others = hosts.map(function (h) {
-      var ids = people.filter(function (x) { return x.far === h; }).map(id), top = h + '/' + steward; // the steward of that machine sits in its middle
-      ids.sort(function (a, b) { return (b === top) - (a === top); });
-      return { host: h, teams: [{ name: '', ids: ids.slice(0, 1) }].concat(ids.length > 1 ? [{ name: '', ids: ids.slice(1) }] : []) };
-    }), key = JSON.stringify([rooms, others]), moved = key !== laid;
-    if (moved) { laid = key; me.plan = plans.plan(rooms, others); me.fly = []; me.trail = []; }
-    me.men = people.map(function (x) {
+  /** Who works here and how they are: [{ id, name, st, q, far }], far = the machine of someone who works on another one; `machines` = the rooms of each
+   *  (company-map.js). The ground is laid again only when a room or a seat changes; then everyone starts from the seat. True when it was. */
+  me.set = function (people, machines) {
+    var key = JSON.stringify(machines), moved = key !== laid;
+    if (moved) { laid = key; me.plan = plans.plan(machines); me.fly = []; me.trail = []; }
+    me.men = people.filter(function (x) { return me.plan.desks[x.id]; }).map(function (x) { // one without a seat yet has it with the next answer
       var m = me.by[x.id] || { id: x.id, jobs: [], mail: 0, fresh: true };
       if (m.st === 'unknown') m.fresh = true; // not known yet is not away
       m.name = x.name; m.far = x.far || ''; m.st = x.st; m.q = x.q || ''; m.note = x.note || ''; m.on = x.st !== 'off' && x.st !== 'unknown';
@@ -55,9 +49,10 @@ function zCompanyLife() {
     m.path = null; next(m);
   }
 
-  /** Out of the gate, or into it: `then` is what comes after. */
-  function warp(m, away, then) {
-    if (!away) { m.x = me.plan.door[0]; m.y = me.plan.door[1]; m.dir = '+y'; }
+  /** Out of the gate of the machine the desk `d` is on, or into it: `then` is what comes after. */
+  function warp(m, away, then, d) {
+    var door = plans.door(me.plan, d || m.desk);
+    if (!away) { m.x = door[0]; m.y = door[1]; m.dir = '+y'; }
     m.out = true; m.warp = { at: me.now, away: away, takes: WARP }; m.until = me.now + WARP;
     m.then = function () { m.warp = null; then(); };
   }
@@ -76,7 +71,7 @@ function zCompanyLife() {
   function carry(m, j) {
     var b = me.by[j.to], left = side(b), at = plans.beside(b.desk, left), pts = m.on ? plans.way(me.plan, m.desk, b.desk, at) : plans.enter(me.plan, b.desk, at);
     m.busy = j; m.carry = true; b.near[left] = m;
-    if (m.on) set(); else warp(m, false, set);
+    if (m.on) set(); else warp(m, false, set, b.desk);
     function set() { m.line = [[m.x, m.y]].concat(pts); go(m, pts, said); }
     function said() {
       m.dir = left ? '+x' : '-x'; m.line = null; m.say = j.text; m.until = me.now + STAY;
@@ -96,9 +91,9 @@ function zCompanyLife() {
   /** A letter from one repo to another. A sender with two to carry already lets it fly; so does one on another
    *  machine, over the gap between the two; the one of the person comes in by the gate. `who` is named when nobody stands there to say it. */
   me.letter = function (from, to, text, who) {
-    var a = me.by[from], b = me.by[to], door = me.plan.door, over = !!(a && b && a.far !== b.far);
+    var a = me.by[from], b = me.by[to], door = plans.door(me.plan, (b || a || me.men[0]).desk), over = !!(a && b && a.far !== b.far);
     if (a === b) return;
-    if (a && b && !a.far && !b.far && a.jobs.length < 2) { a.jobs.push({ to: to, text: text }); return; }
+    if (a && b && !over && a.jobs.length < 2) { a.jobs.push({ to: to, text: text }); return; }
     var before = me.fly.filter(function (e) { return e.to === b; }).length; // one after the other, so each is read
     me.fly.push({ a: a ? [a.x, a.y] : door, b: b ? [b.desk.sx, b.desk.sy] : door, to: b, text: text, who: who, over: over, t: -before * STAY / (over ? OVER : FLIGHT) });
   };

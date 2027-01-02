@@ -10,20 +10,17 @@ var zCompany = (function () {
   var PLAY = 6, DAY = 864e5, SMALL = 620; // letters played at one time · how far back they are counted · a screen too narrow for the whole
   var REST = 7, AWAY = 300; // seconds of quiet before an old letter is carried again · seconds without a touch of the page: nobody looks any more
   var cv = null, pane = null, g = null, W = 0, H = 0, dpr = 1, ready = 0, tried = 0, laid = false, ways = {}, held = false; // tried = when a picture was asked for again · held = the person moved the picture: it stays where they put it
-  var c = null, theme = '', last = 0, running = 0, shown = false, fed = null, talk = '', picked = '', hot = null, wrote = [], mails = {}, todo = [], soon = 0, past = 0, quiet = 0, touched = 0, chosen = function () {};
+  var c = null, theme = '', last = 0, running = 0, shown = false, talk = '', picked = '', hot = null, wrote = [], mails = {}, todo = [], soon = 0, past = 0, quiet = 0, touched = 0, chosen = function () {};
 
   function asks(m) { return m.st === 'waiting' || m.st === 'stuck'; }
   function idOf(k) { return life.men.filter(function (m) { return key(m.id) === k; }).map(function (m) { return m.id; })[0]; }
 
   /* ---------- what the page tells ---------- */
   /** people: [{ id, name, st, q, note }] as the panel lists them; note = what is said when the mouse is on them, a question aside · far = the machine of a repo that is not here · steward: whose room is the middle · talking: the repos of the talk that is open. */
-  function feed(people, steward, talking) {
-    fed = [people, steward, talking];
-    var tree = window.Z && Z.agentTree;
-    if (!tree) return; // who works under whom is not here yet: the next frame asks again
-    var moved = life.set(people, tree.tree, steward, { steward: t('rm.steward'), dept: t('ag.roleDept'), other: t('rm.other') }), now = talking.join('|'), turn = now !== talk;
+  function feed(people, machines, steward, talking) {
+    var moved = life.set(people, machines), now = talking.join('|'), turn = now !== talk;
     if (moved) { laid = false; ways = {}; }
-    life.men.forEach(function (m) { m.look = m.look || view.look(m.id, m.id === steward || m.id === m.far + '/' + steward); });
+    life.men.forEach(function (m) { m.look = m.look || view.look(m.id, m.id === steward || m.id === m.far.toLowerCase() + '/' + steward); });
     picked = talking.length === 1 ? talking[0] : '';
     mails = partners();
     if (moved || turn) { talk = now; if (!moved) beside(); }
@@ -102,7 +99,7 @@ var zCompany = (function () {
   /** What is lit on the floors now: a way just walked, those to the ones written to, and the one somebody walks. */
   function lines() {
     var out = life.trail.map(function (r) { return { pts: track(r.a, r.b), bright: .7 * (1 - (life.now - r.at) / life.FADE) }; });
-    Object.keys(mails).forEach(function (o) { var b = life.by[o]; if (!b.far && !life.by[picked].far) out.push({ pts: track(life.by[picked].desk, b.desk), bright: .8 }); });
+    Object.keys(mails).forEach(function (o) { var b = life.by[o]; if (b.far === life.by[picked].far) out.push({ pts: track(life.by[picked].desk, b.desk), bright: .8 }); });
     life.men.forEach(function (m) { if (m.line) out.push({ pts: m.line, bright: .75, run: life.now }); });
     return out;
   }
@@ -186,7 +183,6 @@ var zCompany = (function () {
     running = 0;
     if (!shown || !cv.offsetParent || cover() >= W) return; // left, or under the thread: the loop ends here; show() and feed() start it again
     running = requestAnimationFrame(frame);
-    if (!life.plan && fed) feed.apply(null, fed);
     // drawn as often as something is seen to move: a walk, else typing and questions, else hardly ever; less when the window is not in use
     var gap = view.busy() || life.moving() || todo.length ? 30 : life.men.some(function (m) { return asks(m) || m.st === 'working' || m.id === picked; }) ? (document.hasFocus() ? 110 : 300) : 500;
     if (ts - last < gap) return;

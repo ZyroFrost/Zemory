@@ -15,6 +15,7 @@ import { daemonLog } from "../../logging/daemon-log.js";
 import { placesToMemory, type Landed } from "../../memory/mail-gm.js";
 import { redact } from "../../memory/redact.js";
 import { standing } from "./again.js";
+import { company } from "./company.js";
 import { askChat, views, type Answer } from "./core.js";
 import { edits, fileOf } from "./edits.js";
 import { far } from "./far.js";
@@ -50,6 +51,7 @@ export async function chatRoute(req: IncomingMessage, p: string): Promise<unknow
     return r ? { ...r, host: hostname() } : NO_LIVE;
   }
   if (p === "/chat/far") return far(req, q);
+  if (p === "/chat/company") return company(req, q);
   if (p === "/chat/facts") { const f = sessionFacts(session); return { ...f, ...picked(session), choices: choices(f) }; }
   if (p === "/chat/edits") return edits(session);
   if (p === "/chat/file") return fileOf(session, q.get("path") ?? "", q.get("diff") === "1");

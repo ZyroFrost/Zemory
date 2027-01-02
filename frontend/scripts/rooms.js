@@ -97,13 +97,16 @@ var zRooms = (function () {
   /** The company shows the repos and states of the panel, with the question of the one that asks. */
   function drawCompany() {
     if (!zRoomView.co() || !looked) return;
-    var asked = questions().concat(open);
-    zCompany.feed(people().map(function (p) {
+    var asked = questions().concat(open), now = zCompanyMap.ground(people().map(function (p) {
       var r = p.id, q = mineOf(asked, r).filter(function (x) { return x.tool || x.summary || x.ask; })[0];
       if (p.a) return { id: r, name: nameOf(r), st: stateOf(r), note: r === REVIEWER ? zReviews.last() : agNow(p.n, p.a).word };
       return { id: r, name: nameOf(r), st: stateOf(r), q: q ? [q.tool, q.summary || q.ask].filter(Boolean).join(' · ') : '' };
-    }).concat(away()), STEWARD, seen().map(zTalks.repo));
+    }), away(), teams(), STEWARD);
+    if (now) zCompany.feed(now.people, now.machines, STEWARD, seen().map(zTalks.repo));
   }
+  function teams() { return zCompanyPlan.teams(Z.agentTree.tree, people().map(function (p) { return p.id; }), STEWARD); }
+  /** The rooms of the company, told and read; nothing is told before the tree is here. */
+  function places() { return zRoomView.co() && looked ? zCompanyMap.load(teams(), people().reduce(function (o, p) { o[p.id] = nameOf(p.id); return o; }, {})) : null; }
 
   /** The talks that are on screen; none where the company is alone. */
   function seen() { return zRoomView.reading() ? zWall.shown() : []; }
@@ -166,7 +169,7 @@ var zRooms = (function () {
     loading = true;
     // the states go first and are drawn on their own: the cheapest answer, and the daemon serves one request at a time
     var tree = Date.now() - treeAt < 60000 && Z.agentTree && Z.agentTree.tree ? null : loadAgentTree().then(function () { treeAt = Date.now(); });
-    var states = Promise.all([tree, zGet('/agents/room?mem=0&books=1').then(function (d) { if (d && d.ok) { open = d.sessions || []; books = d.books || books; known = true; } }).catch(function () {})]).then(function () { looked = !!(Z.agentTree && Z.agentTree.tree); draw(); });
+    var states = Promise.all([tree, zGet('/agents/room?mem=0&books=1').then(function (d) { if (d && d.ok) { open = d.sessions || []; books = d.books || books; known = true; } }).catch(function () {})]).then(function () { looked = !!(Z.agentTree && Z.agentTree.tree); draw(); return places(); });
     Promise.all([
       states, zTalks.news(), reviews(),
       zGet('/approvals').then(function (d) { asks = (d && d.pending) || []; }).catch(function () {}),

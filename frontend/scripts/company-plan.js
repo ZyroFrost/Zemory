@@ -1,6 +1,6 @@
 // The company view of the Chat page (plan/45 §3a): who sits in which room, and the ground that follows from it. Pure, it draws nothing.
 // One unit is a metre of the picture; x runs to the right, y to the front. The room of the steward lies in the middle with the round
-// gate people come and go by; every team has an island of its own beside it, joined to the middle by a bridge; another machine is a cluster further back.
+// gate people come and go by; every team has an island of its own beside it, joined to the middle by a bridge; every other machine is a cluster like it further back. Who sits where is kept by the machines (company-map.js).
 // The agents a repo declares sit beside it (the ids with a "#"); the one who reads the changes of the laws is REVIEWER (plan/46 §7).
 var zCompanyPlan = (function () {
   'use strict';
@@ -9,10 +9,10 @@ var zCompanyPlan = (function () {
   /** A node of the management tree and every repo under it. */
   function under(n) { return (n.children || []).reduce(function (all, c) { return all.concat(under(c)); }, [n]); }
 
-  /** What a team is called: departments by the word for them, any other team by the folder most of its repos live in. */
-  function teamName(n, words) {
+  /** What a team is called: departments by a word of the page ('*dept'), any other team by the folder most of its repos live in. */
+  function teamName(n) {
     var kids = n.children, count = {}, best = '';
-    if (kids.filter(function (c) { return c.role === 'dept'; }).length * 2 > kids.length) return words.dept;
+    if (kids.filter(function (c) { return c.role === 'dept'; }).length * 2 > kids.length) return '*dept';
     kids.forEach(function (c) {
       var f = String(c.root || '').split(/[\\/]+/).filter(Boolean).slice(-2, -1)[0];
       if (!f) return;
@@ -26,27 +26,27 @@ var zCompanyPlan = (function () {
   function agent(n, a) { return a.template === 'law-reviewer' ? REVIEWER : '#' + low(n.name) + '/' + low(a.name); }
 
   /** The rooms and who sits in each: the steward's, one per manager with at least two of its repos on the page (the manager first),
-   *  one for the others. Every repo sits in exactly one. */
-  function teams(tree, ids, steward, words) {
+   *  one for the others: [{ key, name, ids }]. Every repo sits in exactly one. */
+  function teams(tree, ids, steward) {
     var own = {}, named = [], here = function (id) { return ids.indexOf(id) >= 0; };
     (tree ? [tree].concat(under(tree)) : []).forEach(function (n) { named = named.concat(own[low(n.name)] = (n.agents || []).map(function (a) { return agent(n, a); }).filter(here)); });
-    var top = (own[steward] || []).concat(ids.filter(function (id) { return id[0] === '#' && named.indexOf(id) < 0; })), out = [{ name: words.steward, ids: [steward].concat(top.slice(0, 2)) }]; // two desks beside the steward's; more sit with the others
+    var top = (own[steward] || []).concat(ids.filter(function (id) { return id[0] === '#' && named.indexOf(id) < 0; })), out = [{ key: '*steward', name: '*steward', ids: [steward].concat(top.slice(0, 2)) }]; // two desks beside the steward's; more sit with the others
     var left = ids.filter(function (id) { return id !== steward && id[0] !== '#'; }).concat(top.slice(2));
     ((tree && tree.children) || []).forEach(function (n) {
       if (!(n.children || []).length) return;
       var mine = under(n).map(function (x) { return low(x.name); }).filter(function (id) { return left.indexOf(id) >= 0; });
       if (mine.length < 2) return;
       left = left.filter(function (id) { return mine.indexOf(id) < 0; });
-      out.push({ name: teamName(n, words), ids: mine });
+      out.push({ key: low(n.name), name: teamName(n), ids: mine });
     });
-    if (left.length) out.push({ name: out.length > 1 ? words.other : '', ids: left });
+    if (left.length) out.push({ key: '*other', name: '*other', ids: left });
     out.slice(1).forEach(function (r) { r.ids = r.ids.reduce(function (l, id) { return l.concat(id, own[id] || []); }, []); });
     return out;
   }
 
   /* ---------- the ground: islands joined by bridges ---------- */
-  var HUB = { w: 12, d: 10 }, FAR = { w: 7, d: 6.4 }, BRIDGE = 2.8, WIDE = 1.2, SEAT = 2.7, ROW = 3, SIDE = 1.5, GAP = 1.6, RING = 2.4;
-  var GATE = { x: 0, y: 1.4, r: 1.15 }; // the round gate in the floor of the middle room
+  var HUB = { w: 12, d: 10 }, BRIDGE = 2.8, WIDE = 1.2, SEAT = 2.7, ROW = 3, SIDE = 1.5, GAP = 1.6, RING = 2.4;
+  var GATE = { x: 0, y: 1.4, r: 1.15 }; // the round gate in the floor of a middle room
   function r2(v) { return Math.round(v * 100) / 100; }
 
   /** The lines people walk on: segments along x or y, cut wherever two of them meet or somebody turns. path(a, b) = the shortest way. */
@@ -75,18 +75,18 @@ var zCompanyPlan = (function () {
     } };
   }
   /** One machine: the first room in the middle, the others in two columns beside it, each with a bridge of its own to the middle - straight
-   *  into it where the room lies beside it, else over the walk that goes on from it. `far` = another machine: a smaller middle, no table. */
-  function cluster(list, x0, y0, far, out) {
-    var size = far ? FAR : HUB, hw = size.w / 2, hd = size.d / 2, top = -hd, cols = [[], []], deep = [-GAP, -GAP], ring = far ? 1.6 : RING, desk = far ? -hd + .9 : -4.2, aisle = desk + 2.6, low = far ? 1.9 : 4.2;
+   *  into it where the room lies beside it, else over the walk that goes on from it. An id of '' is an empty seat; `home` = which cluster it is. */
+  function cluster(list, x0, y0, home, out) {
+    var size = HUB, hw = size.w / 2, hd = size.d / 2, top = -hd, cols = [[], []], deep = [-GAP, -GAP], ring = RING, desk = -4.2, aisle = desk + 2.6, low = 4.2;
     function line(a, b, c, d) { out.lines.push([a + x0, b + y0, c + x0, d + y0]); }
-    function seat(id, x, y, w, room, way, head) { out.desks[id] = { head: !!head, x: r2(x + x0), y: r2(y + y0), w: w, sx: r2(x + w / 2 + x0), sy: r2(y + 1.34 + y0), aisle: r2(way + y0), room: room }; }
+    function seat(id, x, y, w, room, way, head) { if (id) out.desks[id] = { home: home, head: !!head, x: r2(x + x0), y: r2(y + y0), w: w, sx: r2(x + w / 2 + x0), sy: r2(y + 1.34 + y0), aisle: r2(way + y0), room: room }; }
     function bridge(a, b, c, d) { out.bridges.push({ x: Math.min(a, c) + x0, y: Math.min(b, d) + y0, w: Math.abs(c - a), d: Math.abs(d - b), along: Math.abs(d - b) > Math.abs(c - a) }); }
-    var hub = { name: list[0].name, ids: list[0].ids, head: true, far: !!far, x: x0 - hw, y: y0 - hd, w: size.w, d: size.d, cut: far ? .8 : 1.2 }, reach = hd - (far ? .8 : 1.2) - WIDE / 2;
+    var hub = { name: list[0].name, ids: list[0].ids, head: true, x: x0 - hw, y: y0 - hd, w: size.w, d: size.d, cut: 1.2 }, reach = hd - 1.2 - WIDE / 2;
     out.rooms.push(hub);
     list[0].ids.forEach(function (id, k) { seat(id, k ? (k % 2 ? -5.3 : 3.5) : -1.2, desk, k ? 1.8 : 2.4, hub, aisle, !k); });
-    line(far ? -ring : -5.5, aisle, far ? ring : 5.8, aisle); line(-ring, low, ring, low); line(-ring, aisle, -ring, low); line(ring, aisle, ring, low);
+    line(-5.5, aisle, 5.8, aisle); line(-ring, low, ring, low); line(-ring, aisle, -ring, low); line(ring, aisle, ring, low);
     list.slice(1).forEach(function (t) {
-      var n = t.ids.length, c = n < 3 ? 2 : n < 7 ? 3 : 4, side = deep[1] < deep[0] ? 1 : 0, r = { name: t.name, ids: t.ids, far: !!far, side: side, cols: c, w: SIDE + c * SEAT + .5, d: Math.max(far ? 1 : 2, Math.ceil(n / c)) * ROW + 1.4, cut: .5 };
+      var n = t.ids.length, c = t.cols || (n < 3 ? 2 : n < 7 ? 3 : 4), side = t.side === undefined ? (deep[1] < deep[0] ? 1 : 0) : t.side, r = { name: t.name, ids: t.ids, side: side, cols: c, w: SIDE + c * SEAT + .5, d: Math.max(2, Math.ceil(n / c)) * ROW + 1.4, cut: .5 };
       cols[side].push(r); deep[side] += r.d + GAP;
     });
     var ends = [0, 0]; // how far the walk goes on beyond the middle, up and down
@@ -110,24 +110,23 @@ var zCompanyPlan = (function () {
     });
     if (ends[0]) { line(ring, aisle, ring, ends[0]); bridge(ring - WIDE / 2, ends[0] - WIDE / 2, ring + WIDE / 2, top); }
     if (ends[1]) { line(0, low, 0, ends[1]); bridge(-WIDE / 2, hd, WIDE / 2, ends[1] + WIDE / 2); }
-    if (!far) line(0, GATE.y, 0, low);
-    return { name: '', x: x0, y: y0 + (aisle + low) / 2, top: y0 - hd };
+    line(0, GATE.y, 0, low);
+    return { name: '', x: x0, y: y0 + (aisle + low) / 2, top: y0 - hd, gate: { x: x0, y: r2(y0 + GATE.y), r: GATE.r } };
   }
 
-  /** The whole ground from the rooms of this machine and, for each other machine, { host, teams }: islands, bridges, desks, the ways. */
-  function plan(teamList, others) {
-    var out = { rooms: [], bridges: [], desks: {}, lines: [], gate: GATE }, stops = [];
-    out.clusters = [cluster(teamList, 0, 0, false, out)];
+  /** The whole ground from the machines, { name, rooms } each, the first in the middle: islands, bridges, desks, the ways. */
+  function plan(machines) {
+    var out = { rooms: [], bridges: [], desks: {}, lines: [] }, stops = [];
+    out.clusters = [cluster(machines[0].rooms, 0, 0, 0, out)]; out.clusters[0].name = machines[0].name;
     function top() { return Math.min.apply(null, out.rooms.map(function (r) { return r.y; })); }
-    (others || []).forEach(function (o, i) {
+    machines.slice(1).forEach(function (o, i) {
       var side = { rooms: [], bridges: [], desks: {}, lines: [] }, x = i % 2 ? -8 : 8, y = top() - 8;
-      cluster(o.teams, 0, 0, true, side);
-      var low = Math.max.apply(null, side.rooms.map(function (r) { return r.y + r.d; })), c = cluster(o.teams, x, r2(y - low), true, out);
-      c.name = o.host; out.clusters.push(c);
+      cluster(o.rooms, 0, 0, i + 1, side);
+      var low = Math.max.apply(null, side.rooms.map(function (r) { return r.y + r.d; })), c = cluster(o.rooms, x, r2(y - low), i + 1, out);
+      c.name = o.name; out.clusters.push(c);
     });
-    out.door = [GATE.x, GATE.y];
     Object.keys(out.desks).forEach(function (id) { var d = out.desks[id]; stops.push([d.sx, d.aisle], [beside(d, 1)[0], d.aisle], [beside(d, 0)[0], d.aisle]); });
-    stops.push(out.door);
+    out.clusters.forEach(function (c) { stops.push([c.gate.x, c.gate.y]); });
     out.net = net(out.lines, stops);
     out.x0 = Math.min.apply(null, out.rooms.map(function (r) { return r.x; })); out.x1 = Math.max.apply(null, out.rooms.map(function (r) { return r.x + r.w; }));
     out.y0 = top(); out.y1 = Math.max.apply(null, out.rooms.map(function (r) { return r.y + r.d; }));
@@ -142,11 +141,13 @@ var zCompanyPlan = (function () {
   function way(p, desk, to, at) { return p.net.path([desk.sx, desk.aisle], gate(to, at)).concat([at]); }
   /** The same way home, into the seat. */
   function back(p, desk, to, at) { return p.net.path(gate(to, at), [desk.sx, desk.aisle]).concat([[desk.sx, desk.sy]]); }
+  /** The round gate of the machine the desk `d` belongs to, as a place of the ground. */
+  function door(p, d) { var g = p.clusters[d.home].gate; return [g.x, g.y]; }
   /** Whoever comes in or leaves does it by the round gate: to the place `at` of the desk `to`, its own seat too. */
-  function enter(p, to, at) { return p.net.path(p.door, gate(to, at)).concat([at]); }
-  function leave(p, to, at) { return p.net.path(gate(to, at), p.door); }
+  function enter(p, to, at) { return p.net.path(door(p, to), gate(to, at)).concat([at]); }
+  function leave(p, to, at) { return p.net.path(gate(to, at), door(p, to)); }
   /** The lit way from the middle to a seat. */
-  function lit(p, desk) { return p.net.path([p.gate.x + (desk.sx < 0 ? -RING : RING), p.gate.y - .75], [desk.sx, desk.aisle]); }
+  function lit(p, desk) { var g = p.clusters[desk.home].gate; return p.net.path([r2(g.x + (desk.sx < g.x ? -RING : RING)), r2(g.y - .75)], [desk.sx, desk.aisle]); }
 
-  return { REVIEWER: REVIEWER, agent: agent, teams: teams, plan: plan, beside: beside, way: way, back: back, enter: enter, leave: leave, lit: lit };
+  return { REVIEWER: REVIEWER, agent: agent, teams: teams, plan: plan, beside: beside, way: way, back: back, door: door, enter: enter, leave: leave, lit: lit };
 })();

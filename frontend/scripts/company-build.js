@@ -94,7 +94,7 @@ function zCompanyBuild(T, plan) {
     if (!r.head) { plant(out, z1 - .7, 1.1); plant(out, z + .45, .9); lamp(out, z + r.d / 2, r.side ? -1 : 1); lamp(x + r.w / 2, z1 - .3, 1); return; }
     [[x + .5, z1 - 1.5, 1.1], [x1 - .5, z1 - 1.5, 1.1], [x + 1.5, z + .5, .9], [x1 - 1.5, z + .5, .9]].forEach(function (p) { plant(p[0], p[1], p[2]); });
     lamp(x + 1.3, z1 - .5, 1); lamp(x1 - 1.3, z1 - .5, -1);
-    if (boss) roof(boss.x - .4, boss.x + boss.w + .4, z + .4, boss.sy + .5, r.far ? 2.7 : 3.1);
+    if (boss) roof(boss.x - .4, boss.x + boss.w + .4, z + .4, boss.sy + .5, 3.1);
   }
   /** The round gate people come and go by: a dark hole in the floor with a rim of light. */
   function gate(t) {
@@ -123,7 +123,7 @@ function zCompanyBuild(T, plan) {
   function light(low, sky, moon, warm, h, s, f) { return ((low + (sky - low) * h) * 1.15 + moon * s + warm * f) / Math.PI; }
 
   plan.rooms.forEach(function (r) { island(r); furnish(r); });
-  plan.bridges.forEach(bridge); gate(plan.gate);
+  plan.bridges.forEach(bridge); plan.clusters.forEach(function (c) { gate(c.gate); });
   Object.keys(plan.desks).forEach(function (k) { desk(plan.desks[k]); });
   var seen = {}, group = new T.Group();
   plan.net.lines.forEach(function (l) { var k = l.join(); if (!seen[k]) bar(V(l[0], .055, l[1]), V(l[2], .055, l[3]), .075, WAY, hot); seen[k] = 1; }); // the ways, just as they are walked
