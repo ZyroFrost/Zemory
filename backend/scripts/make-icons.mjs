@@ -1,6 +1,6 @@
 // Regenerate the whole app icon set from one master image, and refresh the tray's
 // embedded base64 so tray + taskbar + favicon + brand are ONE global logo.
-//   node backend/scripts/make-icons.mjs <path-to-master.png>
+//   node backend/scripts/make-icons.mjs backend/resources/packaging/zemory-logo.svg   (the master; a PNG works too)
 // Emits served favicon/manifest icons -> frontend/assets/ (media UI, §5), a master
 // -> backend/resources/packaging/, and rewrites the ICON_*_B64 constants in
 // backend/src/platform/tray.ts (the tray helper embeds base64, not a file path).
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const SRC = process.argv[2];
 if (!SRC) {
-  console.error("usage: node backend/scripts/make-icons.mjs <master.png>");
+  console.error("usage: node backend/scripts/make-icons.mjs <master.svg|png>");
   process.exit(1);
 }
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -50,6 +50,10 @@ await png(192).toFile(join(ASSETS, "logo-192.png"));
 await png(256).toFile(join(ASSETS, "favicon-256.png"));
 await png(512).toFile(join(PKG, "zemory-logo.png"));
 
+// The phone app's launcher icon, at the size each Android screen density draws it.
+const RES = join(ROOT, "frontend", "mobile", "android", "app", "src", "main", "res");
+for (const [density, s] of [["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]) await png(s).toFile(join(RES, `mipmap-${density}`, "ic_launcher.png"));
+
 // favicon.ico = multi-size (tab, window, hi-dpi taskbar).
 const favEntries = [];
 for (const s of [32, 64, 256]) favEntries.push({ s, buf: await png(s).toBuffer() });
@@ -73,4 +77,4 @@ tray = tray.replace(/const ICON_ICO_B64 =\s*"[^"]*";/, `const ICON_ICO_B64 =\n  
 tray = tray.replace(/const ICON_PNG_B64 =\s*"[^"]*";/, `const ICON_PNG_B64 =\n  "${trayPng}";`);
 writeFileSync(trayPath, tray);
 
-console.log("done: assets + favicon.ico + packaging master + tray.ts base64 refreshed");
+console.log("done: assets + favicon.ico + Android launcher + packaging master + tray.ts base64 refreshed");

@@ -25,7 +25,7 @@
   --accent-2:#7DA8FF;
   --wash:rgba(255,209,102,.08);--wash-2:rgba(255,255,255,.03);
   --wash-ok:rgba(52,211,153,.10);--wash-warn:rgba(251,191,36,.12);--agent:#A78BFA;--wash-agent:rgba(167,139,250,.12);
-  --scrim:rgba(0,0,0,.55);--logo-plate:#0d0d0d;
+  --scrim:rgba(0,0,0,.55);--logo-plate:#ffffff;
   --glow:0 0 24px rgba(255,209,102,.10);--shadow:0 10px 30px rgba(0,0,0,.45);
   /* the company of the Chat page (drawn by company.js): the ground, the corridor, the walls, the names on the floors, the glass, the floors of the rooms */
   --co-sky:#0A1038;--co-night:#070B26;--co-glow:#22308A;--co-soft:#B9C2DD;
@@ -41,7 +41,7 @@
   --accent-2:#2563EB;
   --wash:rgba(201,151,0,.08);--wash-2:rgba(0,0,0,.02);
   --wash-ok:rgba(14,159,110,.10);--wash-warn:rgba(180,83,9,.10);--agent:#7C3AED;--wash-agent:rgba(124,58,237,.10);
-  --scrim:rgba(20,22,28,.42);--logo-plate:#0d0d0d;
+  --scrim:rgba(20,22,28,.42);--logo-plate:#ffffff;
   --glow:0 0 0 transparent;--shadow:0 8px 24px rgba(20,22,28,.10);
   --co-sky:#0A1038;--co-night:#070B26;--co-glow:#22308A;--co-soft:#B9C2DD;
 }

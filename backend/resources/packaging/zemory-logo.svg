@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- The master of every Zemory icon: gold on white. After a change run: node backend/scripts/make-icons.mjs backend/resources/packaging/zemory-logo.svg -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2C23E"/>
+      <stop offset="1" stop-color="#B8801A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#fff"/>
+  <!-- the frame stays open where the three lines leave it -->
+  <path d="M420,160 V140 a64,64 0 0 0 -64,-64 H152 a64,64 0 0 0 -64,64 V362 a64,64 0 0 0 64,64 H356 a64,64 0 0 0 64,-64 V316" fill="none" stroke="#C9952A" stroke-width="10" stroke-linecap="round"/>
+  <g fill="url(#g)">
+    <polygon points="166,128 374,128 290,239 230,239 273,167 143,167"/>
+    <polygon points="193,252 275,252 212,330 350,330 334,373 124,373"/>
+    <polygon points="356,332 374,332 370,373 342,373"/>
+  </g>
+  <g fill="none" stroke="#C9952A" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <polyline points="355,222 389,184 432,184"/>
+    <polyline points="276,295 315,295 358,242 428,242"/>
+    <polyline points="357,293 430,293"/>
+  </g>
+  <g fill="#fff" stroke="#C9952A" stroke-width="8">
+    <circle cx="443" cy="184" r="12"/>
+    <circle cx="443" cy="240" r="12"/>
+    <circle cx="443" cy="293" r="12"/>
+  </g>
+</svg>
