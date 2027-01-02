@@ -46,6 +46,32 @@ export function upstreamOf(root) {
 }
 
 /**
+ * How many tracked files have uncommitted edits, and which of them differ from git only by CR at line ends. Git shows such a
+ * file modified although its diff is empty: zemory writes LF over a file checked out as CRLF, and the size no longer matches.
+ */
+export function eolOnlyChanges(root) {
+  // raw output: a porcelain line starts with a space (" M a.txt"), which a trim would cut and shift the path by one
+  const raw = execFileSync("git", ["-C", root, "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8", windowsHide: true });
+  const lines = raw.split(/\r?\n/).filter((l) => l.length > 3);
+  const eolOnly = porcelainPaths(lines.filter((l) => l.startsWith(" M ")).join("\n"))
+    .filter((p) => tryGit(root, ["diff", "--quiet", "--ignore-cr-at-eol", "--", p]).ok);
+  return { changed: lines.length, eolOnly };
+}
+
+/**
+ * After the pull: a file that differs from git only by its line ends goes back to git's copy, so an update leaves no file
+ * marked modified with nothing in its diff (measured 02/01: three, none of them touched by the update). `keep` = the files
+ * the person answered "keep mine" for: never touched. Returns the paths put back.
+ */
+export function restoreEolOnly(root, keep = []) {
+  try {
+    return eolOnlyChanges(root).eolOnly.filter((p) => !keep.includes(p) && tryGit(root, ["checkout", "--", p]).ok);
+  } catch {
+    return []; // the update itself went through; a file left marked modified loses nothing
+  }
+}
+
+/**
  * A branch that cannot fast-forward because this machine has commits of its own. When every one of them is a merge commit
  * and the tracked tree is clean (a file changed only by CR at line ends counts as clean and is put back), one more merge
  * carries the new commits. Measured 30/11 on the second machine: 4.20.0 stopped at the pull, and the hand merge was this.
@@ -59,11 +85,9 @@ export function mergeDivergedByMerges(root, remote = "FETCH_HEAD") {
     const own = Number(git(root, ["rev-list", "--count", `${theirs}..${head}`])) || 0;
     const content = Number(git(root, ["rev-list", "--count", "--no-merges", `${theirs}..${head}`])) || 0;
     if (content > 0) return { kind: "by-hand", own, why: `${content} commit(s) of this machine carry their own changes` };
-    // raw output: a porcelain line starts with a space (" M a.txt"), which a trim would cut and shift the path by one
-    const changed = porcelainPaths(execFileSync("git", ["-C", root, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8", windowsHide: true }));
-    const eolOnly = changed.filter((p) => tryGit(root, ["diff", "--quiet", "--ignore-cr-at-eol", "--", p]).ok);
-    if (changed.length > eolOnly.length) {
-      return { kind: "by-hand", own, why: `${changed.length - eolOnly.length} tracked file(s) have uncommitted edits (a merge abort may not rebuild them)` };
+    const { changed, eolOnly } = eolOnlyChanges(root);
+    if (changed > eolOnly.length) {
+      return { kind: "by-hand", own, why: `${changed - eolOnly.length} tracked file(s) have uncommitted edits (a merge abort may not rebuild them)` };
     }
     if (eolOnly.length) git(root, ["checkout", "--", ...eolOnly]);
     if (tryGit(root, ["merge", "--no-edit", theirs]).ok) return { kind: "merged", own };

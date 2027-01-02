@@ -18,7 +18,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
-import { nodeProblem, pullLatest, stopOthersUnderDist, writeLast } from "./update-steps.mjs";
+import { nodeProblem, pullLatest, restoreEolOnly, stopOthersUnderDist, writeLast } from "./update-steps.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt = null) => {
@@ -124,6 +124,8 @@ const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package
   if (KEEP_DIR) restoreKept(!pulled.ok);
   if (!pulled.ok) { say(`  ✗ pull FAILED: ${pulled.error}`); bail(4, "pull", pulled.error); }
   say(`  ✓ ${pulled.note}`);
+  const eol = restoreEolOnly(ROOT, keptPaths());
+  if (eol.length) say(`  · ${eol.length} file(s) differed from git only by line ends, taken from git again: ${eol.slice(0, 5).join(" · ")}`);
 
   const nodeCmd = /node(\.exe)?$/i.test(NPM_CMD) ? NPM_CMD : "node";
   const badNode = nodeProblem(ROOT, nodeCmd);
@@ -152,6 +154,11 @@ const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package
   writeLast(ROOT, { ok: false, step: "updater", error: String(e && e.message ? e.message : e), log: LOG });
   relaunch(); cleanupSelf(); process.exit(1);
 });
+
+/** The files whose local version the person kept (manifest.json); none without a keep folder. */
+function keptPaths() {
+  try { return KEEP_DIR ? JSON.parse(readFileSync(join(KEEP_DIR, "manifest.json"), "utf8")).keep : []; } catch { return []; }
+}
 
 function restoreKept(all) {
   try {
