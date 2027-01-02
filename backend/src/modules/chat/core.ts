@@ -8,9 +8,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { request } from "node:http";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getChatLive } from "../../config/settings.js";
+import { repoRootOf } from "../../core/config.js";
 import { daemonLog } from "../../logging/daemon-log.js";
 import { currentMemoryDir } from "../../memory/db.js";
 import { cliProgram } from "../../platform/cli-program.js";
@@ -90,6 +91,12 @@ function post(l: Link, path: string, body: Answer, ms: number): Promise<Answer |
  *  other side lets go of the line. Taken for dead (02/01, twice in 20 minutes), a program was replaced in the middle of what its hands did. */
 const answers = async (l: Link): Promise<boolean> => { const a = await post(l, "/ping", {}, 5000); return a !== null && a !== "gone" && a.ok === true; };
 
+/** The live sessions in an answer under the name of their repo: the program knows only the folder each one stands in. */
+function named(a: Answer): Answer {
+  for (const v of Array.isArray(a.views) ? (a.views as Answer[]) : []) if (typeof v.cwd === "string" && v.cwd) v.repo = basename(repoRootOf(v.cwd));
+  return a;
+}
+
 /** One question. null = nobody answers here. One that ended under the question is started again and asked once more, except where a second
  *  time would press keys twice; a line sent keeps its mark (`client`), so it is never typed twice. */
 export async function askChat(path: string, body: Answer = {}, ms = 8000): Promise<Answer | null> {
@@ -98,7 +105,7 @@ export async function askChat(path: string, body: Answer = {}, ms = 8000): Promi
     const at = connect(), l = await at;
     if (!l) return turn ? { ok: false, why: "gone" } : null;
     const a = await post(l, path, body, ms);
-    if (a !== "gone") return a ?? { ok: false, why: "late" };
+    if (a !== "gone") return a ? named(a) : { ok: false, why: "late" };
     if (link === at && !(await answers(l)) && link === at) link = null; // several pages ask at once: only the first of them drops it, the others would end the new one
     if (!/^\/(events|send)$/.test(path)) break;
   }

@@ -10,6 +10,7 @@ import { transcriptOf } from "../../docs/person-word.js";
 import { listPeers, type PeerSession } from "../../memory/send-guard.js";
 import { listKnownProjects } from "../../projects.js";
 import { askChat, type Answer } from "./core.js";
+import { repoRootOf } from "../../core/config.js";
 import { rootOf } from "./edits.js";
 import { runOf } from "./kept.js";
 import { repoOf } from "./launch.js";
@@ -42,7 +43,7 @@ const opening = new Map<string, Promise<unknown>>(); // folder -> the session on
 /** One session at a time is opened in a folder, whoever asks for it: a line of the person, their "New session", a letter with work. What comes meanwhile
  *  waits and finds the one that opened: `run` gets it. */
 async function inTurn(cwd: string, run: (live?: PeerSession) => Promise<Answer | null>): Promise<Answer | null> {
-  const at = (a: string): string => resolve(a).toLowerCase(), k = at(cwd);
+  const at = (a: string): string => resolve(repoRootOf(a)).toLowerCase(), k = at(cwd);
   while (opening.has(k)) await opening.get(k);
   const done = run(listPeers().find((p) => p.cwd && at(p.cwd) === k));
   opening.set(k, done.catch(() => null));

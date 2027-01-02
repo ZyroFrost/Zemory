@@ -7,6 +7,7 @@ import Module from "node:module";
 import { freemem, homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { getAgentOpens, type AgentOpens } from "../../config/settings.js";
+import { repoRootOf } from "../../core/config.js";
 import { SESSION_LATCH_SOURCE } from "../../docs/session-latch-src.js";
 import { folderName, listPeers, listStoredSessions, titleForSession, type StoredSession } from "../../memory/send-guard.js";
 import { titleNamesRepo } from "../../memory/title-repo.js";
@@ -70,7 +71,7 @@ export function plan(o: Order, w: World): Launch {
   // Windows Terminal splits its line at ; and a quote ends the message early
   if (/[;"`\r\n]/.test(say + (o.sayToClose ?? ""))) throw new Error("the first message holds a semicolon, a double quote, a backtick or a line break: write it with , . or '");
   const root = repoOf(o.to, w.roots()), folder = folderName(root), projects = join(w.home, "projects");
-  const here = w.live().find((p) => p.cwd && same(p.cwd, root));
+  const here = w.live().find((p) => p.cwd && same(repoRootOf(p.cwd), repoRootOf(root)));
   if (here) throw new Error(`${folder} already has a live session: ${here.name} (pid ${here.pid}) - hand it the work by letter, never open a second one`);
   const pr = w.probe();
   if (!pr) throw new Error("the running sessions could not be listed, so a second one of this repo could not be ruled out: nothing was opened");

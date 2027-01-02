@@ -7,6 +7,7 @@
 import { execFile } from "node:child_process";
 import { basename } from "node:path";
 import { freemem, totalmem } from "node:os";
+import { repoRootOf } from "../../core/config.js";
 import { liveSessions } from "../../jobs/session-watch.js";
 import { askOf } from "./asking.js";
 import { listRuns } from "./runs.js";
@@ -54,9 +55,9 @@ export interface RoomSession { pid?: number; name: string; repo: string; root: s
 export async function agentRoom(withMemory = true): Promise<{ freeMb: number; totalMb: number; sessions: RoomSession[]; running: number; waiting: number; stalled: number }> {
   const mem = withMemory ? await agentProcessMemory() : new Map<number, number>();
   const sessions = liveSessions().map((s) => {
-    const ask = s.state === "idle" ? askOf(s.session) : "";
+    const ask = s.state === "idle" ? askOf(s.session) : "", root = repoRootOf(s.cwd);
     return {
-      pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), root: s.cwd, state: ask ? "waiting" : s.status === "shell" ? "background" : s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null, ...(ask ? { ask } : {}),
+      pid: s.pid, name: s.name, repo: basename(root), root, state: ask ? "waiting" : s.status === "shell" ? "background" : s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null, ...(ask ? { ask } : {}),
     };
   });
   const runs = listRuns();

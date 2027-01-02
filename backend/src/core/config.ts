@@ -240,6 +240,18 @@ export function findProjectRoot(start: string = process.cwd()): string | null {
   }
 }
 
+
+/** The repo a session works for, by the folder it stands in now: a session that moved into a folder of its repo, or into a checkout of it
+ *  (`data/worktrees/…`), still belongs to the repo. Its name was the last part of that folder, so after a /clear the Chat page lost the new
+ *  session and opened the old one again (03/01). A folder of no repo stands for itself. */
+export function repoRootOf(cwd: string): string {
+  const here = cwd.replace(/(?<=[^\\/:])[\\/]+$/, ""), up = findProjectRoot(here), at = up && up !== normalizeRoot(here) ? up : here; // the root itself stays as it was written: one folder may have two paths
+  try {
+    const main = /^gitdir:\s*(.+?)[\\/]\.git[\\/]worktrees[\\/]/m.exec(readFileSync(join(at, ".git"), "utf8"))?.[1];
+    if (main) return normalizeRoot(main);
+  } catch { /* .git is a folder, or there is none: the repo itself */ }
+  return at;
+}
 /**
  * Folders the climb never enters, like git's GIT_CEILING_DIRECTORIES: `ZEMORY_PROJECT_CEILING`, a path-delimiter list. The
  * test runner sets it to its run folder inside this repo (slot Data_099_Tmp, user 02/11) - without it a fixture project in

@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { hostname } from "node:os";
-import { basename } from "node:path";
 import { NOT_THE_PERSON, PHONE_HEADER, fromPerson } from "../../auth/person-door.js";
 import { transcriptOf } from "../../docs/person-word.js";
 import { tailOf, workNotClosed } from "../../docs/session-closed.js";
@@ -143,7 +142,7 @@ export async function screenAsks(): Promise<Answer[]> {
   return (await views()).flatMap((v) => {
     const a = asked(v);
     if (!a || !/^yes\b/i.test(a.picks[0]?.label ?? "") || !a.picks.some(isNo)) return [];
-    return [{ id: `screen:${String(v.session)}:${a.id}`, repo: basename(String(v.cwd)).toLowerCase(), session: v.session, tool: a.lines[0] ?? "",
+    return [{ id: `screen:${String(v.session)}:${a.id}`, repo: String(v.repo).toLowerCase(), session: v.session, tool: a.lines[0] ?? "",
       summary: redact(a.lines.slice(1).join("\n")).slice(0, 2000), askedAt: new Date().toISOString() }];
   });
 }
