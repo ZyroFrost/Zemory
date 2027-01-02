@@ -68,10 +68,10 @@ export const APP_PROCESSES: AppProcess[] = [
   },
   {
     shownAs: "taskkill.exe",
-    spawnedBy: "ui.ts · platform/window.ts",
+    spawnedBy: "ui.ts · platform/window.ts · platform/end-tree.ts",
     lifetime: "oneshot",
     hidden: true,
-    note: "Đóng cửa sổ app còn sót. Chớp tắt ngay; `windowsHide` để nó không nháy một console đen.",
+    note: "Closes a left-over app window; ends a run of an agent with all it started (end-tree.ts, which also lists the processes through a hidden powershell.exe). Gone at once; `windowsHide` keeps it from flashing a black console.",
   },
   {
     shownAs: "zemory-updater-<pid>.exe (thư mục tạm)",

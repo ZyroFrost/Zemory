@@ -13,6 +13,7 @@ import { selfRepoRoot } from "../../projects.js";
 import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
 import { projectDir } from "../../commands/next.js";
 import { cliProgram } from "../../platform/cli-program.js";
+import { endTree } from "../../platform/end-tree.js";
 import { isNode, nodeExe } from "../../util/runtime.js";
 import { unclosedBefore } from "../../docs/session-closed.js";
 import { tellPerson } from "./notify.js";
@@ -160,7 +161,7 @@ export function stopRun(id: string): Run {
   if (!run) throw new Error(`no run ${id}`);
   if (!["running", "stalled", "waiting", "pending"].includes(run.status)) throw new Error(`run ${run.id} is already ${run.status}`);
   if (run.pid) {
-    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(run.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+    if (process.platform === "win32") endTree(run.pid);
     else try { process.kill(-run.pid, "SIGTERM"); } catch { /* gone already */ }
   }
   appendRun({ id: run.id, status: "stopped", endedAt: new Date().toISOString() });

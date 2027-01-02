@@ -91,9 +91,9 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
   if (under(to, from) && !recase) report.blockers.push("target is inside the source");
   if (!fromThere && !toThere) report.blockers.push(`neither ${from} nor ${to} exists`);
   if (fromThere && toThere) report.blockers.push(`target already exists: ${to}`);
-  const real = fromThere ? linkTarget(fromLocal) : null; // renaming a link moves nothing
+  const real = fromThere && !recase ? linkTarget(fromLocal) : null; // renaming a link moves nothing; other letters for the link itself are its own
   if (real !== null) report.blockers.push(`${from} is a link; the folder is ${real}: move that one, its links follow`);
-  const dead = toThere ? null : linkTarget(toLocal);
+  const dead = toThere || recase ? null : linkTarget(toLocal); // recase: what stands at the target is the source
   if (dead !== null) report.blockers.push(`the target is a link that leads nowhere: ${to} → ${dead} (Test-Path answers False for it); remove that link, then run again`);
   // Another drive (or a WSL distro): a rename cannot cross it, so the folder is copied and the copy verified; the source
   // stays where it is for the owner to delete once checked (nothing is deleted here, constitution art. 3).
