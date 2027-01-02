@@ -62,9 +62,9 @@ export interface MemoryShareKeyOptions {
  *  • "full" — a byte snapshot of the whole DB (v1 behaviour). Ships every derived
  *    layer (FTS + vector + digest ≈ 87% of the file) that `mergeMemoryBundle` then
  *    IGNORES — kept only for compatibility / disaster restore.
- *  • "rows" — SOURCE ROWS ONLY (sessions + messages + known_stores): exactly what
- *    merge reads. The receiver rebuilds FTS on insert and re-embeds locally
- *    (vectors are keyed by local ids and never travel anyway).
+ *  • "rows" — the source rows (sessions + messages + known_stores), exactly what merge
+ *    reads, and the main vectors of those messages (`shipVectorsInto`), keyed by session
+ *    and uuid on the way. The receiver rebuilds FTS on insert.
  */
 export type BundlePayload = "full" | "rows";
 

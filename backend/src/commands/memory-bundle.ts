@@ -23,8 +23,8 @@ export async function cmdMemoryExport(args: string[]): Promise<void> {
   if (!out) {
     console.log("usage: zemory memory export <out.zemory.enc> [--delta] [--full] [--key-file <path>] [--db <path>] [--force]");
     console.log("       zemory memory export <out.zemory.enc> --attachments-only [--hosts <h1,h2>] [--from <day>] [--to <day>]");
-    console.log("  default: LEAN bundle — source rows only (sessions/messages); the receiver rebuilds");
-    console.log("           FTS and re-embeds locally. Derived layers are ~87% of the DB and never merge.");
+    console.log("  default: LEAN bundle — the rows (sessions/messages) and the vectors this machine holds for them;");
+    console.log("           the receiver rebuilds FTS itself and embeds only what came without a vector it can use.");
     console.log("  --delta: only messages added since this bundle's last export (watermark per bundle name).");
     console.log("  --full : byte-for-byte snapshot of the whole DB (disaster restore; much larger).");
     console.log("  --attachments-only: the attachments created from --from up to (not including) --to, of the sessions of");
