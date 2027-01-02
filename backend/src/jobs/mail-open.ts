@@ -17,7 +17,7 @@ import { launchedName, launchedRepo } from "../platform/claude-probe.js";
 import { toast } from "../platform/toast.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { runInWorker } from "./fnworker.js";
-import { QUIET_MS } from "./keeper-ask.js";
+import { QUIET_MS } from "./at-work.js";
 import { restRecords, type RestRecord } from "./rest.js";
 
 /** Older than this, a letter is history: a session that opened for it would surprise the person. */

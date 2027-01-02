@@ -4,8 +4,8 @@ import { changeKeeper, keeperLog, keeperRun, keeperSweep, readKeeper } from "../
 
 const USAGE = [
   "zemory keeper [--log] | sweep | run <repo folder> | --off | --on",
-  "  (no flag)   what the keeper did last in each repo, and the marks it handed to a session at work there",
-  "  sweep       one look now, the one the app takes every 10 minutes: repairs by script, writes to the session at work, opens the agent for one repo at most",
+  "  (no flag)   what the keeper did last in each repo",
+  "  sweep       one look now, the one the app takes every 10 minutes: repairs by script, opens the agent for one repo at most; a repo a session is at work in waits until it is quiet",
   "  run         the agent's run in one repo (the look starts it); measures before and after",
   "  --off/--on  the keeper of this machine   --log  the last 20 lines of what it did",
 ];
@@ -15,10 +15,7 @@ function list(): void {
   console.log(`zemory keeper: ${s.off ? "OFF" : "on"}`);
   const row = (at: number, what: string, name: string, rest: string): { at: number; line: string } =>
     ({ at, line: `  ${what.padEnd(8)} ${name.padEnd(24)} ${new Date(at).toISOString().slice(0, 16)}  ${rest}` });
-  const rows = [
-    ...Object.values(s.notes).map((n) => row(n.at, n.end ?? "running", n.name, `${n.before} → ${n.left ?? "?"}${n.costUsd !== undefined ? `  $${n.costUsd.toFixed(2)}` : ""}  ${n.why ?? ""}`)),
-    ...Object.values(s.asked).map((a) => row(a.at, "asked", a.name, `the session at work: ${a.to}`)),
-  ];
+  const rows = Object.values(s.notes).map((n) => row(n.at, n.end ?? "running", n.name, `${n.before} → ${n.left ?? "?"}${n.costUsd !== undefined ? `  $${n.costUsd.toFixed(2)}` : ""}  ${n.why ?? ""}`));
   for (const r of rows.sort((a, b) => b.at - a.at)) console.log(r.line);
 }
 

@@ -26,16 +26,15 @@ export const MARKER_CANDIDATES = [
 /**
  * The version number of the running zemory — ONE source for every surface (`/ping`, UI, the shared channel stamp).
  *
- * `package.json` used to be read separately in two places; adding a third is exactly the "duplicate source" kind
- * that facet ③ of `audit` names. `cli.ts` DELIBERATELY keeps its own read: it runs before every
- * static import to keep the hook shortcut (~340ms → ~70ms); importing this module there would break the shortcut.
+ * The one read of the number. `cli.ts` had its own at its first line, for a number only `--version` prints: a byte-order mark in front of
+ * `package.json` (02/01) stopped every command and every hook of the machine there. Nothing the CLI needs to start reads this file.
  *
  * Fail-open: a failed read ⇒ empty string, the caller understands it as "could not look it up".
  */
 export function appVersion(): string {
   try {
     const p = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "package.json");
-    return (JSON.parse(readFileSync(p, "utf8")) as { version?: string }).version ?? "";
+    return (JSON.parse(stripBom(readFileSync(p, "utf8"))) as { version?: string }).version ?? "";
   } catch {
     return "";
   }

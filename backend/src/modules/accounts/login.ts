@@ -13,6 +13,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { daemonLog } from "../../logging/daemon-log.js";
 import { cliProgram } from "../../platform/cli-program.js";
 import { profileDir } from "./logins.js";
 import { captureCurrent, saveClaudeLogin, vaultDir, type AccountEntry } from "./store.js";
@@ -119,6 +120,22 @@ export function codeOf(address: string): string | null {
   const state = q.get("state");
   return state ? `${code}#${state}` : code;
 }
+/** The same code read off the page after the sign-in: that page takes it out of its address and shows it as text to copy (02/01), so a sign-in whose
+ *  address alone is read never ends. Only a code that carries the state of this very sign-in (`address`) counts. */
+export function codeIn(text: string, address: string): string | null {
+  let state: string | null;
+  try { state = new URL(address).searchParams.get("state"); } catch { return null; }
+  const end = state && /^[\w-]+$/.test(state) ? state : "[\\w-]{20,}";
+  return text.match(new RegExp(`(?<![\\w-])[\\w-]{10,}#${end}(?![\\w-])`))?.[0] ?? null;
+}
+/** The page a sign-in lands on. The sign-in page itself names it in its query, so the path alone is read. */
+const CALLBACK = /^https?:\/\/[^?#]*callback/i;
+const WORDS = `[document.body?.innerText ?? "", ...[...document.querySelectorAll("input, textarea")].map((e) => e.value)].join("\\n")`;
+export async function codeOnPage(port: number, address: string): Promise<string | null> {
+  const page = await (await import("../../memory/scanweb.js")).Cdp.connect(port, CALLBACK);
+  if (!page) return null;
+  try { return codeIn(String(await page.evaluate(WORDS, 5000)), address); } finally { page.close(); }
+}
 async function openSignInWindow(id: string, url: string): Promise<void> {
   const web = await import("../../memory/scanweb.js");
   const exe = web.findBrowser();
@@ -128,13 +145,17 @@ async function openSignInWindow(id: string, url: string): Promise<void> {
   const child = spawn(exe, web.browserArgs(profile, port, url), { detached: true, stdio: "ignore", windowsHide: false });
   child.unref();
   windows.set(id, { pid: child.pid, port, profile });
+  let reading = false, unread = 0;
   const timer = setInterval(async () => {
     if (pending.get(id)?.state !== "waiting") { clearInterval(timer); void closeWindow(id); return; }
+    if (reading) return;
+    reading = true;
     try {
-      const tabs = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as Array<{ url?: string }>;
-      const code = tabs.map((t) => codeOf(String(t.url ?? ""))).find(Boolean);
+      const tabs = ((await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as Array<{ url?: string }>).map((t) => String(t.url ?? ""));
+      const landed = tabs.some((t) => CALLBACK.test(t)), code = tabs.map(codeOf).find(Boolean) ?? (landed ? await codeOnPage(port, url) : null);
       if (code) { clearInterval(timer); sendCode(id, code); setTimeout(() => { void closeWindow(id); }, 4000).unref(); }
-    } catch { /* the browser is still starting, or the person closed it: the code box stays as the way out */ }
+      else if (landed && ++unread === 10) daemonLog("sign-in: the page after it shows no code this app can read - the code box of the dialog is the way out");
+    } catch { /* the browser is still starting, or the person closed it: the code box stays as the way out */ } finally { reading = false; }
   }, 1000);
   timer.unref();
 }

@@ -3,10 +3,11 @@
  * The scripts measure (keeper-marks.ts) and cost nothing; an agent opens only for what they cannot settle:
  *   1. a repo behind HS is synced by jobs/repo-autoupdate.ts, as before;
  *   2. what a script can settle is settled here (keeper-script.ts);
- *   3. what is left goes to the session at work in the repo, by letter (keeper-ask.ts), and with none there, or none that settled it in ASK_MS, to
- *      the agent `harness-keeper` (its template on HS), hidden, one repo at a time, under a name of its own (keeperTitle);
- *   4. the script measures again: that number is the result, never the agent's word. What stays is told to the person and handed to the
- *      repo's next session, and is tried again after waitOf, or at once when the keeper itself changed (howOf).
+ *   3. what is left is settled by the agent `harness-keeper` (its template on HS), hidden, one repo at a time, under a name of its own (keeperTitle);
+ *   4. the script measures again: that number is the result, never the agent's word. What stays is tried again after waitOf, or at once when the
+ *      keeper itself changed (howOf).
+ * It hands nothing over and asks nobody: no session, no repo and no person gets a letter about a mark (02/01: marks went by letter to whoever was at
+ * work in the repo, an order nobody had given). A repo a session is at work in is measured and left alone; the first look once it is quiet takes it.
  * The app runs this agent itself, like the reviewer of the laws: no node hands it down (Rule_Gate_105_HandoffDown), so nobody approves each
  * run. What bounds it: the tools named below (a file is moved or let go of by git, never deleted; no commit, no push), the repo's own guard, one
  * run at a time. No cap in dollars (a run cut half-way leaves a repo half repaired) and none on the runs of a day: with one, the keeper stood
@@ -31,7 +32,7 @@ import { listTemplates } from "../modules/agents/templates.js";
 import { cliProgram } from "../platform/cli-program.js";
 import { listKnownProjects } from "../projects.js";
 import { writeJsonAtomic } from "../util/fs-atomic.js";
-import { ask, atWork } from "./keeper-ask.js";
+import { atWork } from "./at-work.js";
 import { gapOf, marksOf, type Mark } from "./keeper-marks.js";
 import { scriptOnly, settle } from "./keeper-script.js";
 import { RETRY_MS } from "./repo-autoupdate.js";
@@ -41,10 +42,6 @@ export const KEEPER = "harness-keeper";
 const HOUR = 60 * 60_000;
 /** How long the marks a run left wait for the next one, by the runs on them so far: the next look takes them at once, and a mark is never left for more than a day. */
 const WAITS = [0, HOUR, 4 * HOUR, 12 * HOUR, 24 * HOUR];
-/** How long the session at work has the marks to itself; then the agent opens beside it. */
-export const ASK_MS = 3 * 60 * 60_000;
-/** One repo gets one letter in this time, however often its marks change. */
-export const ASK_AGAIN_MS = 60 * 60_000;
 /** A look takes no new repo after this: the app ends it at ten minutes. */
 const LOOK_MS = 4 * 60_000;
 /** A run with no beat this long after its start never opened. */
@@ -52,15 +49,14 @@ const OPENING_MS = 5 * 60_000;
 const MAX_LINES = 60;
 
 /** What the keeper did last in a repo. `tries` counts the runs on this very gap, `how` is the keeper that ran (howOf), `said` what its agent said of the
- *  marks it left, `told` the gap the person was last told of. */
+ *  marks it left. */
 export interface KeeperNote {
   name: string; gap: string; at: number; label?: string; before: number; left?: number; costUsd?: number; end?: "clean" | "left" | "failed"; why?: string;
-  tries?: number; how?: string; said?: string; told?: string;
+  tries?: number; how?: string; said?: string;
 }
-export interface Asked { name: string; gap: string; at: number; to: string }
-/** `asked`: the letter a session at work got · `scripted`: the gap the scripts last ran for, and the zemory they were of · `looked`: when each repo was last measured. */
-type Scripted = Pick<Asked, "gap" | "at"> & { by?: string };
-interface KeeperState { off?: boolean; running?: string; notes: Record<string, KeeperNote>; asked: Record<string, Asked>; scripted: Record<string, Scripted>; looked: Record<string, number> }
+/** `scripted`: the gap the scripts last ran for, and the zemory they were of · `looked`: when each repo was last measured. */
+interface Scripted { gap: string; at: number; by?: string }
+interface KeeperState { off?: boolean; running?: string; notes: Record<string, KeeperNote>; scripted: Record<string, Scripted>; looked: Record<string, number> }
 
 const dir = (): string => process.env.ZEMORY_KEEPER_STATE || join(currentMemoryDir(), "keeper");
 const stateFile = (): string => join(dir(), "state.json");
@@ -70,9 +66,9 @@ const keyOf = (root: string): string => resolve(root).replace(/\\/g, "/").toLowe
 export function readKeeper(): KeeperState {
   try {
     const j = JSON.parse(readFileSync(stateFile(), "utf8")) as Partial<KeeperState>;
-    return { off: Boolean(j.off), running: j.running, notes: j.notes ?? {}, asked: j.asked ?? {}, scripted: j.scripted ?? {}, looked: j.looked ?? {} };
+    return { off: Boolean(j.off), running: j.running, notes: j.notes ?? {}, scripted: j.scripted ?? {}, looked: j.looked ?? {} };
   } catch {
-    return { notes: {}, asked: {}, scripted: {}, looked: {} };
+    return { notes: {}, scripted: {}, looked: {} };
   }
 }
 /** Changed on a fresh read: the daemon and a run both write it. */
@@ -91,18 +87,13 @@ function log(line: string): void {
 export const ranFor = (ran: Scripted | undefined, gap: string, now: number, by = appVersion()): boolean => ran?.gap === gap && ran.by === by && now - ran.at < RETRY_MS;
 export const waitOf = (tries = 1): number => WAITS[Math.min(Math.max(tries, 1), WAITS.length) - 1];
 
-/** `at`: the session at work in the repo, `how`: the keeper as it is now. */
-export interface Look { gap: string; note?: KeeperNote; asked?: Asked; at?: { entry: string }; freeMb: number; how: string }
+/** `at`: a session is at work in the repo, `how`: the keeper as it is now. */
+export interface Look { gap: string; note?: KeeperNote; at?: boolean; freeMb: number; how: string }
 /** What this look does about the marks that are left. Pure: the whole rule of step 3. */
-export function verdict(l: Look, now: number): { act: "leave" | "ask" | "open"; why: string } {
+export function verdict(l: Look, now: number): { act: "leave" | "open"; why: string } {
   const leave = (why: string): { act: "leave"; why: string } => ({ act: "leave", why });
   if (!l.gap) return leave("no mark");
-  if (l.at) {
-    if (/^sdk/.test(l.at.entry)) return leave("a run with no person beside it is at work here"); // `claude -p`, the keeper's own run too: its `kind` says interactive
-    const since = l.asked ? now - l.asked.at : Infinity;
-    if (l.asked?.gap !== l.gap) return since < ASK_AGAIN_MS ? leave("the session at work got a letter within the hour") : { act: "ask", why: "a session is at work here" };
-    if (since < ASK_MS) return leave("the session at work has the marks");
-  }
+  if (l.at) return leave("a session is at work here: left alone until it is quiet"); // a `claude -p` too, the keeper's own run among them
   if (l.note?.gap === l.gap && l.note.how === l.how && now - l.note.at < waitOf(l.note.tries)) return leave(`tried already: ${l.note.why ?? l.note.end ?? "running"}`);
   if (l.freeMb < DEFAULT_NEED_MB) return leave(`${l.freeMb} MB of RAM free`);
   return { act: "open", why: "marks left after the scripts" };
@@ -140,9 +131,9 @@ function storeRow(root: string, name: string): void {
 interface Repo { root: string; name: string }
 interface Round { s: KeeperState; now: number; how: string; say: (line: string) => void }
 
-/** One repo of a look: the scripts where no session is at work, a letter where one is. Returns the marks the agent is to open for, none when it is not. */
+/** One repo of a look: measured always, touched only while no session is at work in it. Returns the marks the agent is to open for, none when it is not. */
 function lookAt(p: Repo, { s, now, how, say }: Round): Mark[] {
-  const at = atWork(p.root, now), key = keyOf(p.root);
+  const at = Boolean(atWork(p.root, now)), key = keyOf(p.root);
   let marks = marksOf(p.root), gap = gapOf(marks);
   const again = ranFor(s.scripted[key], gap, now);
   const did = at || again || !gap ? [] : settle(p.root, p.name, marks, { now, aside: join(dir(), "aside", p.name, new Date(now).toISOString().slice(0, 16).replace(/:/g, "")) });
@@ -150,14 +141,8 @@ function lookAt(p: Repo, { s, now, how, say }: Round): Mark[] {
   for (const d of did) { say(`${p.name}: ${d.line}`); if (d.person) tellPerson(p.name, d.person, { title: "keeper" }); }
   if (did.length) { marks = marksOf(p.root); gap = gapOf(marks); }
   if (did.length || !gap) storeRow(p.root, p.name);
-  if (!at) gap = gapOf(marks = marks.filter((m) => !scriptOnly(m)));
-  const v = verdict({ gap, note: s.notes[key], asked: s.asked[key], at, freeMb: freeMb(), how }, now);
-  if (v.act === "ask" && at) {
-    ask(p.name, marks, at);
-    changeKeeper((x) => { x.asked[key] = { name: p.name, gap, at: now, to: at.name }; });
-    say(`${p.name}: ${marks.length} mark(s) handed to the session at work, ${at.name}`);
-  }
-  return v.act === "open" ? marks : [];
+  marks = marks.filter((m) => !scriptOnly(m));
+  return verdict({ gap: gapOf(marks), note: s.notes[key], at, freeMb: freeMb(), how }, now).act === "open" ? marks : [];
 }
 
 /** Takes the one seat of the agent. Asked on the state as it stands right before it is written: two looks can stand side by side, the app's own and one called
@@ -170,8 +155,8 @@ export function claim(s: KeeperState, key: string, note: KeeperNote): boolean {
   return true;
 }
 
-/** One look of the daemon, in a child process, the repo looked at longest ago first. One agent at a time; the letters and the scripts of the other
- *  repos go on beside it. Returns what it did. */
+/** One look of the daemon, in a child process, the repo looked at longest ago first. One agent at a time; the scripts of the other repos go on beside it.
+ *  Returns what it did. */
 export function keeperSweep(start = (root: string, label: string): void => void startHidden(label, ["keeper", "run", root], root)): string[] {
   const s = readKeeper(), now = Date.now(), said: string[] = [];
   if (s.off) return said;
@@ -188,7 +173,7 @@ export function keeperSweep(start = (root: string, label: string): void => void 
       taken = true;
       const gap = gapOf(marks), label = `keeper-${basename(p.root)}-${now.toString(36)}`, old = s.notes[key]?.gap === gap ? s.notes[key] : undefined;
       let seated = false;
-      changeKeeper((x) => { seated = claim(x, key, { name: p.name, gap, at: now, label, before: marks.length, how: round.how, tries: (old?.tries ?? 0) + 1, said: old?.said, told: old?.told }); });
+      changeKeeper((x) => { seated = claim(x, key, { name: p.name, gap, at: now, label, before: marks.length, how: round.how, tries: (old?.tries ?? 0) + 1, said: old?.said }); });
       if (!seated) continue;
       start(p.root, label);
       round.say(`${p.name}: ${marks.length} mark(s) left, the agent opens`);
@@ -202,14 +187,14 @@ export function keeperSweep(start = (root: string, label: string): void => void 
 /** The tools of the agent: it reads, edits, moves a file to its slot, lets git stop tracking what .gitignore names, and measures. No commit, no push, no delete, no other command. */
 export const TOOLS = ["Read", "Grep", "Glob", "Edit", "Bash(git log:*)", "Bash(git show:*)", "Bash(git ls-files:*)", "Bash(git check-ignore:*)", "Bash(git mv:*)", "Bash(git rm --cached:*)", "Bash(git rm -r --cached:*)", "Bash(zemory paths check:*)", "Bash(zemory conform:*)", "Bash(zemory validate:*)", "Bash(zemory todo verify:*)", "Bash(zemory gates)"]; // gates bare: its verbs write
 
-/** `before`: what the last run on these marks said of them · `beside`: a session is at work in the repo and has had its time to settle them. */
-export function keeperPrompt(name: string, marks: Mark[], o: { before?: string; beside?: boolean } = {}): string {
+/** `before`: what the last run on these marks said of them. */
+export function keeperPrompt(name: string, marks: Mark[], o: { before?: string } = {}): string {
   const shown = marks.slice(0, MAX_LINES);
   return [
     `The machine measured ${marks.length} mark(s) in ${name}. Settle every one of them in this repo's files, then stop: none is left for later or for a person.`, "",
     "This is a hidden run: no person sits at it and nobody answers. A notice that the last session of this repo is not closed holds a session with a person,",
     "not this run (Rule_Gate_106_ResumeUnclosed). Go on with the marks.",
-    ...(o.beside ? ["A session is at work in this repo now: change only the lines the marks name, and read each file again right before you change it."] : []),
+    "A session may start work in this repo while you run: change only the lines the marks name, and read each file again right before you change it.",
     "Change files with the Edit tool only: a shell write into docs/agent is blocked, an Edit of the ledger, of a plan or of a Cons.md is not.", "",
     "Every path and command below was there once, so what became of it can be found (git log --follow, git log --diff-filter=DR). Read the sentence first. It tells of the past ⇒ point it at the",
     "retired file, or strike the path through and name the commit it went in. It says what runs or holds now ⇒ find the code that took the job over (its table, route or setting) and name that",
@@ -231,7 +216,7 @@ export function keeperPrompt(name: string, marks: Mark[], o: { before?: string; 
 /** What the keeper is now: its words, its tools, its template and its model. Marks an older one left are tried again at once. */
 export function howOf(law = join(STORE_DIR, "01_LAW", "_Rule", "01_Harness", "Rule_Gate_79_HarnessEdit", "Rule_Gate_79_HarnessEdit.md")): string {
   const t = listTemplates().find((x) => x.name === KEEPER), may = existsSync(law) ? readFileSync(law, "utf8") : ""; // what it may edit: a law that lets it do more is tried at once
-  return createHash("sha1").update([keeperPrompt("", [], { before: "-", beside: true }), TOOLS.join(), t?.body, t?.model, may].join("\n")).digest("hex").slice(0, 12);
+  return createHash("sha1").update([keeperPrompt("", [], { before: "-" }), TOOLS.join(), t?.body, t?.model, may].join("\n")).digest("hex").slice(0, 12);
 }
 
 /** The name of the run's session: kept for its history, and never taken for a session of the person (`<Repo>_Claude_<day>`). */
@@ -267,20 +252,17 @@ export function keeperRun(root: string, run: (root: string, prompt: string) => R
   const mine = (): Mark[] => marksOf(root).filter((m) => !scriptOnly(m));
   const key = keyOf(root), name = basename(root), before = mine();
   const base: KeeperNote = readKeeper().notes[key] ?? { name, gap: gapOf(before), at: Date.now(), before: before.length, how: howOf() };
-  const r = run(root, keeperPrompt(name, before, { before: base.said, beside: Boolean(atWork(root, Date.now())) }));
+  const r = run(root, keeperPrompt(name, before, { before: base.said }));
   const out = parseOutcome(r.stdout, r.status), after = mine(), gap = gapOf(after);
   const said = out.result.split(/^\W*measured\b/im)[0].trim().slice(-1500);
   const why = out.error ?? (hasMeasurements(out.result) ? "left by the agent with its reasons" : "the agent stopped early");
   const note: KeeperNote = {
     name: base.name, at: base.at, ...(base.label ? { label: base.label } : {}), before: before.length, left: after.length, gap, how: base.how,
     tries: gap === base.gap ? base.tries ?? 1 : 1, end: !after.length ? "clean" : out.status === "failed" ? "failed" : "left",
-    ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}), ...(after.length ? { why, said, told: gap } : {}),
+    ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}), ...(after.length ? { why, said } : {}),
   };
   storeRow(root, name);
   changeKeeper((s) => { s.notes[key] = note; if (s.running === key) s.running = undefined; });
   log(`${name}: ${before.length} → ${after.length} mark(s)${out.costUsd !== undefined ? `, $${out.costUsd.toFixed(2)}` : ""}${note.why ? ` (${note.why})` : ""}`);
-  if (!after.length || base.told === gap) return note; // the same marks left again: said once
-  ask(name, after, undefined, said || why);
-  tellPerson(name, `Con canh sửa ${name} từ ${before.length} dấu còn ${after.length}. Phiên kế của ${name} nhận phần còn lại; con canh cũng tự thử lại sau.\n${said || why}`, { title: "keeper" });
   return note;
 }
