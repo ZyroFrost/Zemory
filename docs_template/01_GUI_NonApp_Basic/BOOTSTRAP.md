@@ -65,8 +65,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 27 | `.claude/skills/harness-plan-trim/Skill_Harness_PlanTrim.vi.md` | 66 |
 | 28 | `.claude/skills/harness-reconcile/SKILL.md` | 88 |
 | 29 | `.claude/skills/harness-reconcile/Skill_Harness_Reconcile.vi.md` | 83 |
-| 30 | `.claude/skills/harness-repo-move/SKILL.md` | 85 |
-| 31 | `.claude/skills/harness-repo-move/Skill_Harness_RepoMove.vi.md` | 78 |
+| 30 | `.claude/skills/harness-repo-move/SKILL.md` | 89 |
+| 31 | `.claude/skills/harness-repo-move/Skill_Harness_RepoMove.vi.md` | 83 |
 | 32 | `.claude/skills/harness-session-close/SKILL.md` | 319 |
 | 33 | `.claude/skills/harness-session-close/Skill_Harness_SessionClose.vi.md` | 305 |
 | 34 | `.claude/skills/harness-session-close/flow.json` | 96 |
@@ -451,10 +451,10 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 413 | `docs/agent/03_SKILLS/Skill_Harness_Reconcile/Skill_Harness_Reconcile.md` | 88 |
 | 414 | `docs/agent/03_SKILLS/Skill_Harness_Reconcile/Skill_Harness_Reconcile.vi.md` | 83 |
 | 415 | `docs/agent/03_SKILLS/Skill_Harness_Reconcile/gate.json` | 28 |
-| 416 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Claude/harness-repo-move/SKILL.md` | 85 |
-| 417 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Claude/harness-repo-move/Skill_Harness_RepoMove.vi.md` | 78 |
-| 418 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.md` | 85 |
-| 419 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.vi.md` | 78 |
+| 416 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Claude/harness-repo-move/SKILL.md` | 89 |
+| 417 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Claude/harness-repo-move/Skill_Harness_RepoMove.vi.md` | 83 |
+| 418 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.md` | 89 |
+| 419 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.vi.md` | 83 |
 | 420 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/gate.json` | 24 |
 | 421 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/SKILL.md` | 319 |
 | 422 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/Skill_Harness_SessionClose.vi.md` | 305 |

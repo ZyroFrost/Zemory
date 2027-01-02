@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 
@@ -30,6 +30,11 @@ lang: vi
 1. Chạy thử, không ghi gì: `zemory project move "<đường cũ>" "<đường mới>"`. Đọc bảng xem trước: thư mục · thư mục phiên
    Claude · bộ nhớ (phiên · tài liệu · sổ thay đổi) · registry.
 2. Bảng đúng ⇒ cùng lệnh thêm `--apply`.
+- `--apply` tự tắt daemon, đổi tên, trỏ lại mọi liên kết dẫn vào thư mục rồi mở lại daemon: không tự tắt daemon hay tự trỏ liên kết
+  trước. Chương trình chạy từ `data/` (phiên của trang Chat) làm lệnh từ chối: đóng chúng lại.
+- Liên kết đã mất đích thì xem bằng `Get-Item <đường> | Select-Object LinkType, Target`, không dùng `Test-Path`: lệnh đó trả False.
+- Đường WSL (`\\wsl.localhost\<distro>\…`) gõ trong PowerShell, không gõ trong Git Bash: Git Bash đổi dấu gạch trước khi lệnh nhận
+  được. Sang ổ khác hay distro WSL: lệnh chép, so số tệp và số byte, giữ bản gốc.
 
 ## 2. Trỏ lại các phiên cũ
 

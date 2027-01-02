@@ -1,11 +1,11 @@
 ---
 id: Skill_Harness_RepoMove
 name: harness-repo-move
-version: 4
+version: 5
 type: process
 checked: [Skill_Harness_Reshape, Skill_Harness_Reconcile, Skill_Harness_Adopt, Skill_Harness_SessionClose, Rule_Gate_44_RepoScope]
 description: Rename or move a whole repo folder together with everything bound to its path - Claude Code sessions, memory entries, session titles and the places that point at it - then prove nothing still points at the old path. Use whenever a repo folder is renamed, or moved to another drive or parent folder. Restructuring the inside of a repo is Skill_Harness_Reshape or Skill_Harness_Reconcile, not this. Vietnamese triggers - "đổi tên repo", "dời repo", "chuyển thư mục repo", "move repo", "rename repo".
-from: _Store/03_SKILLS/Skill_Harness_RepoMove @v4 #b968616b68c1
+from: _Store/03_SKILLS/Skill_Harness_RepoMove @v5 #fd2ee6e9d97d
 ---
 
 # harness-repo-move — renaming or moving a repo
@@ -35,6 +35,10 @@ from: _Store/03_SKILLS/Skill_Harness_RepoMove @v4 #b968616b68c1
 1. A dry run, writing nothing: `zemory project move "<old path>" "<new path>"`. Read the preview table: folder · Claude session
    folder · memory (sessions · documents · changelog) · registry.
 2. The table is right ⇒ the same command with `--apply`.
+- `--apply` stops the daemon, renames, re-points every link that leads to the folder and starts the daemon again: never stop it or
+  re-point a link by hand first. Programs of `data/` (sessions of the Chat page) make it refuse: close them.
+- A link whose target is gone is asked with `Get-Item <path> | Select-Object LinkType, Target`, never with `Test-Path`, which
+  answers False for it.
 - A WSL path (`\\wsl.localhost\<distro>\…`) is typed in PowerShell, not in Git Bash: Git Bash rewrites the backslashes before the
   command sees them (measured on the second machine 25/10). Another drive or a WSL distro: the move copies, checks files and bytes, keeps the source.
 
