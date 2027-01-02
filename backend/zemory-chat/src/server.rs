@@ -15,7 +15,7 @@ pub fn serve(door: TcpListener, key: String, t: Arc<Talk>) {
 }
 
 fn one(mut s: TcpStream, key: &str, t: &Talk) -> std::io::Result<()> {
-    s.set_read_timeout(Some(Duration::from_secs(10)))?;
+    s.set_read_timeout(Some(Duration::from_secs(60)))?; // the daemon may stand still between its call and the words of it, on a machine at its limit
     let (mut got, mut part) = (vec![], [0u8; 4096]);
     let head = loop {
         let n = s.read(&mut part)?;

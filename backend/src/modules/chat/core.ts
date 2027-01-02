@@ -45,7 +45,7 @@ async function start(ended: () => void): Promise<Link | null> {
   if (!exe) return null;
   const key = randomBytes(24).toString("hex"), child = spawn(exe, [], { detached: true, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
   const said = await new Promise<string>((done) => {
-    const late = setTimeout(() => done(""), 8000), end = (s: string): void => { clearTimeout(late); done(s); };
+    const late = setTimeout(() => done(""), 15_000), end = (s: string): void => { clearTimeout(late); done(s); };
     child.once("error", () => end("")).once("exit", () => end(""));
     child.stdout.once("data", (d) => end(String(d)));
     child.stdin.on("error", () => undefined).write(JSON.stringify({
@@ -86,6 +86,10 @@ function post(l: Link, path: string, body: Answer, ms: number): Promise<Answer |
   });
 }
 
+/** Is the program still there? A call that broke off does not tell: on a machine at its limit this process stands still between its call and the words of it, and the
+ *  other side lets go of the line. Taken for dead (02/01, twice in 20 minutes), a program was replaced in the middle of what its hands did. */
+const answers = async (l: Link): Promise<boolean> => { const a = await post(l, "/ping", {}, 5000); return a !== null && a !== "gone" && a.ok === true; };
+
 /** One question. null = nobody answers here. One that ended under the question is started again and asked once more, except where a second
  *  time would press keys twice; a line sent keeps its mark (`client`), so it is never typed twice. */
 export async function askChat(path: string, body: Answer = {}, ms = 8000): Promise<Answer | null> {
@@ -95,11 +99,14 @@ export async function askChat(path: string, body: Answer = {}, ms = 8000): Promi
     if (!l) return turn ? { ok: false, why: "gone" } : null;
     const a = await post(l, path, body, ms);
     if (a !== "gone") return a ?? { ok: false, why: "late" };
-    if (link === at) link = null; // several pages ask at once: only the first of them drops it, the others would end the new one
+    if (link === at && !(await answers(l)) && link === at) link = null; // several pages ask at once: only the first of them drops it, the others would end the new one
     if (!/^\/(events|send)$/.test(path)) break;
   }
   return { ok: false, why: "gone" };
 }
+
+/** The program to ask when it is not one started here (tests). */
+export function linkTo(l: Link | null): void { link = l && Promise.resolve(l); }
 
 /** What the running program knows of the live sessions now; [] when it does not run (it is not started for this). */
 export async function views(): Promise<Answer[]> {

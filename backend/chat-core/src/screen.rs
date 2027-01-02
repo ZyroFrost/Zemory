@@ -19,6 +19,9 @@ fn rule(row: &str) -> bool {
     n >= 20 && t.starts_with('─') && t.chars().filter(|c| *c == '─').count() * 2 >= n
 }
 
+/// One that starts in the first column: the host's own, never one drawn in what was typed or in a table.
+fn edge(row: &str) -> bool { row.starts_with('─') && rule(row) }
+
 /// "1m 5s" · "7s" · "2h 3m" as seconds.
 fn seconds(s: &str) -> Option<u64> {
     let mut sum = 0;
@@ -71,6 +74,28 @@ fn option(row: &str) -> Option<(usize, Option<bool>, String, usize)> {
 }
 
 const KEYS: [&str; 6] = ["esc to", "enter to", "to navigate", "tab to", "to select", "to confirm"];
+
+/// Do these rows end with the line of keys of a question or a table, "enter to confirm · esc to cancel"? A narrow screen breaks it in two; the line of a turn
+/// that says how it is stopped is none.
+fn keys_last(rows: &[String]) -> bool {
+    let Some(last) = rows.iter().rposition(|r| !r.trim().is_empty()).filter(|i| work(&rows[*i]).is_none()) else { return false };
+    let t = rows[last.saturating_sub(1)..=last].join(" ").to_lowercase();
+    t.contains('·') && KEYS.iter().any(|k| t.contains(k))
+}
+/// A table of Claude Code's own that our hand opens (tune.rs), by its heading; the rows are those that have the keys.
+fn table(rows: &[String]) -> Option<&'static str> {
+    let from = rows.iter().rposition(|r| edge(r)).map_or(0, |i| i + 1);
+    let name = match rows[from..].iter().map(|r| r.trim()).find(|r| !r.is_empty())? { "Select model" => "model", "Effort" => "effort", _ => return None };
+    keys_last(rows).then_some(name)
+}
+/// While a turn runs Claude Code draws a question or a table of its own over the box, and the box stands on under it, empty and deaf: what is typed falls into the table
+/// (2.1.358; at rest it takes the place of the box). `top` = the upper line of the box. The answer is where it starts: its keys are the last row over the box, and the
+/// cursor is not in the box.
+fn over(p: &Pane, top: usize) -> Option<usize> {
+    let end = p.rows[top + 1..].iter().position(|r| edge(r)).map_or(p.rows.len(), |i| top + 1 + i);
+    if (top as i16 + 1..end as i16).contains(&p.cur.1) || !keys_last(&p.rows[..top]) { return None; }
+    Some(p.rows[..top].iter().rposition(|r| edge(r)).map_or(0, |i| i + 1))
+}
 
 /// The question on the screen: its lines, and what can be picked, in the order the arrows walk. None = nothing there can be picked.
 fn ask(rows: &[String], width: usize) -> Option<Value> {
@@ -140,7 +165,7 @@ fn typed(p: &Pane, first: String, from: usize, end: usize) -> String {
 /// what stands over the lower one is the end of the text; in the full-screen look the box has ten rows (hidden). What tells it from a question or the talk:
 /// the cursor stands in it, every row is indented as the box does it, and right under the lower line comes the host's own, never a list of answers.
 fn headless(p: &Pane) -> Option<(usize, String, u64)> {
-    let end = p.rows.iter().rposition(|r| r.starts_with('─') && rule(r)).filter(|e| *e > 0 && (0..*e as i16).contains(&p.cur.1))?;
+    let end = p.rows.iter().rposition(|r| edge(r)).filter(|e| *e > 0 && (0..*e as i16).contains(&p.cur.1))?;
     let foot: Vec<&String> = p.rows[end + 1..].iter().filter(|r| !r.trim().is_empty()).collect();
     if foot.is_empty() || foot.len() > 4 || !p.rows[end + 1].starts_with("  ") || foot.iter().any(|r| r.contains('❯') || arrow(r).is_some()) { return None; }
     let whole = PROMPTS.contains(p.rows[0].chars().next().unwrap_or(' ')); // only the line itself is out of sight
@@ -156,7 +181,7 @@ fn hidden(rule: &str, way: char) -> u64 { rule.split_once(way).and_then(|(_, r)|
 /// the screen with a prompt mark right under the upper one, or with rows hidden above it. They start in the first column; a line drawn in what was typed
 /// stands two further in. A box taller than the screen has one line only (headless).
 fn draft(p: &Pane) -> Option<(usize, String, u64)> {
-    let rules: Vec<usize> = (0..p.rows.len()).filter(|i| p.rows[*i].starts_with('─') && rule(&p.rows[*i])).collect();
+    let rules: Vec<usize> = (0..p.rows.len()).filter(|i| edge(&p.rows[*i])).collect();
     for w in rules.windows(2).rev() {
         let (top, end) = (w[0], w[1]);
         let (over, more) = (hidden(&p.rows[top], '↑'), hidden(&p.rows[top], '↑') + hidden(&p.rows[end], '↓'));
@@ -181,18 +206,21 @@ fn mode(rows: &[String]) -> Option<String> {
     })
 }
 
-/// { busy, work, ask, box, draft, more, mode } and, for a screen that is neither at rest nor known, `raw`: its rows.
+/// { busy, work, ask, table, box, draft, more, mode } and, for a screen that is neither at rest nor known, `raw`: its rows. `box` = what is typed goes into it.
 pub fn read(p: &Pane) -> Value {
     let typed = draft(p);
     let under = typed.as_ref().and_then(|(top, ..)| mode(&p.rows[*top..]));
     let foot = p.rows.iter().rev().filter(|r| !r.trim().is_empty()).take(5).any(|r| r.contains("esc to interrupt"));
-    let above = typed.as_ref().map_or(p.rows.len(), |(top, ..)| *top);
+    let front = typed.as_ref().and_then(|(top, ..)| over(p, *top).map(|from| from..*top)); // what stands over the box and has the keys
+    let above = front.as_ref().map(|r| r.start).or(typed.as_ref().map(|(top, ..)| *top)).unwrap_or(p.rows.len());
     let line = p.rows[above.saturating_sub(24)..above].iter().rev().find_map(|r| work(r));
     let busy = foot || line.as_ref().is_some_and(|w| !w["secs"].is_null());
-    let ask = if typed.is_none() { ask(&p.rows, p.width) } else { None };
+    let rows = front.as_ref().map(|r| &p.rows[r.clone()]).or(typed.is_none().then_some(&p.rows[..]));
+    let typed = if front.is_some() { None } else { typed };
+    let ask = rows.and_then(|r| ask(r, p.width));
     let lost = typed.is_none() && ask.is_none() && !busy;
     json!({
-        "busy": busy, "work": if busy { line } else { None }, "ask": ask, "box": typed.is_some(), "more": typed.as_ref().map_or(0, |t| t.2), "draft": typed.map(|t| t.1).unwrap_or_default(),
+        "busy": busy, "work": if busy { line } else { None }, "ask": ask, "table": rows.and_then(table), "box": typed.is_some(), "more": typed.as_ref().map_or(0, |t| t.2), "draft": typed.map(|t| t.1).unwrap_or_default(),
         "mode": under, "raw": if lost { json!(p.rows) } else { Value::Null },
     })
 }
@@ -236,6 +264,48 @@ mod tests {
         assert_eq!(see(&asks, (0, 8))["ask"]["picks"].as_array().unwrap().len(), 2);
         assert_eq!(see(&["● words of an answer", "  and more of them", &line, foot], (3, 1))["box"], false);
         assert_eq!(see(&asks.map(|r| r.replace('❯', ">")).each_ref().map(|r| r.as_str()), (3, 1))["box"], false);
+    }
+    /// 02/01: a model was picked while the session worked. The table stood over the box, which was drawn on under it: every line typed after that fell into the table.
+    /// The screens are those of Claude Code 2.1.358.
+    #[test]
+    fn what_stands_over_the_box_has_the_keys_and_the_box_is_none_then() {
+        const MODEL: [&str; 11] = ["  Select model", "  Your pick is the default for new sessions. For other models, use --model.", "", "    1.  Default (recommended)  Opus 5.6 · For complex work and everyday tasks", "    3.  Fable 5.2              For your toughest challenges",
+            "  ❯ 4.  Sonnet 5.6             Most efficient for simpler tasks", "    ▸   More models", "", "  ◐ Medium effort (default) ←/→ to adjust", "", "  ↑/↓ to navigate · s to use this session only · enter to save · esc to cancel"];
+        const EFFORT: [&str; 8] = ["  Effort", "", "                    Faster                             Smarter", "                    ──────────▲───────────────────────────────      Ultracode  off", "                    low     medium     high     xhigh      max      tab to toggle", "",
+            "                                   The default effort for this model", "  ←/→ to adjust · s to use this session only · enter to save · esc to cancel"];
+        const SWITCH: [&str; 8] = ["  Switch model?", "  Your next response will be slower and use more tokens", "", "  This conversation is cached for the current model.", "", "  ❯ 1. Yes, switch to Sonnet 5.6", "    2. No, go back", "  enter to confirm · esc to cancel"];
+        const WORKS: [&str; 2] = ["● PowerShell(Start-Sleep -Seconds 40)", "✢ Leavening… (22s · ↓ 499 tokens)"];
+        const OVER: [&str; 2] = ["● done", "✻ Churned for 4m 53s · done 12:09 PM"];
+        let line = "─".repeat(100);
+        // `on` = the row of the front the cursor stands in; None = under all of it, as the table of the effort leaves it; the box itself when it is the front's length
+        let see = |before: &[&str], front: &[&str], on: Option<(i16, usize)>, boxed: bool| {
+            let mut rows: Vec<String> = before.iter().map(|r| r.to_string()).chain([line.clone()]).chain(front.iter().map(|r| r.to_string())).collect();
+            if boxed { rows.extend([String::new(), line.clone(), "❯".into(), line.clone(), "  ⏵⏵ bypass permissions on".into()]); }
+            let cur = on.map_or((0, rows.len() as i16), |(x, y)| (x, (before.len() + 1 + y) as i16));
+            read(&Pane { width: 120, rows, cur })
+        };
+        for boxed in [true, false] { // over the box while it works, in place of it at rest
+            let v = see(&WORKS, &MODEL, Some((2, 5)), boxed);
+            assert_eq!((&v["box"], &v["table"], &v["busy"], &v["draft"], v["ask"].is_null()), (&json!(false), &json!("model"), &json!(true), &json!(""), false), "box drawn: {boxed}");
+            let v = see(&WORKS, &EFFORT, None, boxed);
+            assert_eq!((&v["box"], &v["table"], &v["busy"], &v["ask"], &v["raw"]), (&json!(false), &json!("effort"), &json!(true), &Value::Null, &Value::Null), "box drawn: {boxed}");
+            let v = see(&WORKS, &SWITCH, Some((2, 5)), boxed);
+            assert_eq!((&v["box"], &v["table"], v["ask"]["picks"].as_array().unwrap().len(), &v["ask"]["lines"][0]), (&json!(false), &Value::Null, 2, &json!("Switch model?")), "box drawn: {boxed}");
+        }
+        assert_eq!(see(&WORKS, &MODEL, Some((2, 5)), true)["mode"], "bypass permissions");
+        // the turn ended under the open table, as the person found it; the row the arrow stood in was drawn over by the keys that fell into it
+        let found: Vec<&str> = MODEL.iter().map(|r| if r.starts_with("  ❯") { "  ❯❯❯❯❯❯❯❯❯❯ 5.5 √             For complex work and everyday tasks" } else { *r }).collect();
+        let v = see(&OVER, &found, Some((12, 5)), true);
+        assert_eq!((&v["box"], &v["table"], &v["busy"]), (&json!(false), &json!("model"), &json!(false)));
+        // a narrow screen breaks the line of keys
+        let narrow: Vec<&str> = MODEL[..10].iter().copied().chain(["  ↑/↓ to navigate · s to use this session only · enter to save · esc", "  to cancel"]).collect();
+        assert_eq!(see(&OVER, &narrow, Some((2, 5)), true)["table"], "model");
+        // an answer that quotes the table: the cursor stands in the box, and the box is one
+        let v = see(&OVER, &MODEL, Some((2, MODEL.len() + 2)), true);
+        assert_eq!((&v["box"], &v["table"], &v["ask"]), (&json!(true), &Value::Null, &Value::Null));
+        // a screen half drawn: the cursor is on its way, no line of keys stands over the box
+        assert_eq!(see(&OVER, &["● an answer"], Some((4, 0)), true)["box"], true);
+        assert_eq!(see(&OVER, &["✢ Doodling… (7s · ↓ 434 tokens · esc to interrupt)"], Some((4, 0)), true)["box"], true);
     }
     /// Every session opened by the machine drew `>`, no row was known as the chosen one, so no question and no table could be walked.
     #[test]

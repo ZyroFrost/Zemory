@@ -10,7 +10,7 @@ pub(crate) const ESC: (u16, u16) = (27, 27);
 const SPACE: (u16, u16) = (32, 32);
 const RUB_OUT: (u16, u16) = (85, 21); // ctrl+u: the line before the cursor; ctrl+y gives it back
 pub(crate) const ROOM_MB: u64 = 1024; // what a session may take: with less free, its line waits
-pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashMap<u32, bool>> } // tuning: a table of ours is open there, over a session at work or not
+pub struct Talk { pub home: PathBuf, pub claude: String, pub eye: Eye, pub hub: Hub, pub keep: Keep, pub typing: Mutex<HashSet<u32>>, pub tuning: Mutex<HashMap<u32, bool>>, pub theirs: Mutex<HashSet<u32>> } // tuning: a table of ours is open there, over a session at work or not; theirs: the person asked for one
 
 pub(crate) fn no(why: &str) -> Value { json!({ "ok": false, "why": why }) }
 /// Does the box hold this text and no word more? Of a long one only the end is seen (`more` = the rows above it).
@@ -28,8 +28,11 @@ fn ours(draft: &str, text: &str) -> bool {
 
 /// How often ctrl+u is pressed at this look. Never into an empty box: there it leaves its own sign on the screen, which no key takes away again (31/12).
 fn rubs(v: &Value) -> usize { if v["unread"] != 0 || (v["draft"] == "" && v["more"] == 0) { 0 } else if v["more"] != 0 { 4 } else { 1 } }
-/// Is this that sign alone, no word of anybody? It goes with the next letter, which ctrl+u then takes along.
-fn left_over(draft: &str) -> bool { !draft.is_empty() && draft.chars().all(|c| c == '❯') }
+/// Is this that sign alone, no word of anybody? It goes with the next letter, which ctrl+u then takes along. A session draws it too in its first seconds (02/01).
+pub(crate) fn left_over(draft: &str) -> bool { !draft.is_empty() && draft.chars().all(|c| c == '❯') }
+/// The words of a box without that sign and the letter that takes it away (clear): a program that ended between the two leaves both before its word.
+pub(crate) fn bare(draft: &str) -> &str { draft.trim_start_matches([SIGN_OFF, '❯', ' ']) }
+const SIGN_OFF: char = 'x';
 
 /// One process is typed into by one hand at a time.
 pub(crate) struct Hand<'a>(&'a Talk, u32);
@@ -47,24 +50,40 @@ impl Talk {
         }
     }
     pub(crate) fn key(&self, pid: u32, k: (u16, u16)) -> bool { self.eye.key(pid, k.0, k.1).is_ok() }
+    /// None = another hand is there.
+    pub(crate) fn free_hand(&self, pid: u32) -> Option<Hand<'_>> { self.typing.lock().unwrap_or_else(|e| e.into_inner()).insert(pid).then(|| Hand(self, pid)) }
     pub(crate) fn hand(&self, pid: u32) -> Option<Hand<'_>> {
         for _ in 0..200 {
-            if self.typing.lock().unwrap_or_else(|e| e.into_inner()).insert(pid) { return Some(Hand(self, pid)); }
+            if let Some(h) = self.free_hand(pid) { return Some(h); }
             sleep(Duration::from_millis(50));
         }
         None
     }
+    /// The person wrote `/model` or `/effort` on the page: that table is theirs, shown there as a question, and nobody closes it for them.
+    pub(crate) fn theirs(&self, pid: u32) -> bool { self.theirs.lock().unwrap_or_else(|e| e.into_inner()).contains(&pid) }
+    pub(crate) fn asked(&self, pid: u32, by_them: bool) {
+        let mut t = self.theirs.lock().unwrap_or_else(|e| e.into_inner());
+        if by_them { t.insert(pid); } else { t.remove(&pid); }
+    }
+    /// Before a new program takes the place of this one: what a hand has begun is carried to its end, `most` at the longest. One cut off in the middle leaves its table open.
+    pub fn finish_hands(&self, most: Duration) {
+        let end = Instant::now() + most;
+        while !self.typing.lock().unwrap_or_else(|e| e.into_inner()).is_empty() && Instant::now() < end { sleep(Duration::from_millis(30)); }
+        sleep(Duration::from_millis(100)); // the one who asked gets the answer
+    }
     /// Empties the box for as long as that changes it: each line takes two presses, its words and its break. Keys a session has not read yet would still
-    /// come into it, and those it just read may not be drawn: it is empty once it was so in two looks with none waiting.
+    /// come into it, and those it just read may not be drawn: it is empty once it was so in two looks with none waiting. The letter for the sign is owed
+    /// until it was seen: that of the first seconds goes by itself, and the box looked empty while our letter was still on its way (02/01: "x/model").
     pub(crate) fn clear(&self, pid: u32) -> bool {
-        let (mut last, mut still) = (Value::Null, 0);
+        let (mut last, mut still, mut owed) = (Value::Null, 0, false);
         while still < 80 {
             let v = self.eye.look(pid).unwrap_or_default();
             let now = json!([v["draft"], v["more"], v["unread"]]);
-            if v["box"] == true && now == json!(["", 0, 0]) && now == last { return true; }
+            owed &= !v["draft"].as_str().unwrap_or("").contains(SIGN_OFF);
+            if v["box"] == true && !owed && now == json!(["", 0, 0]) && now == last { return true; }
             still = if now == last { still + 1 } else { 0 };
             if left_over(v["draft"].as_str().unwrap_or("")) {
-                if v["box"] == true && v["unread"] == 0 && still % 8 == 0 { let _ = self.eye.text(pid, "x"); }
+                if v["box"] == true && v["unread"] == 0 && !owed && still >= 15 { owed = self.eye.text(pid, &SIGN_OFF.to_string()).is_ok(); }
             } else { for _ in 0..rubs(&v) { self.key(pid, RUB_OUT); } }
             last = now;
             sleep(Duration::from_millis(35));
@@ -76,13 +95,13 @@ impl Talk {
     /// Types one line and sends it. `seen` = the words of the box the page already took over. `typed` is told right before the keys go in.
     fn type_in(&self, l: &Live, text: &str, seen: &str, wait: u64, typed: impl Fn()) -> Result<(), Value> {
         let _hand = self.hand(l.pid).ok_or_else(|| no("busy"))?;
-        if !l.cli || self.eye.look(l.pid).is_err() { return Err(no("screen")); } // a window of VS Code, a terminal run as administrator
+        if !l.cli || self.free(l.pid).is_none() { return Err(no("screen")); } // a window of VS Code, a terminal run as administrator
         let odd = |v: &Value| v["raw"].is_array(); // a screen nobody knows that still stands: the person has to leave it first
         let v = self.until(l.pid, wait, |v| (v["box"] == true && v["unread"] == 0) || !v["ask"].is_null()).ok_or_else(|| no(if self.eye.look(l.pid).is_ok_and(|v| odd(&v)) { "asking" } else { "screen" }))?;
         if !v["ask"].is_null() { return Err(no("asking")); }
         let old = v["draft"].as_str().unwrap_or("");
         if !old.is_empty() || v["more"] != 0 {
-            if (letters(old) != letters(seen) || v["more"] != 0) && (old.is_empty() || !(ours(old, text) || left(&v))) { return Err(json!({ "ok": false, "why": "draft", "draft": old, "more": v["more"] })); }
+            if (letters(old) != letters(seen) || v["more"] != 0) && (old.is_empty() || !(ours(old, text) || ours(bare(old), text) || left(&v))) { return Err(json!({ "ok": false, "why": "draft", "draft": old, "more": v["more"] })); }
             if !self.clear(l.pid) { return Err(no("screen")); }
             // a line that had gone came back to the box with these words: the message that comes now is not its own
             for o in self.keep.missing().iter().filter(|o| o.session == l.session && o.state == "sent" && !letters(&o.text).is_empty() && holds(&v, &o.text)) { self.keep.mark(&o.client, "back"); }
@@ -98,6 +117,7 @@ impl Talk {
             self.clear(l.pid);
             return Err(no("lost"));
         }
+        self.asked(l.pid, left(&json!({ "draft": text.trim() })));
         for _ in 0..3 { // a list of files or commands under the box takes the first Enter for itself
             if self.eye.enter(l.pid).is_err_and(|e| e == ASKS) { return Err(no("asking")); } // what stands under the question is taken out at the next try
             if self.until(l.pid, 900, |v| v["draft"] == "").is_some() { return Ok(()); }
@@ -191,7 +211,7 @@ impl Talk {
     pub fn stop(&self, session: &str) -> Value {
         let Some(l) = self.find(session) else { return no("closed") };
         let Some(_hand) = self.hand(l.pid) else { return no("busy") };
-        if !self.eye.look(l.pid).is_ok_and(|v| v["busy"] == true) { return no("idle"); }
+        if self.free(l.pid).is_none_or(|v| v["busy"] != true) { return no("idle"); }
         self.key(l.pid, ESC);
         let ok = self.until(l.pid, 2000, |v| v["busy"] == false).is_some();
         self.hub.wake();
@@ -280,7 +300,7 @@ impl Talk {
         self.stop(session);
         {
             let Some(_hand) = self.hand(l.pid) else { return no("busy") };
-            if self.eye.look(l.pid).is_ok_and(|v| !v["ask"].is_null()) { self.key(l.pid, ESC); }
+            if self.free(l.pid).is_some_and(|v| !v["ask"].is_null()) { self.key(l.pid, ESC); }
             if self.until(l.pid, 2000, |v| v["ask"].is_null() && v["busy"] == false).is_none() { return no("busy"); }
             self.clear(l.pid);
             if self.until(l.pid, 1500, |v| v["draft"].as_str().is_none_or(str::is_empty)).is_none() { return no("draft"); }
@@ -313,5 +333,26 @@ mod tests {
         let v = |draft: &str, more: u64, unread: u64| json!({ "draft": draft, "more": more, "unread": unread });
         assert_eq!([rubs(&v("", 0, 0)), rubs(&v("a", 0, 0)), rubs(&v("", 3, 0)), rubs(&v("a", 0, 2))], [0, 1, 4, 0]);
         assert_eq!([left_over("❯"), left_over("❯❯"), left_over(""), left_over("❯ a")], [true, true, false, false]);
+        assert_eq!(["x/model", "❯x/model", "/model", "x", "hello x"].map(bare), ["/model", "/model", "/model", "", "hello x"]);
+    }
+    /// 02/01: the program was replaced in the middle of a pick of the model, and its table stood open in that session from then on.
+    #[test]
+    fn a_program_that_is_replaced_finishes_what_its_hands_began() {
+        let dir = std::env::temp_dir().join(format!("_scratch_zchat-hands-{}-{}", std::process::id(), now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let t = std::sync::Arc::new(Talk { home: dir.clone(), claude: String::new(), eye: Eye::default(), hub: Hub::new("t".into()), keep: Keep::open(&dir.join("chat.db")).unwrap(), typing: Default::default(), tuning: Default::default(), theirs: Default::default() });
+        let took = |most: u64| { let from = Instant::now(); t.finish_hands(Duration::from_millis(most)); from.elapsed().as_millis() };
+        assert!(took(4000) < 1000, "no hand is at work: it goes at once");
+        let works = t.clone();
+        let hand = std::thread::spawn(move || { let _hand = works.hand(7); sleep(Duration::from_millis(900)); });
+        while t.typing.lock().unwrap().is_empty() { sleep(Duration::from_millis(5)); }
+        let n = took(20_000);
+        assert!((700..15_000).contains(&n) && t.typing.lock().unwrap().is_empty(), "it waits for the hand, not for the whole time: {n} ms");
+        hand.join().unwrap();
+        let _stuck = t.hand(8);
+        assert!((400..3000).contains(&took(400)), "a hand that never ends does not keep it");
+        drop(_stuck);
+        drop(t);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

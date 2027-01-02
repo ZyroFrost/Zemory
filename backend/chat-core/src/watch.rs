@@ -2,7 +2,7 @@
 //! when only its name is listed, not at all when no page is open. A hidden session stays open until the person closes it: one that slept after
 //! 15 minutes read as "the app closed my repos" (29/12). It is put to sleep when the app has been gone for that long, or when a line of the
 //! person waits for memory.
-use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::{ROOM_MB, Talk}, tune::left, win};
+use crate::{keep::now_ms, land::Land, live::{Live, Register}, record::{self, Tail}, talk::{ROOM_MB, Talk, left_over}, tune::left, win};
 use serde_json::{Value, json};
 use std::{collections::{HashMap, HashSet}, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering::SeqCst}}, thread, time::{Duration, Instant}};
 
@@ -19,14 +19,18 @@ struct Seat { live: Live, next: Instant, screen: Value, odd: Option<Instant>, as
 fn view(l: &Live, s: &Value, own: bool, typing: bool, tuning: Option<bool>) -> Value {
     let asks = !s["ask"].is_null() || !s["raw"].is_null();
     let works = tuning.unwrap_or(s["busy"] == true || (s["box"].is_null() && l.status == "busy"));
+    let draft = s["draft"].as_str().filter(|d| !left_over(d)); // that sign is no word of anybody
     let (state, tuning) = (if asks && tuning.is_none() { "waiting" } else if works { "working" } else { "idle" }, tuning.is_some());
     json!({
         "session": l.session, "pid": l.pid, "repo": l.repo(), "cwd": l.cwd, "name": l.name, "state": state, "can": !s["box"].is_null(), "own": own, "shown": s["shown"], "since": l.since,
         "work": s["work"], "mode": s["mode"],
         "ask": if tuning { &Value::Null } else { &s["ask"] }, "raw": if tuning { &Value::Null } else { &s["raw"] }, // a table our own hand opened
-        "draft": if typing || s["more"].as_u64() > Some(0) || left(s) { &Value::Null } else { &s["draft"] }, // our own hand is or was in the box, or it shows a part of a long text alone
+        "draft": if typing || s["more"].as_u64() > Some(0) || left(s) { None } else { draft.or(s["draft"].is_string().then_some("")) }, // our own hand is or was in the box, or it shows a part of a long text alone
     })
 }
+
+/// The table of ours that stands open in a hidden session: nobody but a program of ours can have opened it there. In a terminal it is the person's.
+fn left_open(s: &Value, own: bool) -> bool { own && s["shown"] == false && s["table"].is_string() }
 
 /// Since when a hidden session rests, when that is long enough for it to sleep. With the daemon away (`gone`: since when, 0 = it is there) the
 /// time counts from there: a start again is away for seconds, and it took a session along that had been idle for 50 minutes (30/12).
@@ -82,8 +86,13 @@ pub fn run(t: Arc<Talk>, idle: Duration, alone: Arc<AtomicU64>) {
                 seat.hand = typing || hand();
             }
             seat.live = l.clone();
-            let tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).get(&l.pid).copied();
-            t.hub.view(&l.session, view(l, &seat.screen, ours, seat.hand || hand(), tuning));
+            let mut tuning = t.tuning.lock().unwrap_or_else(|e| e.into_inner()).get(&l.pid).copied();
+            let typing = seat.hand || hand();
+            if tuning.is_none() && left_open(&seat.screen, ours && !t.theirs(l.pid)) { // closed before anybody writes there, and not told as a question of the session
+                if !typing { let (t, pid) = (t.clone(), l.pid); thread::spawn(move || t.close_left(pid)); }
+                tuning = Some(seat.screen["busy"] == true || l.status == "busy" || t.hub.view_of(&l.session).is_some_and(|v| v["state"] == "working"));
+            }
+            t.hub.view(&l.session, view(l, &seat.screen, ours, typing, tuning));
             next = next.min(seat.next).min(now + if read { pace } else { Duration::from_secs(1) });
         }
         if page { t.hub.round(); }
@@ -122,7 +131,15 @@ mod tests {
         assert_eq!([told(&table, Some(true)), told(&table, Some(false)), told(&table, None)], [("working".into(), true), ("idle".into(), true), ("waiting".into(), false)]);
         assert_eq!([told(&json!({ "box": true, "busy": true }), None).0, told(&json!({ "box": true, "busy": false }), None).0], ["working", "idle"]);
         let draft = |d: &str| view(&l, &json!({ "box": true, "busy": true, "draft": d }), true, false, None)["draft"].clone();
-        assert_eq!([draft("/effort"), draft("look at it")], [Value::Null, json!("look at it")], "a word our hand left is not the person's");
+        assert_eq!([draft("/effort"), draft("look at it"), draft("❯"), draft("")], [Value::Null, json!("look at it"), json!(""), json!("")], "a word our hand left is not the person's, nor is the sign of an empty box");
+        assert_eq!(view(&l, &json!({ "box": null }), true, false, None)["draft"], Value::Null, "a screen that cannot be read has no words");
+    }
+    /// A program that ended in the middle of a pick leaves its table: it is ours to close in a session we opened hidden, and nowhere else.
+    #[test]
+    fn a_table_left_open_is_closed_where_nobody_but_us_can_have_opened_it() {
+        let s = |table: Value, shown: bool| json!({ "table": table, "shown": shown, "box": false });
+        assert_eq!([left_open(&s(json!("model"), false), true), left_open(&s(json!("effort"), false), true)], [true; 2]);
+        assert_eq!([left_open(&s(json!("model"), true), true), left_open(&s(json!("model"), false), false), left_open(&s(Value::Null, false), true), left_open(&Value::Null, true)], [false; 4]);
     }
     #[test]
     fn a_start_again_of_the_app_puts_no_session_to_sleep() {

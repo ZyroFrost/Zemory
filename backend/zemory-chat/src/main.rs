@@ -7,22 +7,29 @@
 mod server;
 use chat_core::{eye::{self, Eye}, hub::Hub, keep::{Keep, now_ms}, screen::hash_of, talk::Talk, watch, win};
 use serde_json::{Value, json};
-use std::{net::TcpListener, path::{Path, PathBuf}, process::exit, sync::{Arc, atomic::{AtomicU64, Ordering::SeqCst}}, thread, time::Duration};
+use std::{net::TcpListener, path::{Path, PathBuf}, process::exit, sync::{Arc, OnceLock, atomic::{AtomicU64, Ordering::SeqCst}}, thread, time::Duration};
+
+static TALK: OnceLock<Arc<Talk>> = OnceLock::new();
+/// A new program is here: this one lets go of the port with its process, once its hands are done.
+fn leave() -> ! {
+    if let Some(t) = TALK.get() { t.finish_hands(Duration::from_secs(6)); }
+    exit(0)
+}
 
 fn open(q: &Value) -> Result<(TcpListener, Arc<Talk>), String> {
     let word = |k: &str| q[k].as_str().map(str::to_string).ok_or(format!("no {k}"));
     let db = word("db")?;
-    win::take_over(&format!("zemory-chat-{:x}", hash_of(db.to_lowercase())), || exit(0)); // one per store
+    win::take_over(&format!("zemory-chat-{:x}", hash_of(db.to_lowercase())), || leave()); // one per store
     let port = q["port"].as_u64().unwrap_or(0) as u16;
     let mut door = TcpListener::bind(("127.0.0.1", port));
-    for _ in 0..20 { // the one before may need a moment to let go of the port
+    for _ in 0..75 { // the one before finishes what its hands began, then lets go of the port
         if door.is_ok() { break; }
         thread::sleep(Duration::from_millis(100));
         door = TcpListener::bind(("127.0.0.1", port));
     }
     let keep = Keep::open(Path::new(&db))?;
     let boot = format!("{:x}-{:x}", now_ms(), std::process::id());
-    Ok((door.map_err(|e| format!("port {port}: {e}"))?, Arc::new(Talk { home: PathBuf::from(word("home")?), claude: word("claude")?, eye: Eye::default(), hub: Hub::new(boot), keep, typing: Default::default(), tuning: Default::default() })))
+    Ok((door.map_err(|e| format!("port {port}: {e}"))?, Arc::new(Talk { home: PathBuf::from(word("home")?), claude: word("claude")?, eye: Eye::default(), hub: Hub::new(boot), keep, typing: Default::default(), tuning: Default::default(), theirs: Default::default() })))
 }
 
 fn main() {
@@ -31,6 +38,7 @@ fn main() {
     let _ = std::io::stdin().read_line(&mut line);
     let q: Value = serde_json::from_str(&line).unwrap_or(Value::Null);
     let (door, t) = match open(&q) { Ok(x) => x, Err(e) => { println!("{}", json!({ "ok": false, "error": e })); exit(1) } };
+    let _ = TALK.set(t.clone());
     println!("{}", json!({ "ok": true, "port": door.local_addr().map_or(0, |a| a.port()), "pid": std::process::id(), "boot": t.hub.boot }));
     let idle = Duration::from_millis(q["idleMs"].as_u64().unwrap_or(15 * 60_000));
     let (a, b, c) = (t.clone(), t.clone(), t.clone());

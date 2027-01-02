@@ -2,8 +2,9 @@
 //! session only: Enter in those tables (and `/model <name>` too) would make the choice the default of the whole machine. Nothing is pressed
 //! blind: every step is seen on the screen before the next one, and a table that is not as known is left with Esc.
 //! The tables of `/model` and `/effort` open over a running turn too, which goes on behind them (measured 02/01): its next call is made with the new
-//! model, its next line with the new effort. A question of the session that comes up meanwhile waits until the table is gone.
-use crate::{eye::ASKS, live::Live, screen::arrow, talk::{ENTER, ESC, Talk, no}};
+//! model, its next line with the new effort. The box may stand on under them, with no ear (screen.rs `over`). A question of the session that comes up meanwhile
+//! waits until the table is gone.
+use crate::{eye::ASKS, live::{Live, Register}, screen::arrow, talk::{ENTER, ESC, Talk, bare, left_over, no}};
 use serde_json::{Value, json};
 use std::{thread::sleep, time::{Duration, Instant}};
 
@@ -82,8 +83,12 @@ fn at_work(version: &str) -> bool {
     let n: Vec<u32> = version.split('.').map_while(|x| x.parse().ok()).collect();
     n.len() == 3 && n[..] >= AT_WORK[..]
 }
-/// Is what stands in the box a word of ours, left there when a question came up before its Enter? It is no word of the person, and goes at the next try.
-pub(crate) fn left(v: &Value) -> bool { v["draft"] == MODEL || v["draft"] == EFFORT }
+/// Is what stands in the box a word of ours, left there when a question came up before its Enter or the program ended? It is no word of the person, and goes at the next
+/// try. The letter that takes a sign away is ours too where nobody types at the console.
+pub(crate) fn left(v: &Value) -> bool {
+    let draft = v["draft"].as_str().unwrap_or("");
+    [MODEL, EFFORT].contains(&bare(draft)) || (v["shown"] == false && draft == "x")
+}
 
 /// While it lives, the page is not shown the tables our own hand opened.
 struct Quiet<'a>(&'a Talk, u32);
@@ -95,7 +100,21 @@ impl Talk {
         let rows = v["rows"].as_array().map(|r| r.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
         (v, rows)
     }
-    /// The table on the screen once it is as wanted. It stands in place of the box: one seen beside the box is history.
+    /// What a session shows with no table of ours in the way. One that stands open in a hidden session with no hand in it was left there by a program that ended in the
+    /// middle, and whatever is typed falls into it (02/01: one line of the person, five times). It is left with the one key that sets nothing; one in a terminal is theirs,
+    /// and so is one they asked for on the page.
+    pub(crate) fn free(&self, pid: u32) -> Option<Value> {
+        let v = self.eye.look(pid).ok()?;
+        let Some(t) = v["table"].as_str().filter(|_| v["shown"] == false && !self.theirs(pid) && self.keep.own().iter().any(|(p, _)| *p == pid)) else { return Some(v) };
+        let _ = self.eye.shut(pid, t);
+        self.until(pid, DRAWN, |v| v["table"].is_null() && (v["box"] == true || !v["ask"].is_null()))
+    }
+    /// The round of the watch found a table left open. It is closed by a hand like any other: where two press Esc at once, the second one ends the turn under the table.
+    pub(crate) fn close_left(&self, pid: u32) {
+        if let Some(_hand) = self.free_hand(pid) { self.free(pid); }
+        self.hub.wake();
+    }
+    /// The table on the screen once it is as wanted, and the keys go to it: one seen over a box that has them is history.
     fn table(&self, pid: u32, ms: u64, read: Read, want: impl Fn(&[Row]) -> bool) -> Option<Vec<Row>> {
         let end = Instant::now() + Duration::from_millis(ms);
         loop {
@@ -119,13 +138,15 @@ impl Talk {
         let (what, to) = (q["what"].as_str().unwrap_or(""), q["to"].as_str().unwrap_or(""));
         let Some(l) = self.find(q["session"].as_str().unwrap_or("")) else { return no("closed") };
         let Some(_hand) = self.hand(l.pid) else { return no("busy") };
-        let Ok(v) = self.eye.look(l.pid) else { return no("screen") };
+        let Some(v) = self.free(l.pid) else { return no("screen") };
         if !v["ask"].is_null() || !v["raw"].is_null() { return no("asking"); }
-        let works = v["busy"] == true;
+        // the line of the turn is not always on the screen: what the register says counts too, for a key too many would end that turn
+        let works = v["busy"] == true || Register::now(&self.home, l.pid).is_some_and(|n| n.status == "busy" || n.status == "waiting");
         if works && (what == "mode" || !at_work(&l.version)) { return no("working"); }
         if v["box"] != true { return no("screen"); }
-        if v["draft"] != "" && !(left(&v) && self.clear(l.pid)) { return no("draft"); }
+        if v["draft"] != "" && !((left(&v) || left_over(v["draft"].as_str().unwrap_or(""))) && self.clear(l.pid)) { return no("draft"); }
         if !self.same(&l) { return no("closed"); }
+        self.asked(l.pid, false);
         self.tuning.lock().unwrap_or_else(|e| e.into_inner()).insert(l.pid, works);
         let _quiet = Quiet(self, l.pid);
         let set = || match what {
@@ -260,6 +281,7 @@ mod tests {
         let (level, model) = (screen("Set effort level to medium (this session only): balanced"), screen("Set model to Sonnet 5.6 for this session only"));
         assert_eq!([set_other(&level, "medium", true), set_other(&level, "high", true), set_other(&model, "Sonnet 5.6", true), set_other(&model, "Sonnet 5", true)], [false, true, false, true]);
         assert!(!set_other(&screen(""), "Sonnet 5.6", true), "nothing said: what was set before is no news");
-        assert_eq!(["/model", "/effort", "/models", "", "see /effort"].map(|d| left(&json!({ "draft": d }))), [true, true, false, false, false]);
+        assert_eq!(["/model", "/effort", "/models", "", "see /effort", "x/model", "❯x/effort", "x"].map(|d| left(&json!({ "draft": d }))), [true, true, false, false, false, true, true, false]);
+        assert_eq!([left(&json!({ "draft": "x", "shown": false })), left(&json!({ "draft": "x", "shown": true }))], [true, false], "a letter at a terminal is the person's");
     }
 }
