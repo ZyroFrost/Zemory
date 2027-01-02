@@ -5,9 +5,11 @@ var zCompanyMap = (function () {
   var got = null, sent = '', failed = false, ORDER = ['waiting', 'stuck', 'working', 'background', 'idle'];
   function low(s) { return String(s || '').toLowerCase(); }
 
-  /** Tells the rooms of this machine when they changed, and reads those of all. `people` = { id: name }. */
-  function load(teams, people) {
+  /** Tells the rooms of this machine when they changed, and reads those of all. `people` = { id: name }. `unseen` = the company is not on
+   *  screen: only a change is told, so that the other machines draw this one right before anybody opened its company here. */
+  function load(teams, people, unseen) {
     var body = JSON.stringify({ teams: teams, people: people }), news = body !== sent && !navigator.webdriver; // a browser of a test settles nothing
+    if (unseen && !news) return null;
     return fetch('/chat/company', news ? { method: 'POST', body: body } : {}).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok) throw new Error('no plan');
       got = d; if (news) sent = body;

@@ -106,7 +106,7 @@ var zRooms = (function () {
   }
   function teams() { return zCompanyPlan.teams(Z.agentTree.tree, people().map(function (p) { return p.id; }), STEWARD); }
   /** The rooms of the company, told and read; nothing is told before the tree is here. */
-  function places() { return zRoomView.co() && looked ? zCompanyMap.load(teams(), people().reduce(function (o, p) { o[p.id] = nameOf(p.id); return o; }, {})) : null; }
+  function places() { return looked ? zCompanyMap.load(teams(), people().reduce(function (o, p) { o[p.id] = nameOf(p.id); return o; }, {}), !zRoomView.co()) : null; }
 
   /** The talks that are on screen; none where the company is alone. */
   function seen() { return zRoomView.reading() ? zWall.shown() : []; }
