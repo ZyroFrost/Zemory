@@ -6,7 +6,7 @@ const USAGE = [
   "zemory keeper [--log] | sweep | run <repo folder> | --off | --on",
   "  (no flag)   what the keeper did last in each repo",
   "  sweep       one look now, the one the app takes every 10 minutes: repairs by script, opens the agent for one repo at most; a repo a session is at work in waits until it is quiet",
-  "  run         the agent's run in one repo (the look starts it); measures before and after",
+  "  run         the agent's run in one repo (the look starts it); measures before and after, and ends as soon as a session starts work there",
   "  --off/--on  the keeper of this machine   --log  the last 20 lines of what it did",
 ];
 
@@ -19,7 +19,7 @@ function list(): void {
   for (const r of rows.sort((a, b) => b.at - a.at)) console.log(r.line);
 }
 
-export function cmdKeeper(args: string[]): void {
+export async function cmdKeeper(args: string[]): Promise<void> {
   const [verb, root] = args;
   if (!args.length) list();
   else if (args.length === 1 && (verb === "--off" || verb === "--on")) {
@@ -29,7 +29,7 @@ export function cmdKeeper(args: string[]): void {
     console.log(existsSync(keeperLog()) ? readFileSync(keeperLog(), "utf8").trimEnd().split("\n").slice(-20).join("\n") : "zemory keeper: nothing done yet");
   } else if (args.length === 1 && verb === "sweep") console.log(keeperSweep().join("\n") || "zemory keeper: nothing to do now");
   else if (args.length === 2 && verb === "run" && existsSync(root)) {
-    const n = keeperRun(root);
+    const n = await keeperRun(root);
     console.log(`zemory keeper: ${n.name} ${n.before} → ${n.left} mark(s), ${n.end}`);
   } else {
     for (const l of USAGE) console.log(l);

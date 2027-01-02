@@ -36,7 +36,7 @@ try {
   } else if (cmd === "rest") {
     (await import("./commands/rest.js")).cmdRest(args);
   } else if (cmd === "keeper") {
-    (await import("./commands/keeper.js")).cmdKeeper(args);
+    await (await import("./commands/keeper.js")).cmdKeeper(args);
   } else if (cmd === "account") {
     await (await import("./commands/account.js")).cmdAccount(args);
   } else if (cmd === "msg") {

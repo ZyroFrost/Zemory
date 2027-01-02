@@ -8,13 +8,13 @@
  *      keeper itself changed (howOf).
  * It hands nothing over and asks nobody: no session, no repo and no person gets a letter about a mark (02/01: marks went by letter to whoever was at
  * work in the repo, an order nobody had given). A repo a session is at work in is measured and left alone; the first look once it is quiet takes it.
+ * A session that starts work there while the agent runs ends the run (keeper-watch.ts): its marks wait for the quiet, and it counts as no try.
  * The app runs this agent itself, like the reviewer of the laws: no node hands it down (Rule_Gate_105_HandoffDown), so nobody approves each
  * run. What bounds it: the tools named below (a file is moved or let go of by git, never deleted; no commit, no push), the repo's own guard, one
  * run at a time. No cap in dollars (a run cut half-way leaves a repo half repaired) and none on the runs of a day: with one, the keeper stood
  * still for the rest of the day while marks were waiting.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { appVersion } from "../core/config.js";
@@ -35,6 +35,7 @@ import { writeJsonAtomic } from "../util/fs-atomic.js";
 import { atWork } from "./at-work.js";
 import { gapOf, marksOf, type Mark } from "./keeper-marks.js";
 import { scriptOnly, settle } from "./keeper-script.js";
+import { otherAtWork, runUntil, type Ran } from "./keeper-watch.js";
 import { RETRY_MS } from "./repo-autoupdate.js";
 import { judgeBeat } from "./run-watch.js";
 
@@ -51,7 +52,7 @@ const MAX_LINES = 60;
 /** What the keeper did last in a repo. `tries` counts the runs on this very gap, `how` is the keeper that ran (howOf), `said` what its agent said of the
  *  marks it left. */
 export interface KeeperNote {
-  name: string; gap: string; at: number; label?: string; before: number; left?: number; costUsd?: number; end?: "clean" | "left" | "failed"; why?: string;
+  name: string; gap: string; at: number; label?: string; before: number; left?: number; costUsd?: number; end?: "clean" | "left" | "failed" | "gave way"; why?: string;
   tries?: number; how?: string; said?: string;
 }
 /** `scripted`: the gap the scripts last ran for, and the zemory they were of · `looked`: when each repo was last measured. */
@@ -94,7 +95,7 @@ export function verdict(l: Look, now: number): { act: "leave" | "open"; why: str
   const leave = (why: string): { act: "leave"; why: string } => ({ act: "leave", why });
   if (!l.gap) return leave("no mark");
   if (l.at) return leave("a session is at work here: left alone until it is quiet"); // a `claude -p` too, the keeper's own run among them
-  if (l.note?.gap === l.gap && l.note.how === l.how && now - l.note.at < waitOf(l.note.tries)) return leave(`tried already: ${l.note.why ?? l.note.end ?? "running"}`);
+  if (l.note?.gap === l.gap && l.note.how === l.how && l.note.end !== "gave way" && now - l.note.at < waitOf(l.note.tries)) return leave(`tried already: ${l.note.why ?? l.note.end ?? "running"}`);
   if (l.freeMb < DEFAULT_NEED_MB) return leave(`${l.freeMb} MB of RAM free`);
   return { act: "open", why: "marks left after the scripts" };
 }
@@ -236,30 +237,30 @@ export function closeRun(session: string): void {
   try { if ((JSON.parse(readFileSync(runFile(), "utf8")) as { session?: string }).session === session) writeJsonAtomic(runFile(), {}); } catch { /* none was open */ }
 }
 
-type Ran = { stdout: string; status: number | null };
-function runAgent(root: string, prompt: string): Ran {
+async function runAgent(root: string, prompt: string): Promise<Ran> {
   const t = listTemplates().find((x) => x.name === KEEPER);
   if (!t) return { stdout: `no template ${KEEPER} on HS`, status: 1 };
   const session = openRun(root);
-  const r = spawnSync(cliProgram("claude") || "claude", ["-p", "--session-id", session, "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
-    "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], { cwd: root, input: prompt, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ZEMORY_AGENT_LEAF: "1", ZEMORY_KEEPER: "1" } });
+  const r = await runUntil(cliProgram("claude") || "claude", ["-p", "--session-id", session, "--output-format", "json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", t.model, "--name", keeperTitle(basename(root)),
+    "--append-system-prompt", t.body, "--allowedTools", TOOLS.join(",")], () => otherAtWork(root, session), { cwd: root, input: prompt, env: { ...process.env, ZEMORY_AGENT_LEAF: "1", ZEMORY_KEEPER: "1" } });
   closeRun(session);
-  return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };
+  return r;
 }
 
 /** `zemory keeper run <root>`: the agent's run itself, under the heartbeat wrapper; measures before and after. */
-export function keeperRun(root: string, run: (root: string, prompt: string) => Ran = runAgent): KeeperNote {
+export async function keeperRun(root: string, run: (root: string, prompt: string) => Ran | Promise<Ran> = runAgent): Promise<KeeperNote> {
   const mine = (): Mark[] => marksOf(root).filter((m) => !scriptOnly(m));
   const key = keyOf(root), name = basename(root), before = mine();
   const base: KeeperNote = readKeeper().notes[key] ?? { name, gap: gapOf(before), at: Date.now(), before: before.length, how: howOf() };
-  const r = run(root, keeperPrompt(name, before, { before: base.said }));
+  const r = await run(root, keeperPrompt(name, before, { before: base.said }));
   const out = parseOutcome(r.stdout, r.status), after = mine(), gap = gapOf(after);
   const said = out.result.split(/^\W*measured\b/im)[0].trim().slice(-1500);
-  const why = out.error ?? (hasMeasurements(out.result) ? "left by the agent with its reasons" : "the agent stopped early");
+  const gaveWay = r.gaveWay !== undefined, tried = gap === base.gap ? base.tries ?? 1 : 1;
+  const why = gaveWay ? `gave way to ${r.gaveWay}` : out.error ?? (hasMeasurements(out.result) ? "left by the agent with its reasons" : "the agent stopped early");
   const note: KeeperNote = {
     name: base.name, at: base.at, ...(base.label ? { label: base.label } : {}), before: before.length, left: after.length, gap, how: base.how,
-    tries: gap === base.gap ? base.tries ?? 1 : 1, end: !after.length ? "clean" : out.status === "failed" ? "failed" : "left",
-    ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}), ...(after.length ? { why, said } : {}),
+    tries: gaveWay ? tried - 1 : tried, end: !after.length ? "clean" : gaveWay ? "gave way" : out.status === "failed" ? "failed" : "left",
+    ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}), ...(after.length ? { why, said: gaveWay ? base.said : said } : {}),
   };
   storeRow(root, name);
   changeKeeper((s) => { s.notes[key] = note; if (s.running === key) s.running = undefined; });
