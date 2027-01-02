@@ -144,5 +144,5 @@ xmhuffman==0.3.0
 xpress8==0.1.0
 xpress9==0.3.8
 yarl==1.25.1
-yt-dlp==2026.11.23
+yt-dlp==2026.12.12
 yt-dlp-ejs==0.8.0
