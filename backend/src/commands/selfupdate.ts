@@ -21,6 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appVersion } from "../core/config.js";
 import { cmpSemver } from "../util/semver.js";
+import { daemonPid } from "../platform/daemon-hold.js";
 import { npmInvocation } from "../platform/npm.js";
 import { uiPort } from "../ui.js";
 import { refreshRemoteVersion } from "../update/remote-version.js";
@@ -31,18 +32,6 @@ import { createInterface } from "node:readline/promises";
 /** Repo root of the tool itself (dist/commands/… → up two levels). */
 function toolRoot(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-}
-
-/** The pid of the running daemon of this install (its /ping answer), or 0 when none answers. */
-async function daemonPid(): Promise<number> {
-  try {
-    // 3 s: a daemon busy starting up answers late (measured 04/12 with 600 ms: no answer, so no relaunch was asked for)
-    const r = await fetch(`http://127.0.0.1:${uiPort()}/ping`, { signal: AbortSignal.timeout(3000) });
-    const b = (await r.json()) as { app?: string; pid?: number };
-    return b?.app === "zemory" && b.pid ? b.pid : 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** One question per clashing file on a terminal; Enter = keep yours (the answer that loses nothing). */
@@ -162,7 +151,7 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
   if (aside) console.log(`  · local versions of ${sideline.length} file(s) copied to ${aside}`);
   // The updater stops the daemon itself (--kill 1), right before it needs dist/, and brings it back on every way out. Its
   // heartbeat gets the exit mark first (--beat): no hook or window starts the old build mid-update (platform/daemon-revive.ts).
-  const pid = await daemonPid();
+  const pid = await daemonPid(uiPort());
   const inv = npmInvocation([]);
   const r = spawnSync(updaterRuntime(root), [
     helper,

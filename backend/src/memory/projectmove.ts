@@ -18,14 +18,20 @@
 // Moved by other means (the old path left as a link to the new one) with Claude Code already open in the new folder: the
 // folder step is skipped, the old session folder is merged into the new one, and every other step runs as usual.
 
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
-import { basename, dirname, join, posix, resolve, win32 } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { encodeProjectDir } from "./adapters/claudemem.js";
-import { currentMemoryDb, currentMemoryDir, openMemory } from "./db.js";
+import { currentMemoryDb, currentMemoryDir, LOCATION_POINTER, openMemory } from "./db.js";
+import { copyFolderVerified, mergeClashes, mergeInto, tally } from "./movefiles.js";
+import { linksInto, linkTarget, repoint, repointLocation, type RepoLink } from "./movelinks.js";
+import { hostForm, hostRoot, linksTo, low, safeList, swapPrefix, under, WIN_ABS, wslLinuxPath } from "./movepaths.js";
+import { renameClaudeProjectKey } from "./movekeys.js";
 import { renameProject } from "../projects.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { Q } from "./store/queries.js";
+
+export { copyFolderVerified, hostForm, renameClaudeProjectKey, wslLinuxPath };
 
 export interface MoveStep {
   what: string;
@@ -42,6 +48,8 @@ export interface MoveReport {
   /** why the move cannot run; non-empty ⇒ nothing was written */
   blockers: string[];
   steps: MoveStep[];
+  /** links Windows refused to change: they still lead to the old place, somebody has to re-point them */
+  brokenLinks: RepoLink[];
 }
 
 export interface MoveOptions {
@@ -53,99 +61,12 @@ export interface MoveOptions {
   /** Claude Code's settings file with the "projects" map (default ~/.claude.json) */
   claudeJson?: string;
   pathsStateFile?: string;
-}
-
-const safeList = (d: string): string[] => {
-  try {
-    return readdirSync(d);
-  } catch {
-    return [];
-  }
-};
-const low = (p: string): string => p.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
-const under = (p: string | null, root: string): boolean => !!p && (low(p) === low(root) || low(p).startsWith(low(root) + "\\"));
-const swapPrefix = (p: string, from: string, to: string): string => to + p.replace(/\//g, "\\").slice(from.replace(/\\+$/, "").length);
-
-const WIN_ABS = /^([A-Za-z]:[\\/]|\\\\|\/\/)/;
-/**
- * A path the way the HOST writes it - the form the store keys rows by. A Windows path (drive or UNC) is normalised as a
- * Windows path wherever zemory runs (in the Docker container node parses POSIX, and `resolve("D:\\x")` there glued the
- * cwd in front); a POSIX absolute path stays POSIX (a session recorded inside WSL); a relative path is taken from here.
- */
-export function hostForm(p: string): string {
-  if (WIN_ABS.test(p)) return win32.normalize(p.replace(/\//g, "\\")).replace(/(?<!^\\)\\+$/, "").replace(/^([A-Za-z]:)$/, "$1\\");
-  if (p.startsWith("/")) return posix.normalize(p).replace(/(.)\/+$/, "$1");
-  return toHostPath(resolve(p)).replace(/[\\/]+$/, "");
-}
-/** `\\wsl.localhost\<distro>\home\u\repo` (or `\\wsl$\…`) ⇒ `/home/u/repo`: the cwd a session run INSIDE the distro recorded. */
-export function wslLinuxPath(p: string): string | null {
-  const m = /^\\\\wsl(?:\.localhost|\$)\\[^\\]+(\\.*)?$/i.exec(p);
-  return m ? (m[1] ?? "\\").replace(/\\/g, "/") : null;
-}
-/** The root a host path sits on: a drive, a UNC share (`\\server\share`), or `/`. */
-const hostRoot = (p: string): string => (WIN_ABS.test(p) ? win32.parse(p).root : "/").replace(/\\+$/, "").toLowerCase();
-/** Files and bytes under a folder: the measure a copy is verified by. */
-function tally(dir: string): { files: number; bytes: number } {
-  const out = { files: 0, bytes: 0 };
-  const walk = (d: string): void => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      const p = join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.isFile()) {
-        out.files++;
-        out.bytes += statSync(p).size;
-      }
-    }
-  };
-  walk(dir);
-  return out;
-}
-
-/** Copy a folder to a place that does not exist yet, then measure both: same files and same bytes, or not ok. */
-export function copyFolderVerified(src: string, dst: string): { ok: boolean; source: { files: number; bytes: number }; copy: { files: number; bytes: number } } {
-  cpSync(src, dst, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true });
-  const source = tally(src);
-  const copy = tally(dst);
-  return { ok: source.files === copy.files && source.bytes === copy.bytes, source, copy };
-}
-
-/**
- * The source is a link (junction / symlink) resolving to the target: the folder was already moved by other means and the old
- * path left pointing at the new one (08/11: the zemory repo robocopied D → H by a scheduled task, D:\…\zemory a junction).
- */
-function linksTo(src: string, dst: string): boolean {
-  try {
-    return lstatSync(src).isSymbolicLink() && low(realpathSync.native(src)) === low(realpathSync.native(dst));
-  } catch {
-    return false;
-  }
-}
-
-/** Relative paths that are a FILE (or a file vs folder) on both sides: a merge of `src` into `dst` would overwrite them. */
-function mergeClashes(src: string, dst: string, rel = ""): string[] {
-  const out: string[] = [];
-  for (const e of readdirSync(src, { withFileTypes: true })) {
-    const d = join(dst, e.name);
-    if (!existsSync(d)) continue;
-    if (e.isDirectory() && statSync(d).isDirectory()) out.push(...mergeClashes(join(src, e.name), d, join(rel, e.name)));
-    else out.push(join(rel, e.name));
-  }
-  return out;
-}
-
-/** Move every entry of `src` into `dst` (a folder on both sides is merged the same way); returns the entries moved. */
-function mergeInto(src: string, dst: string): number {
-  let n = 0;
-  for (const e of readdirSync(src, { withFileTypes: true })) {
-    const s = join(src, e.name);
-    const d = join(dst, e.name);
-    if (existsSync(d)) n += mergeInto(s, d); // a folder on both sides: mergeClashes ruled out a file
-    else {
-      renameSync(s, d);
-      n++;
-    }
-  }
-  return n;
+  /** the folders looked through for links to the moved folder (default: movelinks.ts linkPlaces) */
+  linkPlaces?: string[];
+  /** the pointer that says where Global Memory is (default LOCATION_POINTER) */
+  locationFile?: string;
+  /** stop after the folder, its links and the pointer: the rest runs from the new place (commands/project.ts) */
+  folderOnly?: boolean;
 }
 
 export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}): MoveReport {
@@ -159,8 +80,7 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
   const host = opts.host ?? hostname();
   const claudeHome = opts.claudeHome ?? join(homedir(), ".claude");
   const claudeJson = opts.claudeJson ?? join(homedir(), ".claude.json");
-  const statePath = opts.pathsStateFile ?? join(currentMemoryDir(), "paths-state.json");
-  const report: MoveReport = { from, to, applied: false, blockers: [], steps: [] };
+  const report: MoveReport = { from, to, applied: false, blockers: [], steps: [], brokenLinks: [] };
 
   // ── preconditions ────────────────────────────────────────────────────────────────────────────────────────────────
   // the same path in other letters (01/01: `zemory` on one machine, `Zemory` on the other): to Windows one folder, renamed where it stands; done = the disk spells it so
@@ -171,6 +91,10 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
   if (under(to, from) && !recase) report.blockers.push("target is inside the source");
   if (!fromThere && !toThere) report.blockers.push(`neither ${from} nor ${to} exists`);
   if (fromThere && toThere) report.blockers.push(`target already exists: ${to}`);
+  const real = fromThere ? linkTarget(fromLocal) : null; // renaming a link moves nothing
+  if (real !== null) report.blockers.push(`${from} is a link; the folder is ${real}: move that one, its links follow`);
+  const dead = toThere ? null : linkTarget(toLocal);
+  if (dead !== null) report.blockers.push(`the target is a link that leads nowhere: ${to} → ${dead} (Test-Path answers False for it); remove that link, then run again`);
   // Another drive (or a WSL distro): a rename cannot cross it, so the folder is copied and the copy verified; the source
   // stays where it is for the owner to delete once checked (nothing is deleted here, constitution art. 3).
   const copy = hostRoot(from) !== hostRoot(to);
@@ -208,6 +132,12 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
       report.steps[report.steps.length - 1].note += ` · ${c.source.files} files, ${c.source.bytes} B · delete ${from} by hand once checked`;
     } else renameSync(fromLocal, toLocal);
   }
+  // ── 1b. what leads to the folder, at once (movelinks.ts); the pointer before the store is opened ────────────────────
+  const links = linksInto(from, opts.linkPlaces).filter((l) => swapPrefix(l.target, from, to) !== l.target);
+  report.steps.push({ what: "links that lead to the folder", n: links.length, note: links.map((l) => l.link).join(" · ") || undefined });
+  if (apply) report.brokenLinks = links.filter((l) => !repoint(l, swapPrefix(l.target, from, to)));
+  report.steps.push({ what: "location.json (where Global Memory is)", n: repointLocation(opts.locationFile ?? LOCATION_POINTER, from, to, apply) });
+  if (opts.folderOnly) return finish(report, apply);
 
   // ── 2. Claude Code's session folder ──────────────────────────────────────────────────────────────────────────────
   // merge: the files still to move (a second run finds only the emptied folders, so 0)
@@ -309,6 +239,7 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
   const reg = renameProject(from, to, apply);
   report.steps.push({ what: "registry (projects.json)", n: reg ? 1 : 0, note: reg ? undefined : "not in the registry" });
   let stateN = 0;
+  const statePath = opts.pathsStateFile ?? join(currentMemoryDir(), "paths-state.json"); // asked only now: it may have moved along
   try {
     const raw = readFileSync(statePath, "utf8");
     const j = JSON.parse(raw) as { projects?: Record<string, unknown> };
@@ -329,45 +260,11 @@ export function projectMove(fromIn: string, toIn: string, opts: MoveOptions = {}
   // ── 5. Claude Code's per-folder settings (trust, allowed tools) ──────────────────────────────────────────────────
   report.steps.push({ what: "~/.claude.json projects", n: renameClaudeProjectKey(claudeJson, from, to, apply) });
 
+  return finish(report, apply);
+}
+
+function finish(report: MoveReport, apply: boolean): MoveReport {
   report.applied = apply;
   for (const s of report.steps) s.done = apply && s.n > 0;
   return report;
-}
-
-/**
- * Rename the "projects" key of a Claude Code settings file (~/.claude.json, or a claude-swap copy of it) from one folder
- * to another, keeping the spelling style of the key (Claude Code writes "d:/a/b"). Returns how many keys matched.
- */
-export function renameClaudeProjectKey(file: string, from: string, to: string, apply: boolean): number {
-  let raw: string;
-  try {
-    raw = readFileSync(file, "utf8");
-  } catch {
-    return 0;
-  }
-  let j: { projects?: Record<string, unknown> };
-  try {
-    j = JSON.parse(raw);
-  } catch {
-    return 0;
-  }
-  if (!j.projects) return 0;
-  let n = 0;
-  const next: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(j.projects)) {
-    if (low(k) === low(from)) {
-      const slash = k.includes("/") && !k.includes("\\");
-      const drive = k.slice(0, 1);
-      let nk = to.replace(/\\/g, slash ? "/" : "\\");
-      if (/^[a-z]:/i.test(nk) && /^[a-z]$/i.test(drive)) nk = drive + nk.slice(1); // keep the drive letter's case
-      if (nk !== k) n++;
-      next[nk] = v;
-    } else next[k] = v;
-  }
-  if (n && apply) {
-    j.projects = next;
-    const indent = /\n( +)"/.exec(raw)?.[1].length ?? 2;
-    writeFileSync(file, JSON.stringify(j, null, indent) + (raw.endsWith("\n") ? "\n" : ""));
-  }
-  return n;
 }
