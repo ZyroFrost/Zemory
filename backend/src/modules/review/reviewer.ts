@@ -4,6 +4,7 @@
  */
 import { spawn } from "node:child_process";
 import { flatOf } from "../../docs/relayed-word.js";
+import { cliProgram } from "../../platform/cli-program.js";
 import { typedIn } from "./dossier.js";
 
 export interface Answer { answer: "yes" | "no"; quote: string; why: string }
@@ -76,7 +77,7 @@ export async function reviewTwice(dossierText: string, opts: Opts, read = review
 export function review(dossierText: string, opts: Opts): Promise<Review> {
   const t0 = Date.now();
   return new Promise((done) => {
-    const child = spawn("claude", reviewArgs(opts.model, opts.system, opts.tools), { cwd: opts.cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], timeout: opts.timeoutMs ?? 600_000 });
+    const child = spawn(cliProgram("claude") || "claude", reviewArgs(opts.model, opts.system, opts.tools), { cwd: opts.cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], timeout: opts.timeoutMs ?? 600_000 });
     let out = "", err = "";
     child.stdout.setEncoding("utf8").on("data", (d: string) => { out += d; });
     child.stderr.setEncoding("utf8").on("data", (d: string) => { err += d; });

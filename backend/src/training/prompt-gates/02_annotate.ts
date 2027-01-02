@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { cliProgram } from "../../platform/cli-program.js";
 import { trainingDir, type PulledMessage } from "./01_pull.js";
 import { doorsOf, latestPull, type Door } from "./02_label.js";
 
@@ -169,7 +170,7 @@ function runAnnotator(labelDir: string, c: string, doors: string[], model: strin
   const args = ["-p", "--model", model, "--no-session-persistence", "--setting-sources", "project",
     "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Glob", "Bash(node:*)"];
   const run = (shell: boolean): Promise<string> => new Promise((resolve, reject) => {
-    const p = spawn("claude", args, { cwd: work, shell, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    const p = spawn(shell ? "claude" : cliProgram("claude") || "claude", args, { cwd: work, shell, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     p.on("error", reject);
     p.stdin.end(annotatorPrompt(c, doors.length));
     let said = "";
@@ -177,7 +178,7 @@ function runAnnotator(labelDir: string, c: string, doors: string[], model: strin
     p.stderr.on("data", (b) => (said += b));
     p.on("close", () => resolve(said.trim().split(/\r?\n/).pop() ?? ""));
   });
-  // claude.exe starts without a shell; an npm install has only claude.cmd, which needs one (its args hold no spaces)
+  // the program starts without a shell, also the one behind npm's claude.cmd; a claude that is a script of Node needs one (its args hold no spaces)
   return run(false).catch(() => run(true)).then((line) => {
     const out = join(work, `out-${c}.jsonl`);
     if (existsSync(out)) copyFileSync(out, join(labelDir, `out-${c}.jsonl`));

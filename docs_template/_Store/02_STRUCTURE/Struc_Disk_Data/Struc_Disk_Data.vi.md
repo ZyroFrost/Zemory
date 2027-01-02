@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Struc_Disk_Data
@@ -139,8 +139,9 @@ trong đó); có hai nơi, `_ConfigVault\` và `_Models\`.
 
 ## Gốc cây — theo từng máy
 
-Các slot ở trên giống nhau trên mọi máy; chỉ gốc thay đổi. Gốc là một trong ba: gốc một ổ (`D:\`) · một thư mục trên ổ
-(`E:\Data\`) · một thư mục OneDrive (`%OneDrive%\`), khi chủ máy để mọi thứ trong OneDrive cho mọi file đều được đồng bộ.
+Các slot ở trên giống nhau trên mọi máy; chỉ gốc thay đổi, và các máy đã ghép của một chủ thì dùng chung cả gốc (§Nhiều máy của một
+chủ). Gốc là một trong ba: gốc một ổ (`D:\`) · một thư mục trên ổ (`E:\Data\`) · một thư mục OneDrive (`%OneDrive%\`), khi chủ máy
+để mọi thứ trong OneDrive cho mọi file đều được đồng bộ.
 
 1. Khai gốc một lần trên mỗi máy: `zemory conform --layout --set-root <gốc>` (khoá `treeRoot` trong `config.json` cạnh Global Memory
    của máy đó). Sau đó `zemory conform --layout` không ghi gốc sẽ kiểm gốc đã khai; máy không khai gì thì vẫn ghi gốc trên dòng lệnh.
@@ -155,6 +156,32 @@ Các slot ở trên giống nhau trên mọi máy; chỉ gốc thay đổi. Gố
    `Videos\`), thư mục ứng dụng và tệp đính kèm, `Personal Vault.lnk` — phép kiểm để yên. `Documents\` là slot của cây và theo
    Documents_152, kể cả khi OneDrive dời nó lên đó.
 5. Bản cài Docker đọc gốc qua mount gốc dữ liệu: `HOST_DATA_ROOT` trỏ đúng thư mục của `treeRoot`.
+
+## Nhiều máy của một chủ — một thứ, một đường dẫn
+
+Các máy một người làm việc trên đó và ghép với nhau trong zemory được chứa chương trình khác nhau và repo khác nhau. Thứ gì hai máy
+cùng có thì nằm ở cùng một đường dẫn trên cả hai: cùng chữ ổ, cùng thư mục, cùng tên viết giống từng chữ, kể cả chữ hoa và chữ
+thường. Nhờ vậy một phiên, một script, một shortcut hay một mục ghi nhớ làm trên máy này vẫn đúng nghĩa trên máy kia.
+
+1. Luật này phủ mọi thứ trong cây và mọi thứ gõ lệnh là chạy: từng repo · từng thư mục chương trình · chương trình của các agent
+   (Claude Code, Codex) · Node và các gói cài toàn cục · Git · Python · bản cài zemory · Global Memory · các thư mục trong
+   `_ConfigVault\`. Chỉ tên tài khoản Windows được khác nhau (`%USERPROFILE%`).
+2. Đường dẫn là đường cây đi tới thứ đó. Một repo cần tốc độ của SSD thì nằm thật ở ổ đó và có điểm nối tại đường dẫn của nó trong
+   cây (§Một cây logic): vẫn cùng một đường dẫn, không tính là khác.
+3. Một thứ mà có hai đường dẫn ⇒ máy nào sai chuẩn thì dời: bản của nó nằm ở ổ hệ thống, nằm ngoài slot, hoặc viết khác tên của
+   chính repo. Cả hai đều đúng chuẩn ⇒ chủ máy nói máy nào dời.
+4. Khác phiên bản của một runtime không phải khác chỗ: `Python\3.12.10\` và `Python\3.13.1\` cùng nằm trong một slot
+   (`Software_149_Program`).
+5. Thứ chỉ một máy có thì không tính là khác.
+
+Dựng một máy mới, theo thứ tự này:
+1. Trên máy đang có, `zemory conform --layout --places` in mọi thứ kèm đường dẫn. Thứ nào ở đó sai chuẩn thì dời trước, để máy mới
+   không chép lại một chỗ sai.
+2. Trên máy mới, cài Node, Git, chương trình của các agent và zemory đúng các đường dẫn đã in ra, rồi khai cùng một gốc
+   (`zemory conform --layout --set-root <gốc>`).
+3. Ghép hai máy trong zemory.
+4. Clone hoặc cài phần còn lại khi cần tới, mỗi thứ đúng đường dẫn đã in ra.
+5. Chỉ dùng máy mới để làm việc khi `zemory conform --layout` không còn nêu chỗ nào khác với máy kia.
 
 ## Một cây logic, nhiều nơi lưu — gợi ý, không bắt buộc
 
@@ -211,10 +238,11 @@ cây; thư mục đám mây hoặc là gốc cây (§Gốc cây) hoặc không t
 
 `C:\` chứa hệ điều hành và chỉ những gì phần mềm ép đặt ở đó: `C:\Program Files\WSL` · `C:\Program Files\Docker` (thư mục phần mềm
 trong `Software\` vẫn giữ `Setup\` và `Data\`) · `%USERPROFILE%\.wslconfig` · thư mục nhà của công cụ (`.claude` · `.codex` ·
-`.docker` · `.ssh` · `.cache` · `.lmstudio` · `%APPDATA%\Code`) · `%USERPROFILE%\.zemory\location.json`. `HOME` giữ mặc định của hệ
-điều hành; không bao giờ trỏ vào một thư mục của ổ dữ liệu. Thư mục nhà của công cụ phình to thì dời bằng thiết lập của chính công
-cụ hoặc bằng junction; khoá và thiết lập vào `_ConfigVault\<công cụ>\` (ConfigVault_151, có cả các bước gỡ một `HOME` đang trỏ vào
-ổ dữ liệu).
+`.docker` · `.ssh` · `.cache` · `.lmstudio` · `%APPDATA%\Code`) · `%USERPROFILE%\.zemory\location.json`. Chương trình dòng lệnh cho
+chọn chỗ cài (Node, Git, uv, Claude Code cài qua npm) thì không bị ép ở đó: nó nằm trong thư mục của nó ở `Software\`
+(`Software_149_Program`). `HOME` giữ mặc định của hệ điều hành; không bao giờ trỏ vào một thư mục của ổ dữ liệu. Thư mục nhà của
+công cụ phình to thì dời bằng thiết lập của chính công cụ hoặc bằng junction; khoá và thiết lập vào `_ConfigVault\<công cụ>\`
+(ConfigVault_151, có cả các bước gỡ một `HOME` đang trỏ vào ổ dữ liệu).
 
 ## Dựng hoặc sửa một cấu trúc — quy trình
 
@@ -255,13 +283,20 @@ Game_164 (`unknown-value`) · thứ nằm trong thư mục phần mềm mà ngo�
 có thư mục `Study\` tương ứng mà cũng không có `_README.md` (`study-unmatched`). Lệnh đi tiếp vào `Workspace\` và từng tổ chức. Chuỗi câu hỏi của luật 1 và năm luật của cây
 chia nhiều nơi lưu do chủ máy tự soát ở chỗ chưa có phép kiểm.
 
+Khi không ghi gốc, lệnh này còn so máy này với các máy đã ghép (§Nhiều máy của một chủ) và báo đỏ: một thứ cả hai cùng có mà ở hai
+đường dẫn (`place-differs`) hoặc cùng đường dẫn nhưng viết khác chữ hoa, chữ thường (`case-differs`), và chương trình dòng lệnh nằm
+ở ổ hệ thống (`on-system-drive`). `--places` in mọi thứ kèm đường dẫn của nó trên từng máy. Danh sách của một máy đi sang máy kia
+cùng tài liệu của chính zemory. Bản cài Docker không đo phần này: chương trình của máy thật nằm ngoài tầm nhìn của nó.
+
 Cùng các slot đó còn được chấm ở ba lúc nữa, để một thứ sai chuẩn được báo ngay, ở mọi cấp và trong mọi repo, chứ không chỉ khi có
 người chạy tay:
 - **Lúc ghi:** cửa bố cục của guard chặn một lệnh ghi nằm dưới gốc cây đã khai mà không slot nào nhận (cấp ổ · `Game\` và
   `Documents\` · nhóm của `Software\` · `Workspace\` · các loại của `Personal\` · thư mục vai trò của một tổ chức). Không cờ nào mở
   được (`Rule_Gate_44_RepoScope` mục 9).
-- **Mỗi 6 giờ:** việc quét repo của daemon chạy phép kiểm này trên gốc đã khai, cạnh `zemory conform` của từng repo.
-- **Mỗi lần mở phiên, ở mọi repo:** phiên được báo những gì lượt quét cuối tìm thấy trên ổ và trong chính repo đó.
+- **Mỗi 6 giờ:** việc quét repo của daemon chạy phép kiểm này trên gốc đã khai, cạnh `zemory conform` của từng repo, và so máy này
+  với các máy đã ghép.
+- **Mỗi lần mở phiên, ở mọi repo:** phiên được báo những gì lượt quét cuối tìm thấy trên ổ và trong chính repo đó, và thứ nào đang
+  nằm ở đường dẫn khác trên một máy đã ghép.
 
 Cả ba cần máy đã khai gốc (`zemory conform --layout --set-root <gốc> [<gốc> …]`); chưa khai thì cả ba tắt, và ổ chưa khai gốc
 thì không được chấm.

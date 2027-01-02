@@ -3,10 +3,12 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { harnessHome } from "../core/harness-home.js";
 import { neverRan } from "./turn-checks.js";
 import type { Call } from "./turn-evidence.js";
 
-const HOOK_AT = "docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/hook_number.cjs";
+/** From the folder that holds the repo's harness, `docs` or the one its marker names. */
+const HOOK_AT = "agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/hook_number.cjs";
 
 interface NumberHook {
   deployOf: (cmd: string, shell: string, dir: string) => object | null;
@@ -16,9 +18,10 @@ interface NumberHook {
 
 /** null = no deploy ran this turn, its repo holds no number, or the reply names one · else the block reason. */
 export function deployUnnamed(calls: Call[], reply: string, root: string): string | null {
-  const at = join(root, HOOK_AT);
   const ran = calls.filter((c) => /^(?:Bash|PowerShell)$/.test(c.name) && /deploy/i.test(String(c.input.command ?? "")) && !neverRan(c));
-  if (!root || !ran.length || /\b\d+\.\d+\.\d+\b/.test(reply) || !existsSync(at)) return null;
+  if (!root || !ran.length || /\b\d+\.\d+\.\d+\b/.test(reply)) return null;
+  const at = join(root, harnessHome(root), HOOK_AT);
+  if (!existsSync(at)) return null;
   const hook = createRequire(import.meta.url)(at) as NumberHook;
   for (const c of ran) {
     const deploy = hook.deployOf(String(c.input.command), c.name, root), repo = deploy ? hook.repoOf(deploy) : "", last = repo ? hook.lastNumber(repo) : null;

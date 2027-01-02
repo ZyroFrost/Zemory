@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import type { Talk } from "../../docs/person-word.js";
 import { flatOf } from "../../docs/relayed-word.js";
+import { cliProgram } from "../../platform/cli-program.js";
 import { shorten } from "./dossier.js";
 import { appendReview, codeOf, getReview, type LawReview } from "./ledger.js";
 import { REVIEWER_MODEL } from "./mould.js";
@@ -80,7 +81,7 @@ export function heardFrom(stdout: string): Heard {
 }
 
 export const hear: Reader = (exchange) => new Promise((done, fail) => {
-  const child = spawn("claude", ["-p", "--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "dontAsk", "--tools", "", "--model", REVIEWER_MODEL,
+  const child = spawn(cliProgram("claude") || "claude", ["-p", "--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "dontAsk", "--tools", "", "--model", REVIEWER_MODEL,
     "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA), "--system-prompt", HEARER], { cwd: tmpdir(), windowsHide: true, stdio: ["pipe", "pipe", "pipe"], timeout: 180_000 });
   let out = "", err = "";
   child.stdout.setEncoding("utf8").on("data", (d: string) => { out += d; });

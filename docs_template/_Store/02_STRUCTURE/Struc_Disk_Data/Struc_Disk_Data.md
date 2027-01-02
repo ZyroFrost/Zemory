@@ -1,7 +1,7 @@
 ---
 id: Struc_Disk_Data
 name: disk-data
-version: 18
+version: 19
 scope: disk
 ---
 # Struc_Disk_Data
@@ -145,8 +145,9 @@ never works inside it); there are two, `_ConfigVault\` and `_Models\`.
 
 ## The tree root — per machine
 
-The slots above are the same on every machine; only the root changes. The root is one of three: a drive root (`D:\`) · a folder
-on a drive (`E:\Data\`) · a OneDrive folder (`%OneDrive%\`), when the owner keeps everything in OneDrive so every file is synced.
+The slots above are the same on every machine; only the root changes, and the paired machines of one owner share the root too
+(§Several machines of one owner). The root is one of three: a drive root (`D:\`) · a folder on a drive (`E:\Data\`) · a OneDrive
+folder (`%OneDrive%\`), when the owner keeps everything in OneDrive so every file is synced.
 
 1. Declare the root once on each machine: `zemory conform --layout --set-root <root>` (the key `treeRoot` in the `config.json` beside that
    machine's Global Memory). `zemory conform --layout` with no root then checks it; a machine that declares nothing keeps giving the
@@ -162,6 +163,32 @@ on a drive (`E:\Data\`) · a OneDrive folder (`%OneDrive%\`), when the owner kee
    `Videos\`), its app and attachment folders, `Personal Vault.lnk` — are left alone by the check. `Documents\` is a slot of the tree and
    follows Documents_152, also when OneDrive moved it there.
 5. In the Docker install the root is read through the data-root mount: `HOST_DATA_ROOT` names the same folder as `treeRoot`.
+
+## Several machines of one owner — one thing, one path
+
+The machines one person works on and pairs in zemory may hold different programs and different repos. What two of them both hold
+stands at the same path on both: the same drive letter, the same folders, the same names in the same letters, upper and lower case
+included. A session, a script, a shortcut or a memory entry made on one machine then means the same thing on the other.
+
+1. It covers everything the tree holds and everything a command line starts: each repo · each program folder · the agents' own
+   programs (Claude Code, Codex) · Node and its global packages · Git · Python · the zemory install · Global Memory · the folders
+   of `_ConfigVault\`. Only the name of the Windows profile may differ (`%USERPROFILE%`).
+2. The path is the one by which the tree reaches the thing. A repo that needs the speed of an SSD is real on that drive and has a
+   link point at its path in the tree (§One logical tree): the same path, no difference.
+3. Two paths for one thing ⇒ the machine that is off the standard moves: its copy is on the system drive, outside its slot, or
+   spelled another way than the repo's own name. Both on the standard ⇒ the owner says which one moves.
+4. Another version of a runtime is not another place: `Python\3.12.10\` and `Python\3.13.1\` stand in the same slot
+   (`Software_149_Program`).
+5. A thing only one machine has is no difference.
+
+Setting up a new machine, in this order:
+1. On the machine that exists, `zemory conform --layout --places` prints every thing with its path. What is off the standard there
+   moves first, so the new machine never copies a wrong place.
+2. On the new one, install Node, Git, the agents' programs and zemory at the listed paths, then declare the same root
+   (`zemory conform --layout --set-root <root>`).
+3. Pair the two in zemory.
+4. Clone or install the rest as it is needed, each at its listed path.
+5. `zemory conform --layout` names no difference from the other machine before the new one is used for work.
 
 ## One logical tree, many storage places — suggested, not required
 
@@ -220,10 +247,11 @@ either the tree root (§The tree root) or not part of it.
 
 `C:\` holds the operating system and only what a program forces there: `C:\Program Files\WSL` · `C:\Program Files\Docker` (the
 program folder in `Software\` still keeps `Setup\` and `Data\`) · `%USERPROFILE%\.wslconfig` · tool homes (`.claude` · `.codex` ·
-`.docker` · `.ssh` · `.cache` · `.lmstudio` · `%APPDATA%\Code`) · `%USERPROFILE%\.zemory\location.json`. `HOME` stays the
-operating system's default; it is never pointed at a folder of the data drive. A tool home that grows large is moved by the tool's
-own setting or by a junction; keys and settings go to `_ConfigVault\<tool>\` (ConfigVault_151, which also has the steps for undoing
-a `HOME` set to the data drive).
+`.docker` · `.ssh` · `.cache` · `.lmstudio` · `%APPDATA%\Code`) · `%USERPROFILE%\.zemory\location.json`. A command-line program
+whose place can be chosen (Node, Git, uv, Claude Code through npm) is not forced there: it stands in its folder of `Software\`
+(`Software_149_Program`). `HOME` stays the operating system's default; it is never pointed at a folder of the data drive. A tool
+home that grows large is moved by the tool's own setting or by a junction; keys and settings go to `_ConfigVault\<tool>\`
+(ConfigVault_151, which also has the steps for undoing a `HOME` set to the data drive).
 
 ## Building or changing a structure — the procedure
 
@@ -266,13 +294,20 @@ in `Game\` outside Game_164 (`unknown-value`) · an item in a program folder out
 project with no matching `Study\` folder (`study-unmatched`). It goes on into `Workspace\` and each organisation. Law 1's question
 chain and the five laws of a split tree are judged by the owner where no check exists.
 
+Given no root, the same command also holds this machine against the paired ones (§Several machines of one owner) and reds: a thing
+both have at two paths (`place-differs`) or at one path in other letters (`case-differs`), and a command-line program on the system
+drive (`on-system-drive`). `--places` prints every thing with its path on each machine. The list of a machine travels to the other
+one with zemory's own docs. A Docker install measures none of this: the programs of the host are out of its sight.
+
 The same slots are judged at three more moments, so an item off the standard is reported at once, at every level and in every
 repo, not only when someone runs the check by hand:
 - **At write time:** the guard's layout door blocks a write under the declared tree root that no slot takes (the drive · `Game\`
   and `Documents\` · the group of `Software\` · `Workspace\` · the kinds of `Personal\` · an organisation's role folders). No flag
   opens it (`Rule_Gate_44_RepoScope` Do 9).
-- **Every 6 hours:** the daemon's repo sweep runs this check on the declared root beside each repo's `zemory conform`.
-- **At every session start, in every repo:** the session is told what the last sweep found on the disk and in its own repo.
+- **Every 6 hours:** the daemon's repo sweep runs this check on the declared root beside each repo's `zemory conform`, and holds
+  this machine against the paired ones.
+- **At every session start, in every repo:** the session is told what the last sweep found on the disk and in its own repo, and
+  which things stand at another path on a paired machine.
 
 All three need the root declared on the machine (`zemory conform --layout --set-root <root> [<root> …]`); without it they stay
 off, and a drive whose root is not declared is not judged.
