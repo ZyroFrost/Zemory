@@ -63,9 +63,10 @@ function keep(host: string, now: Part): void {
   if (!was || JSON.stringify(was) !== JSON.stringify(now)) putSetting(SCOPE, low(host), now);
 }
 
-/** The machines in the order they are drawn, the same on each of them: the main one first, then by name. With none declared here, what another declares counts. */
-export function inOrder(hosts: string[], parts: Map<string, Part>, mine: string): string[] {
-  const main = low(mine || [...parts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, p]) => p.main).find(Boolean) || "");
+/** The machines in the order they are drawn, the same on each of them: the main one first, then by name. With none declared here, what another declares counts;
+ *  while nobody names one and a machine has told nothing yet, `me` stands first: it may be the main one, and the page shows its own company. */
+export function inOrder(hosts: string[], parts: Map<string, Part>, mine: string, me = ""): string[] {
+  const named = mine || [...parts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, p]) => p.main).find(Boolean), main = low(named || (hosts.every((h) => parts.has(low(h))) ? "" : me));
   return [...hosts].sort((a, b) => Number(low(b) === main) - Number(low(a) === main) || (low(a) < low(b) ? -1 : 1));
 }
 
@@ -90,6 +91,7 @@ async function read(host: string): Promise<Work[] | null> {
   if (d?.ok !== true) return null; // a build of before this
   const p = part(d.part);
   if (p.rooms.length) keep(host, p);
+  else if (p.main) keep(host, { ...(kept().get(low(host)) ?? p), main: p.main }); // its page told no rooms yet, but it knows the main machine
   return rows(d.work).map((w) => ({ repo: text(w.repo), state: text(w.state) }));
 }
 
@@ -110,6 +112,6 @@ export async function company(req: IncomingMessage, q: URLSearchParams): Promise
   const others = clusterMachines().filter((m) => !m.self).map((m) => m.host), work = new Map(others.map((h) => [h, look(h)])), parts = kept();
   return {
     ok: true, host: me,
-    machines: inOrder([me, ...others], parts, getMainMachine()).map((h) => ({ host: h, rooms: parts.get(low(h))?.rooms ?? [], people: parts.get(low(h))?.people ?? {}, work: work.get(h) ?? null })),
+    machines: inOrder([me, ...others], parts, getMainMachine(), me).map((h) => ({ host: h, rooms: parts.get(low(h))?.rooms ?? [], people: parts.get(low(h))?.people ?? {}, work: work.get(h) ?? null })),
   };
 }

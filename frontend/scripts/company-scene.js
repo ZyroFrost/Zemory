@@ -32,6 +32,7 @@ var zCompanyScene = (function () {
   // The browser's graphics process ends when a Remote Desktop session opens or closes, or its driver starts again. The first time the picture
   // comes back by itself (three.js draws on). Ended again soon after, the browser gives this page nothing for some minutes and never comes back
   // to a canvas it refused: a white sheet stayed there for the evening (01/01). So a new canvas asks in its place, as long as somebody looks.
+  var soft = false; // no graphics card in use (Remote Desktop, a virtual machine): the processor draws, about 0.2 s of it for one picture (measured 03/01)
   var sheet = null, gone = false, asked = 0, AGAIN = 5000; // what is drawn on · the browser took it away · when it was asked for last · ms between two times
   /** Draw on a new canvas in the place of this one. False when the browser gives nothing to draw with; the old one stays then, for a canvas
    *  that was refused or lost is painted white. */
@@ -44,6 +45,8 @@ var zCompanyScene = (function () {
     canvas.addEventListener('webglcontextlost', function () { turn(true); });
     canvas.addEventListener('webglcontextrestored', function () { turn(false); });
     was.replaceWith(canvas); ren = r; sheet = canvas; turn(false);
+    var gl = r.getContext(), card = gl.getExtension('WEBGL_debug_renderer_info');
+    soft = !!card && /swiftshader|basic render|llvmpipe|software/i.test(gl.getParameter(card.UNMASKED_RENDERER_WEBGL));
     return true;
   }
   /** The picture is gone: true when there is one again. The browser gets a moment to bring it back itself, then a new canvas is tried. */
@@ -250,5 +253,6 @@ var zCompanyScene = (function () {
 
   return { back: back, forget: forget, load: load, start: start, look: look, lay: lay, size: size, aim: aim, clear: clear, at: at, scale: scale, draw: draw,
     /** The camera is under way, or was turned a moment ago: the picture is wanted at once, not at the next beat. */
+    soft: function () { return soft; },
     busy: function () { return !!goal || slid !== slide || performance.now() - stir < 700; } };
 })();

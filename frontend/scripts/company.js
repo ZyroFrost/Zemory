@@ -184,7 +184,9 @@ var zCompany = (function () {
     if (!shown || !cv.offsetParent || cover() >= W) return; // left, or under the thread: the loop ends here; show() and feed() start it again
     running = requestAnimationFrame(frame);
     // drawn as often as something is seen to move: a walk, else typing and questions, else hardly ever; less when the window is not in use
-    var gap = view.busy() || life.moving() || todo.length ? 30 : life.men.some(function (m) { return asks(m) || m.st === 'working' || m.id === picked; }) ? (document.hasFocus() ? 110 : 300) : 500;
+    // and far less where the processor draws it: there every picture is taken from the other programs
+    var walk = life.moving() || todo.length, seen = !walk && life.men.some(function (m) { return asks(m) || m.st === 'working' || m.id === picked; });
+    var gap = view.busy() ? 30 : view.soft() ? (walk ? 200 : seen ? 800 : 2000) : walk ? 30 : seen ? (document.hasFocus() ? 110 : 300) : 500;
     if (ts - last < gap) return;
     var dt = Math.min(.5, (ts - last) / 1000); last = ts;
     if (life.plan) {
