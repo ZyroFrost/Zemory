@@ -1,7 +1,7 @@
 ---
 lang: vi
 translates: Skill_Own_InstallSwitch.md
-version: 1
+version: 2
 ---
 
 # install-switch — đổi kiểu cài zemory trên một máy, không sót bản cũ
@@ -20,7 +20,9 @@ Không có con số: kết quả là một máy chạy một kiểu cài, GM c�
 tự khởi động, hook hay dòng MCP nào mở bản kia (các số đếm ở mục Cách kiểm).
 
 ## Ở đâu
-- Native: daemon `dist\zemory.exe dist\cli.js ui`, lệnh `%APPDATA%\npm\zemory{,.cmd,.ps1}`, lối tắt `Zemory.lnk` → `%APPDATA%\zemory\launch.vbs`.
+- Native: daemon `dist\zemory.exe dist\cli.js ui`, lệnh `NPMGLOBAL\zemory{,.cmd,.ps1}`, lối tắt `Zemory.lnk` → `%APPDATA%\zemory\launch.vbs`.
+  `NPMGLOBAL` = thư mục mà `npm prefix -g` in ra; theo chuẩn ổ đĩa là `Software\Dev\NodeJS\Data\npm-global` trên ổ dữ liệu
+  (`Software_149_Program`), không bao giờ nằm ở ổ hệ thống.
 - Docker: container `zemory` (image `zemory:local`), lệnh `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `backend\scripts\host-cli.mjs`.
 - Bộ cài: `install.ps1` (sang native), `install-docker.ps1` (sang Docker); lựa chọn của máy ở `~/.zemory/install.json`.
 - GM và `data`: `~/.zemory/location.json` → `memoryRoot` · `dataDir`.
@@ -33,14 +35,14 @@ tự khởi động, hook hay dòng MCP nào mở bản kia (các số đếm �
 | Thứ | Native | Docker |
 |---|---|---|
 | Daemon | `dist\zemory.exe dist\cli.js ui` (pid Windows) | container `zemory` (`restart: unless-stopped`), image `zemory:local` |
-| Lệnh `zemory` | `%APPDATA%\npm\zemory{,.cmd,.ps1}` (`npm install -g .`) | `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `host-cli.mjs` |
+| Lệnh `zemory` | `NPMGLOBAL\zemory{,.cmd,.ps1}` (`npm install -g .`) | `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `host-cli.mjs` |
 | Lối tắt | Start Menu + Desktop `Zemory.lnk` → `wscript.exe %APPDATA%\zemory\launch.vbs` | Start Menu `Zemory.lnk` → `msedge.exe --app=http://127.0.0.1:4444` |
 | Tự khởi động | Startup `zemory.vbs`/`zemory.cmd` (nếu bật) | Run `Zemory (WSL)` = `conhost --headless wsl.exe -d DISTRO --exec sleep infinity` |
 | GM | `~/.zemory/location.json` → `memoryRoot` (thường `REPO\global-memory`) | `STORE/global-memory` trong distro (`.env` → `ZEMORY_STORE`, vd `/home/USER/zemory`) |
 | `data` (khoá · danh tính kênh · model · config) | `location.json` → `dataDir` (vd `D:\_ConfigVault\zemory\data`) | `STORE/data` |
 | Lựa chọn của máy | `~/.zemory/install.json` `runtime: native` | `runtime: docker` |
 | Hook Claude Code/Codex | `~/.claude/settings.json` gọi `zemory hook …` (cùng chuỗi cho cả hai — bản nào trả lời do lệnh `zemory` nào đứng đầu PATH) | như trái |
-| Dòng MCP cấp máy của Claude Code | `~/.claude.json` → `mcpServers.zemory` = `node %APPDATA%\npm\node_modules\zemory\dist\cli.js mcp` | `node REPO\backend\scripts\host-cli.mjs mcp` (shim chuyển `mcp` vào container) |
+| Dòng MCP cấp máy của Claude Code | `~/.claude.json` → `mcpServers.zemory` = `node NPMGLOBAL\node_modules\zemory\dist\cli.js mcp` | `node REPO\backend\scripts\host-cli.mjs mcp` (shim chuyển `mcp` vào container) |
 
 Desktop có thể nằm trong OneDrive (`ONEDRIVE\Desktop`) — quét cả hai.
 
@@ -86,7 +88,7 @@ Start Menu). Làm tay khi:
 ## Cách kiểm
 Phép kiểm "không sót bản cũ" — chạy đủ, ghi số vào `05_CHANGES`:
 
-1. `Get-Command zemory -All` ⇒ chỉ một họ (native: `%APPDATA%\npm\…` · Docker: `WindowsApps\zemory.cmd`).
+1. `Get-Command zemory -All` ⇒ chỉ một họ (native: `NPMGLOBAL\…` · Docker: `WindowsApps\zemory.cmd`).
 2. Mọi `Zemory.lnk` ở Start Menu · Desktop · Desktop OneDrive · Startup ⇒ trỏ đúng bản mới (in `TargetPath` + `Arguments`).
 3. Run keys: native ⇒ không còn `Zemory (WSL)`; Docker ⇒ có, và Startup không còn `zemory.vbs`/`zemory.cmd`.
 4. `/ping` ⇒ `runtime` đúng bản mới; ĐO LẠI sau 5–10 phút và sau một lượt hook của phiên khác (bản cũ tự sống lại là

@@ -1,7 +1,7 @@
 ---
 id: Skill_Own_InstallSwitch
 name: install-switch
-version: 1
+version: 2
 type: process
 description: Switch a machine between the two zemory installs - native (Windows) and Docker (WSL) - in either direction, carrying the memory store across and leaving NOTHING of the other install behind (shortcuts, autostart, the zemory command, hooks, a container that comes back). Use whenever a machine moves from Docker to native or native to Docker, when reinstalling zemory, or when an old shortcut/command still opens the other install. Vietnamese triggers - "chuyển về cài thẳng", "bỏ docker", "chuyển sang docker", "cài lại zemory", "trả lại cài pc", "startmenu mở bản cũ", "lối tắt mở bản cũ", "cài bên này bên kia sót".
 ---
@@ -24,7 +24,9 @@ No figure: the result is a machine that runs one install, whose GM holds every s
 no command, shortcut, autostart, hook or MCP line left that opens the other install (the counts of § How to check).
 
 ## Where
-- Native: daemon `dist\zemory.exe dist\cli.js ui`, command `%APPDATA%\npm\zemory{,.cmd,.ps1}`, shortcut `Zemory.lnk` → `%APPDATA%\zemory\launch.vbs`.
+- Native: daemon `dist\zemory.exe dist\cli.js ui`, command `NPMGLOBAL\zemory{,.cmd,.ps1}`, shortcut `Zemory.lnk` → `%APPDATA%\zemory\launch.vbs`.
+  `NPMGLOBAL` = the folder `npm prefix -g` prints; by the disk standard `Software\Dev\NodeJS\Data\npm-global` on the data drive
+  (`Software_149_Program`), never on the system drive.
 - Docker: container `zemory` (image `zemory:local`), command `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `backend\scripts\host-cli.mjs`.
 - Installers: `install.ps1` (to native), `install-docker.ps1` (to Docker); the machine's choice in `~/.zemory/install.json`.
 - GM and `data`: `~/.zemory/location.json` → `memoryRoot` · `dataDir`.
@@ -37,14 +39,14 @@ no command, shortcut, autostart, hook or MCP line left that opens the other inst
 | Item | Native | Docker |
 |---|---|---|
 | Daemon | `dist\zemory.exe dist\cli.js ui` (a Windows pid) | container `zemory` (`restart: unless-stopped`), image `zemory:local` |
-| The `zemory` command | `%APPDATA%\npm\zemory{,.cmd,.ps1}` (`npm install -g .`) | `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `host-cli.mjs` |
+| The `zemory` command | `NPMGLOBAL\zemory{,.cmd,.ps1}` (`npm install -g .`) | `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `host-cli.mjs` |
 | Shortcut | Start Menu + Desktop `Zemory.lnk` → `wscript.exe %APPDATA%\zemory\launch.vbs` | Start Menu `Zemory.lnk` → `msedge.exe --app=http://127.0.0.1:4444` |
 | Autostart | Startup `zemory.vbs`/`zemory.cmd` (if turned on) | Run `Zemory (WSL)` = `conhost --headless wsl.exe -d DISTRO --exec sleep infinity` |
 | GM | `~/.zemory/location.json` → `memoryRoot` (usually `REPO\global-memory`) | `STORE/global-memory` in the distro (`.env` → `ZEMORY_STORE`, e.g. `/home/USER/zemory`) |
 | `data` (keys · channel identity · models · config) | `location.json` → `dataDir` (e.g. `D:\_ConfigVault\zemory\data`) | `STORE/data` |
 | The machine's choice | `~/.zemory/install.json` `runtime: native` | `runtime: docker` |
 | Hooks of Claude Code/Codex | `~/.claude/settings.json` calls `zemory hook …` (the same string for both — which install answers depends on which `zemory` command comes first in PATH) | same as native |
-| Machine-level MCP line of Claude Code | `~/.claude.json` → `mcpServers.zemory` = `node %APPDATA%\npm\node_modules\zemory\dist\cli.js mcp` | `node REPO\backend\scripts\host-cli.mjs mcp` (the shim passes `mcp` into the container) |
+| Machine-level MCP line of Claude Code | `~/.claude.json` → `mcpServers.zemory` = `node NPMGLOBAL\node_modules\zemory\dist\cli.js mcp` | `node REPO\backend\scripts\host-cli.mjs mcp` (the shim passes `mcp` into the container) |
 
 The Desktop may be inside OneDrive (`ONEDRIVE\Desktop`) — scan both.
 
@@ -92,7 +94,7 @@ GM into `STORE` when the Docker GM is still empty · build the container · Run 
 ## How to check
 The check "nothing of the old install is left" — run all of it, write the numbers into `05_CHANGES`:
 
-1. `Get-Command zemory -All` ⇒ one family only (native: `%APPDATA%\npm\…` · Docker: `WindowsApps\zemory.cmd`).
+1. `Get-Command zemory -All` ⇒ one family only (native: `NPMGLOBAL\…` · Docker: `WindowsApps\zemory.cmd`).
 2. Every `Zemory.lnk` in Start Menu · Desktop · OneDrive Desktop · Startup ⇒ points at the new install (print `TargetPath` + `Arguments`).
 3. Run keys: native ⇒ no `Zemory (WSL)` left; Docker ⇒ it is there, and Startup holds no `zemory.vbs`/`zemory.cmd`.
 4. `/ping` ⇒ `runtime` is the new install's; MEASURE AGAIN after 5–10 minutes and after a hook of another session has run (an old
