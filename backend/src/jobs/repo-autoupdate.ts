@@ -88,7 +88,7 @@ export function autoUpdateRepos(stale: StaleRepo[], onDone: () => void): void {
     const t = tried.get(r.root.toLowerCase());
     if (t && t.gap === gapOf(r) && !t.told && (r.missing || r.guardStale || r.drift)) {
       t.told = true;
-      daemonLog(`[repo-autoupdate] ${r.name} still behind after its pass (missing ${r.missing} · guard ${r.guardStale} · drift ${r.drift ?? 0} · hand-edited ${r.manual ?? 0}) — left for its session; tried again in ${RETRY_MS / 3_600_000} h`);
+      daemonLog(`[repo-autoupdate] ${r.name} still behind after its pass (missing ${r.missing} · guard ${r.guardStale} · drift ${r.drift ?? 0} · hand-edited ${r.manual ?? 0}) — what a sync cannot settle is the keeper's; tried again in ${RETRY_MS / 3_600_000} h`);
     }
   }
   const targets = autoUpdateTargets(stale, tried, now);

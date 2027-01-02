@@ -2,14 +2,6 @@
 // zemory CLI — thin dispatcher. Each verb lives in commands/<group>.ts; this file
 // only parses argv and routes (03_STRUCTURE §3: surface is thin, wires a domain).
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const VERSION = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"),
-) as { version: string };
-
 const [cmd, ...args] = process.argv.slice(2);
 
 // SHORTCUT for the hook — must stand BEFORE every other import of the CLI.
@@ -199,7 +191,7 @@ switch (cmd) {
     break;
   case "--version":
   case "-v":
-    console.log(`zemory ${VERSION.version}`);
+    console.log(`zemory ${(await import("./core/config.js")).appVersion() || "(package.json cannot be read)"}`);
     break;
   default:
     cmdHelp();

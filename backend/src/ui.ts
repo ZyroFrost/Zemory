@@ -388,15 +388,8 @@ import { onPath } from "./util.js";
 import { checkLoopback } from "./util/loopback.js";
 import { NOT_THE_PERSON, fromPerson, placeOf } from "./auth/person-door.js";
 
-/** Read the package version once (same source the CLI uses). Powers the UI's
- *  version label — was hardcoded "v1.0.0" in the page. */
-const APP_VERSION: string = (() => {
-  try {
-    return (JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8")) as { version?: string }).version ?? "";
-  } catch {
-    return "";
-  }
-})();
+/** The version as it was when this daemon started: what `/ping` and the page's label name is the code that runs, not the tree beside it. */
+const APP_VERSION: string = appVersion();
 
 interface DriveSummary {
   path: string;

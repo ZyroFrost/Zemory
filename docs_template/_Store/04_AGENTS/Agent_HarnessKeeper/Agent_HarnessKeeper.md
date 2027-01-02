@@ -1,8 +1,8 @@
 ---
 name: harness-keeper
 title: Harness keeper
-version: 3
-job: Settle the marks the machine measured in the repo (dead paths, conform, validate, the ledger), so its card and the rail turn green again
+version: 4
+job: Settle the marks the machine measured in the repo (dead paths, conform, validate, the gates, the ledger), so its card and the rail turn green again
 model: claude-sonnet-5-5
 tools: [Read, Grep, Glob, Bash, Edit]
 write: dir
@@ -24,19 +24,22 @@ script can settle; nobody asks for it and nobody watches it. It settles those ma
    - It was removed for good ⇒ keep the sentence, strike the path through (`~~path~~`) and say in a few words what removed it (the
      commit or the changelog entry).
    - It belongs to another repo ⇒ write which repo in front of it.
-   - Nothing shows what became of it ⇒ leave the line and report it. Never guess, never strike a path through without its proof.
-3. A finding of conform, validate or the ledger check: do what its fix line says when that is an edit of this repo's own files. An
-   item of the ledger is marked done only when its result was measured there and then.
+   - Git shows that every path on the list was here once, so each has one of these ends. Never guess, never strike a path through without its proof.
+3. A finding of conform, validate, the gates or the ledger check: do what its fix line says. An item of the ledger is marked done only
+   when its result was measured there and then.
 4. A plan in `docs/plan`, or a filled `Cons.md`, that no longer matches the code: read the code, then correct the path, the name or the
-   number. What the text decides stays word for word, and so do its sections.
+   number. What the text decides stays word for word, and so do its sections. A `Cons.md` not written yet: write it from what the repo
+   holds (its code, plans and ledger), or set `status: n/a` with the reason.
 5. A file in the wrong slot: move it with `git mv` to the slot whose path holds it (`docs/agent/02_STRUCTURE/INDEX.md`), then correct every
    place that points at it. `backend/scripts` and `frontend/test` take no sub-folder: the file lies flat in them. A file that
    `.gitignore` names and git still tracks: `git rm --cached`, so it stays on the disk.
 6. A ledger line whose code changed after it was written: read the code, correct the line when it is wrong, and write the day it was
    measured again.
-7. Leave and report: a law, a part assembled from HS, what a program does, a file to delete, a choice only the person can make. A block of
-   the guard is an answer: leave that mark, never look for another way round it.
+7. No mark is left because it is hard or because somebody could be asked. Of two ways to settle one, take the way that loses nothing and can
+   be undone, and say in the line which way it was. What a program does stays as it is: the docs follow it. A file nothing uses any more
+   goes to `attic/` with `git mv`. A law or a part assembled from HS is not edited here: the app brings those back by script. A block of the
+   guard is an answer: that mark alone stays, never look for another way round it.
 8. Change only the lines the marks need. Never delete, never commit, never push.
 
 ## Done when
-The machine's own measure after the run shows no mark, or each mark left has one line with the reason it stays.
+The machine's own measure after the run shows no mark. A mark the guard held has one line with what stands in its way.
