@@ -37,17 +37,10 @@ import { getMirrorAuto, getPeerSync, setPeerSync, type MirrorAuto } from "../../
 import { channelIdentity } from "./index.js";
 import { writeFileAtomic } from "../../util/fs-atomic.js";
 import { merge3 } from "../../docs/standard.js";
-import {
-  hashBytes,
-  MAX_TEXT_MERGE_BYTES,
-  MIRROR_AREAS,
-  mirrorRootFor,
-  resolveMirrorPath,
-  scanMirror,
-  stayReason,
-  type MirrorArea,
-  type MirrorEntry,
-} from "./mirror.js";
+import { hashBytes, MAX_TEXT_MERGE_BYTES, MIRROR_AREAS, mirrorRootFor, resolveMirrorPath, scanMirror, stayReason } from "./mirror.js";
+import type { MirrorArea, MirrorEntry } from "./mirror.js";
+import { CHANGE_LOG, dropsEntries, growth, isLedger, ledgerMerge } from "./mirror-ledger.js";
+import { QC } from "./store/queries.js";
 import { isRepoArea, REPO_MARKER, repoPlace, takesRepos, type MirrorOpts } from "./mirror-repos.js";
 import { registerNewRepo } from "../../repo-list.js";
 import { Q } from "../store/queries.js";
@@ -962,19 +955,7 @@ export interface AutoResult {
 }
 
 const normId = (s: string): string => s.replace(/-/g, "").toUpperCase();
-/** Does one text only ADD lines to the other (the other's lines appear in it, in order)? "mine" · "theirs" · null. */
-export function growth(mine: Buffer | null, theirs: Buffer | null): "mine" | "theirs" | null {
-  if (!mine || !theirs) return null;
-  const a = splitLines(mine), b = splitLines(theirs);
-  const within = (small: string[], big: string[]): boolean => {
-    let i = 0;
-    for (const l of big) if (i < small.length && l === small[i]) i++;
-    return i === small.length;
-  };
-  if (a.length > b.length && within(b, a)) return "mine";
-  if (b.length > a.length && within(a, b)) return "theirs";
-  return null;
-}
+export { dropsEntries, growth };
 /** This machine's device ID. index.ts imports this module; the call happens at run time, so the cycle is harmless. */
 function selfDeviceId(): string {
   return channelIdentity().deviceId;
@@ -1044,17 +1025,6 @@ function appendAutoLog(acts: AutoAction[], file = AUTO_LOG()): void {
   }
 }
 
-/** The change log of a repo only grows, so a version without an entry this machine has is never taken by the machine alone (13/12 and 24/12: an old
- *  copy was, as "only they changed it"; the causes are closed in `freshenRow` and in the `sent` memory, this is the net under them). */
-const CHANGE_LOG = /(?:^|\/)\d\d_CHANGES\.md$/;
-/** Is an entry heading of this machine's log missing from the other version? */
-export function dropsEntries(mine: Buffer, theirs: Buffer | null): boolean {
-  if (!theirs) return false;
-  const heads = (b: Buffer): string[] => b.toString("utf8").split(/\r?\n/).filter((l) => l.startsWith("## "));
-  const there = new Set(heads(theirs));
-  return heads(mine).some((h) => !there.has(h));
-}
-
 /** Settle the waiting rows (of one peer, or all) by the policy. Fail-open per row: an error leaves the row waiting. */
 export function autoResolve(
   db: MemoryDB,
@@ -1080,8 +1050,15 @@ export function autoResolve(
     const theirs = inv?.entries.find((e) => e.area === row.area && e.rel === row.rel)?.mtimeMs ?? null;
     const grown = row.verdict === "block" && abs && existsSync(abs) ? growth(readFileSync(abs), queueBodies(db, row.id).theirs) : null;
     const drops = row.verdict === "take" && CHANGE_LOG.test(row.rel) && abs !== null && existsSync(abs) && dropsEntries(readFileSync(abs), queueBodies(db, row.id).theirs);
-    const pick = autoChoice(row, policy, selfId, { mine, theirs, grown, drops, origin: pair.origin ?? null });
+    let pick = autoChoice(row, policy, selfId, { mine, theirs, grown, drops, origin: pair.origin ?? null });
     if (!pick) { out.left++; continue; }
+    // A ledger is never one machine's whole copy. The disk moving after this read is caught in `applyQueued`: merge dropped, row waits.
+    const both = policy.mode === "author" && row.verdict === "block" && !grown && abs && isLedger(row.rel)
+      ? ledgerMerge(readBase(db, row.peerId, row.area, row.rel)?.body ?? null, safeRead(abs), queueBodies(db, row.id).theirs, pick.choice === "theirs") : null;
+    if (both) {
+      db.prepare(QC.mirrorSetMerged).run(both, row.id);
+      pick = { choice: "merged", why: "author: same lines of a ledger, merged both, the origin machine's first" };
+    }
     let stash: string | undefined;
     if ((pick.stashMine || pick.choice !== "mine") && abs && existsSync(abs)) { // any automatic overwrite keeps the replaced bytes (13/12: two ledgers lost on a "take")
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
