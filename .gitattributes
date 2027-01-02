@@ -1,3 +1,7 @@
+# Every text file is checked out LF. Without it a kind no line below names came out CRLF, zemory wrote LF over it, and git showed
+# it modified with an empty diff (the second machine, 02/01: three copies of type_line.ps1 after an update).
+* text=auto eol=lf
+
 # Luật LFS cho bundle GIỮ LẠI làm hồ sơ, nhưng .gitignore (2026-07-29) đã chặn mọi
 # `*.enc` vào git — kể cả bundle của chính repo. Git chứa SOURCE, không chứa DATA; bundle
 # đi qua kênh khác (Drive/USB). Hai dòng dưới chỉ còn tác dụng nếu ai đó cố tình `-f`.
